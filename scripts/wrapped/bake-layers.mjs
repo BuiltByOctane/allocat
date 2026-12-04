@@ -4,7 +4,7 @@
  * next/og (Satori) cannot render SVG filters, masks or clip-paths. The route
  * and the in-app reveal stack them:
  *
- *   public/wrapped/layers/back.jpg   paper + creases + tucked envelope + envelope back/flap (opaque)
+ *   public/wrapped/layers/back.jpg   banner texture + tucked envelope + envelope back/flap (opaque)
  *   public/wrapped/layers/card.png   the letter card (transparent around it)
  *   public/wrapped/layers/front.png  the envelope's front pocket (transparent)
  *
@@ -16,7 +16,7 @@
  *   (optional: PLAYWRIGHT_CHROMIUM=/path/to/chrome when the package outpaces cached browsers)
  */
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
@@ -53,13 +53,11 @@ html,body{margin:0;background:transparent}
 .card{position:absolute;left:58px;width:244px;top:122px;height:330px;background:#ede7e1;box-shadow:0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.18);overflow:hidden}
 `;
 
+// Background: the same dark-green texture as the dashboard banner
+// (public/wrapped/banner-bg.jpg), cover-fitted to the portrait card.
+const BG = "data:image/jpeg;base64," + readFileSync(path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../public/wrapped/banner-bg.jpg")).toString("base64");
 const paper = `
-  <div style="position:absolute;inset:0;background:#a8b867"></div>
-  <svg class="tex"><rect width="100%" height="100%" fill="#a8b867" filter="url(#mottle)"/></svg>
-  <svg class="tex" style="mix-blend-mode:multiply;opacity:.2"><rect width="100%" height="100%" fill="#fff" filter="url(#grain)"/></svg>
-  <svg class="tex" style="opacity:.55"><rect width="100%" height="100%" fill="#fff" filter="url(#specks)"/></svg>
-  <div class="crease" style="top:148px"></div><div class="crease" style="top:318px"></div><div class="crease" style="top:486px"></div>
-  <div class="vcrease" style="left:178px"></div>`;
+  <div style="position:absolute;inset:0;background:#12301c url('${BG}') center / cover no-repeat"></div>`;
 
 const envelopeBack = `
   <svg viewBox="0 0 300 200" style="position:absolute;left:48px;top:300px;width:300px;height:200px;rotate:-7deg;overflow:visible">

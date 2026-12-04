@@ -234,7 +234,7 @@
 .revealStage {
   position: absolute;
   inset: 0;
-  background: #a8b867;
+  background: #12301c url("/wrapped/banner-bg.jpg") center / cover no-repeat;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -18,6 +18,8 @@ export interface CardArtImages {
   card: string;
   front: string;
   logo: string;
+  /** White logo for the footer, which sits on the dark background. */
+  logoLight: string;
   star: string;
   trophy: string;
   coin: string;
@@ -189,8 +191,8 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
         </div>
       )}
 
-      <div style={{ position: "absolute", left: 0, width: px(360), bottom: px(8), display: "flex", justifyContent: "center", alignItems: "center", fontFamily: fonts.ui, fontWeight: 800, fontSize: px(11) }}>
-        <img src={images.logo} style={{ height: px(18), width: px(58), marginRight: px(6) }} />
+      <div style={{ position: "absolute", left: 0, width: px(360), bottom: px(8), display: "flex", justifyContent: "center", alignItems: "center", fontFamily: fonts.ui, fontWeight: 800, fontSize: px(11), color: "#f3eee6" }}>
+        <img src={images.logoLight} style={{ height: px(18), width: px(58), marginRight: px(6) }} />
         <div style={{ display: "flex" }}>· allocat.xyz</div>
       </div>
 

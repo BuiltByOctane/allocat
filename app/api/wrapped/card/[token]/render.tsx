@@ -66,11 +66,12 @@ export async function renderCard(rawStats: unknown, personaId: string, now: Date
     : pickPersona(stats, now);
   const card = cardBlocks(stats);
   const a = await loadAssets();
-  const [back, cardImg, front, logo, star, trophy, coin, heroIcon] = await Promise.all([
+  const [back, cardImg, front, logo, logoLight, star, trophy, coin, heroIcon] = await Promise.all([
     a.img("wrapped/layers/back.jpg"),
     a.img("wrapped/layers/card.png"),
     a.img("wrapped/layers/front.png"),
     a.img("wrapped/logo.svg"),
+    a.img("wrapped/logo-white.svg"),
     a.img("wrapped/3d/star.png"),
     a.img("wrapped/3d/trophy.png"),
     a.img(coinFor(stats.currency).slice(1)),
@@ -83,7 +84,7 @@ export async function renderCard(rawStats: unknown, personaId: string, now: Date
         persona={persona}
         card={card}
         scale={S}
-        images={{ back, card: cardImg, front, logo, star, trophy, coin, heroIcon }}
+        images={{ back, card: cardImg, front, logo, logoLight, star, trophy, coin, heroIcon }}
         fonts={{ serif: "Fraunces", sans: "Archivo Black", script: "Instrument Serif", ui: "Inter Tight" }}
       />
     ),

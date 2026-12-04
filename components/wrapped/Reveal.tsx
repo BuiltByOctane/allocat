@@ -114,6 +114,7 @@ export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () 
                   card: "/wrapped/layers/card.png",
                   front: "/wrapped/layers/front.png",
                   logo: "/wrapped/logo.svg",
+                  logoLight: "/wrapped/logo-white.svg",
                   star: "/wrapped/3d/star.png",
                   trophy: "/wrapped/3d/trophy.png",
                   coin: coinFor(data.stats.currency),

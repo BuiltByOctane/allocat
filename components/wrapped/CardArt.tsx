@@ -80,6 +80,10 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
   const note = enter("rise", 0.2);
   const personaIn = enter("rise", 0.35);
   const heroIn = enter("rise", 1.3);
+  // "≈" is drawn separately and smaller than the number it qualifies.
+  const approx = card.hero?.value.startsWith("≈") ?? false;
+  const heroText = approx ? card.hero!.value.slice(1) : card.hero?.value ?? "";
+  const heroSize = heroText.length > 8 ? 58 : 74;
 
   return (
     <div style={{ width: px(360), height: px(640), display: "flex", position: "relative", overflow: "hidden", color: CREAM, background: "#12301c" }}>
@@ -114,7 +118,10 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
       {/* Time saved (or spends tracked) — the second headline, in the serif */}
       {card.hero && (
         <div className={heroIn.className} style={{ position: "absolute", left: px(24), right: px(24), top: px(408), display: "flex", flexDirection: "column", alignItems: "flex-start", ...heroIn.style }}>
-          <div style={{ display: "flex", fontFamily: fonts.serif, fontWeight: 900, fontSize: px(card.hero.value.length > 8 ? 58 : 74), letterSpacing: px(-3), lineHeight: 0.9, whiteSpace: "nowrap" }}>{card.hero.value}</div>
+          <div style={{ display: "flex", alignItems: "center", fontFamily: fonts.serif, fontWeight: 900, fontSize: px(heroSize), letterSpacing: px(-3), lineHeight: 0.9, whiteSpace: "nowrap" }}>
+            {approx && <div style={{ display: "flex", fontSize: px(heroSize * 0.45), letterSpacing: 0, marginRight: px(4), opacity: 0.85 }}>≈</div>}
+            <div style={{ display: "flex" }}>{heroText}</div>
+          </div>
           <div style={{ display: "flex", fontFamily: fonts.script, fontStyle: "italic", fontSize: px(21), lineHeight: 1.15, marginTop: px(8), maxWidth: px(290), color: "rgba(243,238,230,0.9)" }}>{card.hero.label}</div>
         </div>
       )}

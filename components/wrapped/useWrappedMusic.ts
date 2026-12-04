@@ -5,7 +5,7 @@ import { readMusicMuted, writeMusicMuted } from "@/lib/wrapped/music-pref";
 
 /** Looping background track for the story (see public/wrapped/music/LICENSE.txt). */
 export const WRAPPED_MUSIC_SRC = "/wrapped/music/wrapped-2026.m4a";
-const TARGET_VOLUME = 0.45;
+const TARGET_VOLUME = 0.22; // a bed under the sound effects
 const FADE_MS = 900;
 const MUTE_EVENT = "allocat:wrapped-muted";
 

@@ -5,7 +5,7 @@ import { tickTimes } from "@/lib/wrapped/sfx-timing";
 
 /**
  * Wrapped sound effects, synthesized with the Web Audio API — no files, no
- * licences, tuned to sit under the background music. Silent until `unlockSfx()`
+ * licences, mixed above the (quiet) background music. Silent until `unlockSfx()`
  * runs inside a user gesture (browser autoplay rule) and whenever the shared
  * Wrapped mute (lib/wrapped/music-pref) is on.
  */
@@ -13,7 +13,7 @@ import { tickTimes } from "@/lib/wrapped/sfx-timing";
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
-const MASTER = 0.32;
+const MASTER = 0.8;
 
 function audio(): AudioContext | null {
   if (typeof window === "undefined") return null;

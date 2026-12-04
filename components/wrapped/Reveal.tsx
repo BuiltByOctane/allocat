@@ -8,6 +8,7 @@ import { coinFor } from "@/lib/wrapped/card-token";
 import { fetchCardFile } from "@/lib/wrapped/share";
 import type { WrappedPayload } from "@/lib/wrapped/payload";
 import { CardArt } from "./CardArt";
+import { sfxDing } from "./sfx";
 import { domCardFonts } from "./fonts";
 import s from "./wrapped.module.css";
 
@@ -61,7 +62,10 @@ export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () 
   const canShareFiles =
     !native && !!file && typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
 
-  const done = (method: Method) => track("wrapped_shared", { method, persona: data.persona.id });
+  const done = (method: Method) => {
+    sfxDing();
+    track("wrapped_shared", { method, persona: data.persona.id });
+  };
 
   function share() {
     if (native) {

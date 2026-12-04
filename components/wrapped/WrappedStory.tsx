@@ -9,6 +9,7 @@ import type { WrappedPayload } from "@/lib/wrapped/payload";
 import { wrappedFontVars } from "./fonts";
 import { Reveal } from "./Reveal";
 import { SlideBody } from "./Slides";
+import { sfxChime, sfxCount, sfxPaper, sfxPop, sfxThud, sfxWhoosh, unlockSfx } from "./sfx";
 import { useWrappedMusic } from "./useWrappedMusic";
 import s from "./wrapped.module.css";
 
@@ -104,12 +105,34 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
     if (isReveal) track("wrapped_completed", { persona: data.persona.id });
   }, [isReveal, data.persona.id]);
 
+  // Sound cues, timed to each slide's entrance animations (silent until the
+  // first tap unlocks audio, and whenever Wrapped is muted).
+  useEffect(() => {
+    if (i > 0 || run > 0) sfxWhoosh();
+    if (id === "reveal") {
+      sfxPaper(0.6);
+      data.card.stats.forEach((_, k) => sfxThud(2.14 + k * 0.12));
+      sfxChime(2.9);
+      return;
+    }
+    sfxPop(0.3);
+    const count =
+      id === "on_plan" ? data.stats.cyclesOnPlan
+      : id === "auto_logged" ? data.stats.smsLogged
+      : id === "goals" ? data.stats.goalsReached
+      : 0;
+    if (count > 0) sfxCount(count, 0.4, 1.3);
+    sfxPop(1.0, 1.25);
+    sfxPop(1.3, 0.9);
+  }, [i, run, id, data]);
+
   const next = useCallback(() => setI((v) => Math.min(v + 1, slides.length - 1)), [slides.length]);
   const prev = useCallback(() => setI((v) => Math.max(v - 1, 0)), []);
 
   // Hold to pause; a short tap navigates.
   const down = () => {
     music.start(); // first tap is the user gesture browsers require for audio
+    unlockSfx();
     held.current = false;
     holdTimer.current = setTimeout(() => {
       held.current = true;

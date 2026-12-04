@@ -4,15 +4,16 @@ import { readMusicMuted } from "@/lib/wrapped/music-pref";
 import { tickTimes } from "@/lib/wrapped/sfx-timing";
 
 /**
- * Wrapped sound effects, synthesized with the Web Audio API — no files, no
- * licences, mixed above the (quiet) background music. Silent until `unlockSfx()`
- * runs inside a user gesture (browser autoplay rule) and whenever the shared
- * Wrapped mute (lib/wrapped/music-pref) is on.
+ * Wrapped sound effects on the Web Audio API, mixed above the (quiet)
+ * background music. Recorded effects are CC0 clips from Openverse/Freesound in
+ * public/wrapped/sfx (provenance in CREDITS.txt); the count-up ticks and the
+ * share "ding" are synthesized. Silent until `unlockSfx()` runs inside a user
+ * gesture (browser autoplay rule) and whenever the shared Wrapped mute
+ * (lib/wrapped/music-pref) is on.
  */
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let noise: AudioBuffer | null = null;
 const MASTER = 0.8;
 
 function audio(): AudioContext | null {
@@ -28,10 +29,57 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-/** Call from a tap/click. Safe to call often. */
+export const SAMPLES = [
+  "page-turn", "glimmer", "cash-register", "typewriter-ding", "stamp",
+  "notification", "coin-up", "tada", "fanfare", "level-up", "paper",
+] as const;
+export type Sample = (typeof SAMPLES)[number];
+const buffers = new Map<Sample, Promise<AudioBuffer | null>>();
+
+function load(c: AudioContext, name: Sample): Promise<AudioBuffer | null> {
+  let p = buffers.get(name);
+  if (!p) {
+    p = fetch(`/wrapped/sfx/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => c.decodeAudioData(b))
+      .catch(() => null);
+    buffers.set(name, p);
+  }
+  return p;
+}
+
+/** Call from a tap/click. Safe to call often; the first call also preloads the clips. */
 export function unlockSfx(): void {
   const c = audio();
-  if (c && c.state === "suspended") void c.resume().catch(() => {});
+  if (!c) return;
+  if (c.state === "suspended") void c.resume().catch(() => {});
+  SAMPLES.forEach((n) => void load(c, n));
+}
+
+/**
+ * Play a recorded clip `delay` seconds from now. If it is still loading it
+ * plays when ready, unless that would be more than half a second late.
+ * `maxDur` trims long clips with a short fade.
+ */
+export function playSample(name: Sample, delay = 0, gain = 1, maxDur?: number): void {
+  const c = ready();
+  if (!c) return;
+  const due = c.currentTime + delay;
+  void load(c, name).then((buf) => {
+    if (!buf || !ready() || c.currentTime > due + 0.5) return;
+    const at = Math.max(due, c.currentTime);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.setValueAtTime(gain, at);
+    src.connect(g).connect(master!);
+    src.start(at);
+    if (maxDur && maxDur < buf.duration) {
+      g.gain.setValueAtTime(gain, at + maxDur - 0.25);
+      g.gain.linearRampToValueAtTime(0.0001, at + maxDur);
+      src.stop(at + maxDur + 0.02);
+    }
+  });
 }
 
 function ready(): AudioContext | null {
@@ -40,14 +88,6 @@ function ready(): AudioContext | null {
   return c;
 }
 
-function whiteNoise(c: AudioContext): AudioBuffer {
-  if (noise) return noise;
-  const b = c.createBuffer(1, c.sampleRate, c.sampleRate);
-  const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  noise = b;
-  return b;
-}
 
 /** Simple enveloped oscillator. */
 function tone(c: AudioContext, at: number, freq: number, dur: number, peak: number, type: OscillatorType = "sine", glideTo?: number) {
@@ -64,37 +104,10 @@ function tone(c: AudioContext, at: number, freq: number, dur: number, peak: numb
   o.stop(at + dur + 0.02);
 }
 
-/** Filtered noise burst with a sweeping band-pass. */
-function swish(c: AudioContext, at: number, dur: number, from: number, to: number, peak: number, q = 0.9) {
-  const src = c.createBufferSource();
-  src.buffer = whiteNoise(c);
-  const f = c.createBiquadFilter();
-  f.type = "bandpass";
-  f.Q.value = q;
-  f.frequency.setValueAtTime(from, at);
-  f.frequency.exponentialRampToValueAtTime(to, at + dur);
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(peak, at + dur * 0.35);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  src.connect(f).connect(g).connect(master!);
-  src.start(at, Math.random() * 0.5);
-  src.stop(at + dur + 0.02);
-}
 
 const now = (c: AudioContext, delay = 0) => c.currentTime + delay;
 
-/** Slide change: airy page whoosh. */
-export function sfxWhoosh(delay = 0) {
-  const c = ready();
-  if (c) swish(c, now(c, delay), 0.32, 600, 3200, 0.5, 0.7);
-}
 
-/** Headline / sticker landing: soft bubble pop. */
-export function sfxPop(delay = 0, pitch = 1) {
-  const c = ready();
-  if (c) tone(c, now(c, delay), 520 * pitch, 0.09, 0.35, "sine", 980 * pitch);
-}
 
 /** Count-up ticks that slow down with the number. */
 export function sfxCount(value: number, delay = 0.4, duration = 1.3) {
@@ -102,31 +115,10 @@ export function sfxCount(value: number, delay = 0.4, duration = 1.3) {
   if (!c) return;
   const times = tickTimes(duration, value);
   times.forEach((t, i) => tone(c, now(c, delay + t), 1500 + i * 40, 0.025, 0.12, "triangle"));
-  if (times.length) tone(c, now(c, delay + duration), 880, 0.18, 0.22, "sine", 1320); // settle "ding"
 }
 
-/** Letter sliding out of the envelope: dry paper rustle. */
-export function sfxPaper(delay = 0) {
-  const c = ready();
-  if (!c) return;
-  swish(c, now(c, delay), 0.55, 2500, 6000, 0.32, 0.6);
-  swish(c, now(c, delay + 0.18), 0.45, 4200, 2200, 0.22, 0.8);
-}
 
-/** Stamp / postmark landing: low muffled thud. */
-export function sfxThud(delay = 0) {
-  const c = ready();
-  if (!c) return;
-  tone(c, now(c, delay), 150, 0.16, 0.55, "sine", 60);
-  swish(c, now(c, delay), 0.06, 900, 400, 0.18, 1.2);
-}
 
-/** Card complete: bright three-note chime. */
-export function sfxChime(delay = 0) {
-  const c = ready();
-  if (!c) return;
-  [784, 988, 1318].forEach((f, i) => tone(c, now(c, delay + i * 0.09), f, 0.6, 0.2, "sine"));
-}
 
 /** Share / save worked. */
 export function sfxDing(delay = 0) {

@@ -1,0 +1,14 @@
+Wrapped sound effects — sourced via the Openverse API (https://openverse.org), hosted on Freesound.
+Files are Freesound HQ previews (mp3), unmodified. All CC0 1.0 — no attribution required; listed here for provenance.
+
+page-turn.mp3 — "Page Turn 02.wav" by MATRIXXX_ — CC0 1.0 — https://freesound.org/people/MATRIXXX_/sounds/397549
+glimmer.mp3 — "Glimmer.wav" by opticaillusions — CC0 1.0 — https://freesound.org/people/opticaillusions/sounds/521873
+cash-register.mp3 — "cash register chching" by disman — CC0 1.0 — https://freesound.org/people/disman/sounds/728224
+typewriter-ding.mp3 — "Typewriter Ding.wav" by NHumphrey — CC0 1.0 — https://freesound.org/people/NHumphrey/sounds/204466
+stamp.mp3 — "Stamp" by kermite607 — CC0 1.0 — https://freesound.org/people/kermite607/sounds/362624
+notification.mp3 — "Notification Sound" by yfjesse — CC0 1.0 — https://freesound.org/people/yfjesse/sounds/235911
+coin-up.mp3 — "coin-up.aif" by mattwasser — CC0 1.0 — https://freesound.org/people/mattwasser/sounds/58919
+tada.mp3 — "Tada Fanfare F" by plasterbrain — CC0 1.0 — https://freesound.org/people/plasterbrain/sounds/397354
+fanfare.mp3 — "Tada Fanfare A" by plasterbrain — CC0 1.0 — https://freesound.org/people/plasterbrain/sounds/397355
+paper.mp3 — "Paper Rustle" by BenjaminNelan — CC0 1.0 — https://freesound.org/people/BenjaminNelan/sounds/353125
+level-up.mp3 — "Rising Activate 03.wav" by ironcross32 — CC0 1.0 — https://freesound.org/people/ironcross32/sounds/582687

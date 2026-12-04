@@ -6,14 +6,27 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { track } from "@/lib/analytics/client";
 import { useWrapped } from "@/lib/hooks/useWrapped";
 import type { WrappedPayload } from "@/lib/wrapped/payload";
+import type { SlideId } from "@/lib/wrapped/slides";
 import { wrappedFontVars } from "./fonts";
 import { Reveal } from "./Reveal";
 import { SlideBody } from "./Slides";
-import { sfxChime, sfxCount, sfxPaper, sfxPop, sfxThud, sfxWhoosh, unlockSfx } from "./sfx";
+import { playSample, sfxCount, unlockSfx, type Sample } from "./sfx";
 import { useWrappedMusic } from "./useWrappedMusic";
 import s from "./wrapped.module.css";
 
 const SLIDE_MS = 6000;
+
+/** One signature clip per slide, timed to land with its headline or count. */
+const SLIDE_SOUND: Partial<Record<SlideId, { sample: Sample; at: number; gain?: number; maxDur?: number }>> = {
+  intro: { sample: "glimmer", at: 0.25, gain: 0.7, maxDur: 2.4 },
+  planned: { sample: "cash-register", at: 0.35 },
+  top_categories: { sample: "typewriter-ding", at: 0.9, gain: 0.75 },
+  on_plan: { sample: "stamp", at: 1.75 }, // the count settles, then "approved"
+  auto_logged: { sample: "notification", at: 0.3, gain: 0.8 },
+  debt: { sample: "coin-up", at: 0.35, gain: 0.8 },
+  goals: { sample: "tada", at: 1.75, gain: 0.75 },
+  net_worth: { sample: "level-up", at: 0.35, gain: 0.8 },
+};
 const HOLD_MS = 180;
 
 /** Dev preview only (app/dev/wrapped): render a fixed payload, no fetch. */
@@ -105,25 +118,21 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
     if (isReveal) track("wrapped_completed", { persona: data.persona.id });
   }, [isReveal, data.persona.id]);
 
-  // Sound cues, timed to each slide's entrance animations (silent until the
-  // first tap unlocks audio, and whenever Wrapped is muted).
+  // Sound cues, timed to each slide's entrance animations: a page turn
+  // between slides and one signature clip per slide (silent until the first
+  // tap unlocks audio, and whenever Wrapped is muted).
   useEffect(() => {
-    if (i > 0 || run > 0) sfxWhoosh();
+    if (i > 0 || run > 0) playSample("page-turn", 0, 0.7);
     if (id === "reveal") {
-      sfxPaper(0.6);
-      data.card.stats.forEach((_, k) => sfxThud(2.14 + k * 0.12));
-      sfxChime(2.9);
+      playSample("paper", 0.6, 0.9);
+      data.card.stats.forEach((_, k) => playSample("stamp", 2.14 + k * 0.12, 0.8));
+      playSample("fanfare", 2.9, 0.75);
       return;
     }
-    sfxPop(0.3);
-    const count =
-      id === "on_plan" ? data.stats.cyclesOnPlan
-      : id === "auto_logged" ? data.stats.smsLogged
-      : id === "goals" ? data.stats.goalsReached
-      : 0;
-    if (count > 0) sfxCount(count, 0.4, 1.3);
-    sfxPop(1.0, 1.25);
-    sfxPop(1.3, 0.9);
+    const counted = id === "on_plan" ? data.stats.cyclesOnPlan : id === "auto_logged" ? data.stats.smsLogged : id === "goals" ? data.stats.goalsReached : 0;
+    if (counted > 0) sfxCount(counted, 0.4, 1.3);
+    const cue = SLIDE_SOUND[id];
+    if (cue) playSample(cue.sample, cue.at, cue.gain ?? 0.85, cue.maxDur);
   }, [i, run, id, data]);
 
   const next = useCallback(() => setI((v) => Math.min(v + 1, slides.length - 1)), [slides.length]);

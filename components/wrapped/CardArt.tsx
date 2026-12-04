@@ -6,8 +6,8 @@ import type { CardBlocks } from "@/lib/wrapped/slides";
 /**
  * The Wrapped share poster, in the dashboard banner's style: dark-green
  * texture, white AlloCat logo, a handwritten note with a lime squiggle, the
- * persona as cream serif + Archivo Black on a lime bar, gold rupee coins,
- * frosted stat tiles and time saved as the second headline.
+ * persona as cream serif + Archivo Black on a lime bar, gold rupee coins and
+ * time saved as the second headline in the serif.
  *
  * Laid out on the 360×640 grid × `scale`. ONE layout for both renderers:
  *  - next/og (Satori) in app/api/wrapped/card/[token]/render.tsx → the PNG
@@ -40,7 +40,7 @@ export interface CardArtFonts {
 export interface CardArtAnim {
   /** Rise-in for the text blocks. */
   rise: string;
-  /** Pop-in for tiles, coins and the hero. */
+  /** Pop-in for the coins. */
   pop: string;
 }
 
@@ -67,9 +67,6 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
   };
   const full: CSSProperties = { position: "absolute", left: 0, top: 0, width: px(360), height: px(640) };
   const line2Size = persona.line2.length > 9 ? 42 : 56;
-  const hasStats = card.stats.length > 0;
-  // Up to three tiles across 312px; one or two stay tile-sized, not stretched.
-  const tileW = Math.min(100.6, card.stats.length ? (312 - 10 * (card.stats.length - 1)) / card.stats.length : 0);
 
   const coin = (style: CSSProperties, base: number) => {
     const e = enter("pop", base);
@@ -82,7 +79,6 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
 
   const note = enter("rise", 0.2);
   const personaIn = enter("rise", 0.35);
-  const statsIn = enter("pop", 0.9);
   const heroIn = enter("rise", 1.3);
 
   return (
@@ -112,44 +108,14 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
           <div style={{ position: "absolute", left: px(-6), right: px(-8), top: px(line2Size * 0.1), bottom: px(line2Size * 0.04), background: LIME }} />
           <div style={{ position: "relative", display: "flex", fontFamily: fonts.sans, fontSize: px(line2Size), letterSpacing: px(-line2Size * 0.055), lineHeight: 0.95, color: INK }}>{persona.line2}</div>
         </div>
-        <div style={{ display: "flex", fontFamily: fonts.ui, fontWeight: 600, fontSize: px(13), marginTop: px(10), color: "rgba(243,238,230,0.78)" }}>{persona.proof}</div>
+        <div style={{ display: "flex", fontFamily: fonts.script, fontStyle: "italic", fontSize: px(19), marginTop: px(10), color: "rgba(243,238,230,0.85)" }}>{persona.proof}</div>
       </div>
 
-      {/* Frosted stat tiles */}
-      {hasStats && (
-        <div className={statsIn.className} style={{ position: "absolute", left: px(24), top: px(388), width: px(312), display: "flex", ...statsIn.style }}>
-          {card.stats.map((st, i) => (
-            <div
-              key={st.kind}
-              style={{
-                width: px(tileW),
-                marginLeft: i ? px(10) : 0,
-                height: px(86),
-                borderRadius: px(16),
-                background: "rgba(255,255,255,0.12)",
-                border: `${px(1)}px solid rgba(255,255,255,0.28)`,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                justifyContent: "center",
-                padding: `0 ${px(12)}px`,
-              }}
-            >
-              <div style={{ display: "flex", fontFamily: fonts.sans, fontSize: px(26), letterSpacing: px(-1.2), lineHeight: 1 }}>{st.value}</div>
-              <div style={{ display: "flex", fontFamily: fonts.ui, fontWeight: 600, fontSize: px(11), marginTop: px(6), color: "rgba(243,238,230,0.78)" }}>{st.label}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Time saved (or spends tracked) — the second headline */}
+      {/* Time saved (or spends tracked) — the second headline, in the serif */}
       {card.hero && (
-        <div className={heroIn.className} style={{ position: "absolute", left: px(24), right: px(24), top: px(hasStats ? 500 : 410), display: "flex", flexDirection: "column", alignItems: "flex-start", ...heroIn.style }}>
-          <div style={{ display: "flex", position: "relative" }}>
-            <div style={{ position: "absolute", left: px(-6), right: px(-8), top: px(6), bottom: px(2), background: LIME }} />
-            <div style={{ position: "relative", display: "flex", fontFamily: fonts.sans, fontSize: px(card.hero.value.length > 8 ? 40 : 52), letterSpacing: px(-2.4), lineHeight: 0.95, color: INK, whiteSpace: "nowrap" }}>{card.hero.value}</div>
-          </div>
-          <div style={{ display: "flex", fontFamily: fonts.ui, fontWeight: 700, fontSize: px(14), marginTop: px(8) }}>{card.hero.label}</div>
+        <div className={heroIn.className} style={{ position: "absolute", left: px(24), right: px(24), top: px(408), display: "flex", flexDirection: "column", alignItems: "flex-start", ...heroIn.style }}>
+          <div style={{ display: "flex", fontFamily: fonts.serif, fontWeight: 900, fontSize: px(card.hero.value.length > 8 ? 58 : 74), letterSpacing: px(-3), lineHeight: 0.9, whiteSpace: "nowrap" }}>{card.hero.value}</div>
+          <div style={{ display: "flex", fontFamily: fonts.script, fontStyle: "italic", fontSize: px(21), lineHeight: 1.15, marginTop: px(8), maxWidth: px(290), color: "rgba(243,238,230,0.9)" }}>{card.hero.label}</div>
         </div>
       )}
 

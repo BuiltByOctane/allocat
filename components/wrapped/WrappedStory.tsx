@@ -126,7 +126,6 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
     if (id === "reveal") {
       playSample("glimmer", 0.2, 0.6, 1.6);
       playSample("coin-up", 0.65, 0.7);
-      if (data.card.stats.length) playSample("stamp", 1.0, 0.7);
       playSample("fanfare", 1.6, 0.75);
       return;
     }

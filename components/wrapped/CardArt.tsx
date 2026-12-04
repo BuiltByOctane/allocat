@@ -55,6 +55,8 @@ interface Props {
 const INK = "#141210";
 const PAPER = "#f3eee6";
 const LIME = "#c6ee4d";
+/** Bottom edge of the envelope pocket on the 360×640 grid (front.png: top 276 + 220). */
+const ENVELOPE_BOTTOM = 496;
 /** Stamp / postmark / label centres on the envelope, for 1–3 stats. */
 const CENTRES: Record<number, number[]> = { 1: [180], 2: [128, 232], 3: [86, 181, 272] };
 
@@ -145,20 +147,24 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
   return (
     <div style={{ width: px(360), height: px(640), display: "flex", position: "relative", overflow: "hidden", color: INK }}>
       <img src={images.back} style={full} />
-      <div {...letterAnim} style={{ ...full, display: "flex" }}>
-        <img src={images.card} style={full} />
-        {/* Letter content */}
-        <div style={{ position: "absolute", left: px(58), top: px(122), width: px(244), display: "flex", flexDirection: "column", alignItems: "center", paddingTop: px(16) }}>
-          <img src={images.logo} style={{ height: px(20), width: px(64) }} />
-          <div style={{ width: px(208), height: 0, borderTop: `${px(2)}px dashed #c7bcae`, marginTop: px(6), marginBottom: px(6) }} />
-          <div style={{ alignSelf: "flex-start", marginLeft: px(18), fontFamily: fonts.script, fontStyle: "italic", fontSize: px(19), display: "flex" }}>dear you,</div>
-          <div style={{ fontFamily: fonts.ui, fontWeight: 800, fontSize: px(12), marginTop: px(2), display: "flex" }}>in 2026 you were</div>
-          <div style={{ fontFamily: fonts.serif, fontWeight: 600, fontSize: px(28), letterSpacing: px(-1.1), lineHeight: 0.85, marginTop: px(6), display: "flex" }}>{persona.line1}</div>
-          <div style={{ display: "flex", position: "relative", marginTop: px(2) }}>
-            <div style={{ position: "absolute", left: px(-6), right: px(-6), bottom: px(4), height: px(line2Size * 0.4), background: LIME }} />
-            <div style={{ position: "relative", fontFamily: fonts.sans, fontSize: px(line2Size), letterSpacing: px(-line2Size * 0.055), lineHeight: 0.9, display: "flex" }}>{persona.line2}</div>
+      {/* Static clip at the envelope's bottom edge (y=496): while the letter
+          slides up from inside the envelope it must never show below it. */}
+      <div style={{ position: "absolute", left: 0, top: 0, width: px(360), height: px(ENVELOPE_BOTTOM), overflow: "hidden", display: "flex" }}>
+        <div {...letterAnim} style={{ ...full, display: "flex" }}>
+          <img src={images.card} style={full} />
+          {/* Letter content */}
+          <div style={{ position: "absolute", left: px(58), top: px(122), width: px(244), display: "flex", flexDirection: "column", alignItems: "center", paddingTop: px(16) }}>
+            <img src={images.logo} style={{ height: px(20), width: px(64) }} />
+            <div style={{ width: px(208), height: 0, borderTop: `${px(2)}px dashed #c7bcae`, marginTop: px(6), marginBottom: px(6) }} />
+            <div style={{ alignSelf: "flex-start", marginLeft: px(18), fontFamily: fonts.script, fontStyle: "italic", fontSize: px(19), display: "flex" }}>dear you,</div>
+            <div style={{ fontFamily: fonts.ui, fontWeight: 800, fontSize: px(12), marginTop: px(2), display: "flex" }}>in 2026 you were</div>
+            <div style={{ fontFamily: fonts.serif, fontWeight: 600, fontSize: px(28), letterSpacing: px(-1.1), lineHeight: 0.85, marginTop: px(6), display: "flex" }}>{persona.line1}</div>
+            <div style={{ display: "flex", position: "relative", marginTop: px(2) }}>
+              <div style={{ position: "absolute", left: px(-6), right: px(-6), bottom: px(4), height: px(line2Size * 0.4), background: LIME }} />
+              <div style={{ position: "relative", fontFamily: fonts.sans, fontSize: px(line2Size), letterSpacing: px(-line2Size * 0.055), lineHeight: 0.9, display: "flex" }}>{persona.line2}</div>
+            </div>
+            <div style={{ fontFamily: fonts.ui, fontWeight: 600, fontSize: px(11), color: "#555", marginTop: px(4), display: "flex" }}>{persona.proof}</div>
           </div>
-          <div style={{ fontFamily: fonts.ui, fontWeight: 600, fontSize: px(11), color: "#555", marginTop: px(4), display: "flex" }}>{persona.proof}</div>
         </div>
       </div>
       <img src={images.front} style={full} />

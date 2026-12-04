@@ -1,1 +1,1 @@
-rupee.png: supplied by the AlloCat owner (Dec 2026), background removed. Licence for this image is held by the owner.
+rupee.png: supplied by the AlloCat owner (Dec 2026). Studio background removed by warmth keying (grey/white → transparent), largest-region filter and edge defringe. Licence for this image is held by the owner.

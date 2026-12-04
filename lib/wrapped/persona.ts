@@ -88,20 +88,25 @@ export function pickPersona(stats: WrappedStats, now: Date): Persona {
     const score = c.score(stats);
     if (score >= 1 && (!best || score > best.score)) best = { c, score };
   }
-  if (best) {
-    const { c } = best;
-    return { id: c.id, line1: c.line1, line2: c.line2, proof: c.proof(stats) };
-  }
+  if (best) return personaCopy(best.c.id, stats, now);
+  return personaCopy(daysSinceJoined(stats, now) < NEW_USER_DAYS ? "fresh_start" : "work_in_progress", stats, now);
+}
 
-  const joined = Date.parse(stats.joinedAt);
-  const days = Number.isFinite(joined) ? Math.max(0, (now.getTime() - joined) / DAY_MS) : Infinity;
-  if (days < NEW_USER_DAYS) {
-    const weeks = Math.max(1, Math.ceil(days / 7));
+/**
+ * Copy for a given persona id. The id is chosen once and stored; this renders
+ * it (in-app and on the public card) without re-deciding, so a frozen snapshot
+ * keeps its persona even after the clock would pick another.
+ */
+export function personaCopy(id: PersonaId, stats: WrappedStats, now: Date): Persona {
+  const c = CANDIDATES.find((x) => x.id === id);
+  if (c) return { id, line1: c.line1, line2: c.line2, proof: c.proof(stats) };
+  if (id === "fresh_start") {
+    const weeks = Math.max(1, Math.ceil(daysSinceJoined(stats, now) / 7));
     return {
-      id: "fresh_start",
+      id,
       line1: "the",
       line2: "fresh start.",
-      proof: `first ${plural(weeks, "week", "weeks")} with AlloCat`,
+      proof: `first ${plural(Number.isFinite(weeks) ? weeks : 1, "week", "weeks")} with AlloCat`,
     };
   }
   return {
@@ -110,4 +115,9 @@ export function pickPersona(stats: WrappedStats, now: Date): Persona {
     line2: "in progress.",
     proof: `${plural(stats.spendsTracked, "spend", "spends")} tracked this year`,
   };
+}
+
+function daysSinceJoined(stats: WrappedStats, now: Date): number {
+  const joined = Date.parse(stats.joinedAt);
+  return Number.isFinite(joined) ? Math.max(0, (now.getTime() - joined) / DAY_MS) : Infinity;
 }

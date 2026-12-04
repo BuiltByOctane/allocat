@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickPersona } from "@/lib/wrapped/persona";
+import { personaCopy, pickPersona } from "@/lib/wrapped/persona";
 import type { WrappedStats } from "@/lib/wrapped/types";
 
 const NOW = new Date("2026-12-20T10:00:00Z");
@@ -98,3 +98,24 @@ describe("pickPersona", () => {
     for (const p of all) expect(p.line2.length).toBeLessThanOrEqual(12);
   });
 });
+
+describe("personaCopy", () => {
+  it("renders a stored data persona", () => {
+    expect(personaCopy("climber", stats({ netWorthChangePct: 21 }), NOW)).toEqual({
+      id: "climber", line1: "the", line2: "climber.", proof: "net worth up 21%",
+    });
+  });
+  it("keeps a stored fresh start even after the user ages past 60 days", () => {
+    const p = personaCopy("fresh_start", stats({ joinedAt: "2026-12-01T00:00:00Z" }), new Date("2027-03-01T00:00:00Z"));
+    expect(p.id).toBe("fresh_start");
+    expect(p.line2).toBe("fresh start.");
+  });
+  it("renders work in progress", () => {
+    expect(personaCopy("work_in_progress", stats({ spendsTracked: 1 }), NOW).proof).toBe("1 spend tracked this year");
+  });
+  it("matches pickPersona for the picked id", () => {
+    const s = stats({ smsLogged: 150 });
+    expect(personaCopy("autopilot", s, NOW)).toEqual(pickPersona(s, NOW));
+  });
+});
+

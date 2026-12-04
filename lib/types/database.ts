@@ -836,6 +836,29 @@ export type Database = {
         }
         Relationships: []
       }
+      wrapped_2026: {
+        Row: {
+          user_id: string
+          stats: Json
+          persona: string
+          share_token: string
+          computed_at: string
+        }
+        Insert: {
+          user_id: string
+          stats: Json
+          persona: string
+          share_token: string
+          computed_at?: string
+        }
+        Update: {
+          stats?: Json
+          persona?: string
+          share_token?: string
+          computed_at?: string
+        }
+        Relationships: []
+      }
       ios_waitlist: {
         Row: {
           id: string
@@ -947,6 +970,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      wrapped_2026_stats: {
+        Args: Record<string, never>
+        Returns: Json
+      }
       increment_ai_usage: {
         Args: { p_user: string }
         Returns: number

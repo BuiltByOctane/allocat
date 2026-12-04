@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
   // PostHog is proxied first-party (lib/analytics/client.ts api_host) so
   // ad-blockers don't drop it. Required by PostHog's trailing-slash endpoints.
   skipTrailingSlashRedirect: true,
+  // The Wrapped share-card route reads its art and fonts from disk; public/ is
+  // not traced into serverless functions by default.
+  outputFileTracingIncludes: {
+    "/api/wrapped/card/[token]": [
+      "./public/wrapped/**/*",
+      "./app/api/wrapped/card/[token]/fonts/*",
+    ],
+  },
   async rewrites() {
     const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
     const assets = host.replace("://us.i.", "://us-assets.i.").replace("://eu.i.", "://eu-assets.i.");

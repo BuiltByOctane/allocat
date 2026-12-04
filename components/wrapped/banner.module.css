@@ -1,0 +1,104 @@
+/* Dashboard banner in the Wrapped paper-collage look (art: public/wrapped/layers/banner.jpg). */
+.banner {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #141210;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.banner:active { transform: scale(0.99); }
+.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+
+.tag {
+  position: absolute;
+  left: 3.5%;
+  top: 6%;
+  rotate: -6deg;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #f3eee6;
+  box-shadow: inset 0 0 0 1.5px #1d1d1d, 2px 2px 0 rgba(0, 0, 0, 0.18);
+  font-family: var(--wr-ui);
+  font-weight: 800;
+  font-size: clamp(10px, 2.6vw, 12px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.copy {
+  position: absolute;
+  left: 6%;
+  bottom: 9%;
+  width: 58%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.line1 {
+  font-family: var(--wr-serif);
+  font-weight: 600;
+  font-variation-settings: "opsz" 144;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  font-size: clamp(22px, 6.6vw, 30px);
+}
+.line2 {
+  position: relative;
+  font-family: var(--wr-sans);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+  font-size: clamp(30px, 9.6vw, 44px);
+  z-index: 0;
+}
+.line2::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -6px;
+  bottom: 12%;
+  height: 34%;
+  background: #f8c3d3;
+  z-index: -1;
+}
+.cta {
+  margin-top: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #c6ee4d;
+  box-shadow: inset 0 0 0 1.5px #1d1d1d, 2px 2px 0 #1d1d1d;
+  font-family: var(--wr-ui);
+  font-weight: 800;
+  font-size: clamp(11px, 3.2vw, 13px);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.sticker { position: absolute; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25)); }
+.star { width: 9%; left: 52%; top: 12%; animation: twinkle 3s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { rotate: 0deg; scale: 1; } 50% { rotate: 18deg; scale: 1.12; } }
+
+.close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(243, 238, 230, 0.92);
+  color: #141210;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star { animation: none; }
+}

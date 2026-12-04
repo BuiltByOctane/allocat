@@ -17,11 +17,11 @@ export function buildSlides(s: WrappedStats): SlideId[] {
   const out: SlideId[] = ["intro"];
   if (s.plannedTotal > 0 && s.categoryCount > 0) out.push("planned");
   if (s.topCategories.length >= 2) out.push("top_categories");
-  if (s.cyclesTotal > 0) out.push("on_plan");
+  if (s.cyclesTotal > 0 && s.cyclesOnPlan > 0) out.push("on_plan");
   if (s.smsLogged > 0) out.push("auto_logged");
   if (s.debtClearedPct !== null && s.debtClearedPct > 0) out.push("debt");
   if (s.goalsReached > 0) out.push("goals");
-  if (s.netWorthChangePct !== null) out.push("net_worth");
+  if (s.netWorthChangePct !== null && s.netWorthChangePct !== 0) out.push("net_worth");
   out.push("reveal");
   return out;
 }
@@ -45,7 +45,7 @@ export interface CardBlocks {
  */
 export function cardBlocks(s: WrappedStats): CardBlocks {
   const stats: CardStat[] = [];
-  if (s.cyclesTotal > 0) {
+  if (s.cyclesTotal > 0 && s.cyclesOnPlan > 0) {
     stats.push({
       kind: "on_plan",
       value: formatPct((s.cyclesOnPlan / s.cyclesTotal) * 100),

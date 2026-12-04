@@ -29,7 +29,7 @@ export function demoPayload(variant: DemoVariant, now = new Date("2026-12-20T10:
     persona: pickPersona(stats, now),
     slides: buildSlides(stats),
     card: cardBlocks(stats),
-    shareUrl: "/wrapped/layers/back.jpg",
+    shareUrl: "/wrapped/layers/card.png",
     canPreview: true,
   };
 }

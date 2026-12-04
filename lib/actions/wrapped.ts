@@ -50,16 +50,30 @@ export async function getWrapped(): Promise<GetWrappedResult> {
       if (rpcErr) throw new Error(rpcErr.message);
       const stats = parseStats(raw);
       const persona = pickPersona(stats, now);
-      const next = {
-        user_id: user.id,
-        stats: raw as Json,
-        persona: persona.id,
-        share_token: row?.share_token ?? randomBytes(32).toString("base64url"),
-        computed_at: now.toISOString(),
-      };
-      const { error: upErr } = await service.from("wrapped_2026").upsert(next);
-      if (upErr) throw new Error(upErr.message);
-      row = next;
+      const computed = { stats: raw as Json, persona: persona.id, computed_at: now.toISOString() };
+      if (row) {
+        // Refresh stats only — the share token never changes once minted.
+        const { error: upErr } = await service.from("wrapped_2026").update(computed).eq("user_id", user.id);
+        if (upErr) throw new Error(upErr.message);
+        row = { ...row, ...computed };
+      } else {
+        // First open. Two tabs can race here: insert-if-absent, then read back
+        // whichever token won, so both tabs share one working link.
+        const { error: insErr } = await service
+          .from("wrapped_2026")
+          .upsert(
+            { user_id: user.id, ...computed, share_token: randomBytes(32).toString("base64url") },
+            { onConflict: "user_id", ignoreDuplicates: true },
+          );
+        if (insErr) throw new Error(insErr.message);
+        const { data: won, error: wonErr } = await service
+          .from("wrapped_2026")
+          .select("stats, persona, share_token, computed_at")
+          .eq("user_id", user.id)
+          .single();
+        if (wonErr) throw new Error(wonErr.message);
+        row = won;
+      }
     }
 
     const stats = parseStats(row.stats);

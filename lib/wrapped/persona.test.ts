@@ -110,6 +110,11 @@ describe("personaCopy", () => {
     expect(p.id).toBe("fresh_start");
     expect(p.line2).toBe("fresh start.");
   });
+  it("work in progress with no spends has no zero in the proof", () => {
+    const p = personaCopy("work_in_progress", stats({ spendsTracked: 0 }), NOW);
+    expect(p.proof).not.toMatch(/\b0\b/);
+    expect(p.proof).toBe("your plan is set for 2027");
+  });
   it("renders work in progress", () => {
     expect(personaCopy("work_in_progress", stats({ spendsTracked: 1 }), NOW).proof).toBe("1 spend tracked this year");
   });

@@ -130,41 +130,55 @@ begin
     into v_sms, v_spends
   from sms_transactions s
   where s.user_id = uid
-    and s.created_at >= t0 and s.created_at < t1
+    and coalesce(s.occurred_at, s.created_at) >= t0
+    and coalesce(s.occurred_at, s.created_at) < t1
     and s.status not in ('ignored', 'duplicate');
 
   -- ── Debt cleared in 2026 ────────────────────────────────────────────────
-  -- Numerator: payments made in the app during 2026.
-  -- Denominator: what was owed when tracking started = repayable minus what
-  -- had already been paid before the first in-app payment.
-  with pay as (
+  -- Payments made in the app during 2026, per debt, from both paths:
+  --  • budget items linked to the debt (EMIs, SMS auto-allocations). These
+  --    call makePayment with suppressLog, so they never appear as
+  --    debt_payment_made — the item's actual_amount is the record;
+  --  • direct payments on the debt page: debt_payment_made minus
+  --    debt_payment_reversed (budget reversals are suppressed too, and already
+  --    lower the item's actual_amount).
+  -- Owed when tracking started = repayable − (total_paid − paid in 2026),
+  -- so anything already paid before AlloCat never counts as 2026 progress.
+  -- Malformed legacy log rows are skipped, never cast.
+  with logs as (
     select (a.metadata->>'debtId')::uuid as debt_id,
-           (a.metadata->>'amount')::numeric as amount,
-           (a.metadata->>'totalPaid')::numeric as total_paid_after,
-           a.created_at
+           case when a.action_type = 'debt_payment_reversed' then -1 else 1 end
+             * (a.metadata->>'amount')::numeric as amount
     from activity_logs a
     where a.user_id = uid
-      and a.action_type = 'debt_payment_made'
+      and a.action_type in ('debt_payment_made', 'debt_payment_reversed')
       and a.created_at >= t0 and a.created_at < t1
-      and a.metadata ? 'debtId' and a.metadata ? 'amount'
-  ), firstpay as (
-    select distinct on (debt_id) debt_id,
-           greatest(coalesce(total_paid_after, amount) - amount, 0) as paid_before
-    from pay order by debt_id, created_at
+      and coalesce(a.metadata->>'debtId', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      and coalesce(a.metadata->>'amount', '') ~ '^-?[0-9]+(\.[0-9]+)?$'
+  ), via_budget as (
+    select bi.link_id as debt_id, bi.actual_amount as amount
+    from budget_items bi
+    join categories c on c.id = bi.category_id
+    join budgets b on b.id = c.budget_id
+    where b.user_id = uid
+      and b.period_start >= y0 and b.period_start < y1
+      and bi.link_type = 'debt' and bi.link_id is not null
+  ), paid as (
+    select debt_id, sum(amount) as amount
+    from (select * from logs union all select * from via_budget) x
+    group by debt_id
   ), per_debt as (
-    select d.id,
-           coalesce(nullif(d.total_repayable, 0), d.principal) as repayable,
-           coalesce(fp.paid_before, d.total_paid) as paid_before,
-           coalesce((select sum(p.amount) from pay p where p.debt_id = d.id), 0) as paid_2026
+    select greatest(coalesce(p.amount, 0), 0) as paid_2026,
+           greatest(coalesce(nullif(d.total_repayable, 0), d.principal)
+                    - (d.total_paid - greatest(coalesce(p.amount, 0), 0)), 0) as owed_at_start
     from debts d
-    left join firstpay fp on fp.debt_id = d.id
+    left join paid p on p.debt_id = d.id
     where d.user_id = uid
       and d.type in ('internal', 'external')
-      and (d.created_at < t1)
-      and (not d.is_closed or exists (select 1 from pay p where p.debt_id = d.id))
+      and d.created_at < t1
+      and (not d.is_closed or p.amount is not null)
   )
-  select coalesce(sum(paid_2026), 0),
-         coalesce(sum(greatest(repayable - paid_before, 0)), 0)
+  select coalesce(sum(paid_2026), 0), coalesce(sum(owed_at_start), 0)
     into v_debt_paid, v_debt_base
   from per_debt;
 

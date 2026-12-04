@@ -14,11 +14,13 @@ export function isTokenLive(now: Date): boolean {
 }
 
 /**
- * Recompute the cached stats at most once per UTC day while 2026 is still
- * running; from Jan 1 2027 the snapshot is frozen.
+ * Recompute the cached stats at most once per UTC day until the entry window
+ * closes (Jan 15 2027), so December's cycle, spends and net worth land even
+ * for someone who first opened Wrapped on Dec 16. Stats stay scoped to 2026;
+ * after Jan 15 the snapshot is frozen.
  */
 export function needsRecompute(computedAt: string | null, now: Date): boolean {
   if (!computedAt) return true;
-  if (now.getTime() >= Date.UTC(2027, 0, 1)) return false;
+  if (now.getTime() >= Date.UTC(2027, 0, 16)) return false;
   return computedAt.slice(0, 10) < now.toISOString().slice(0, 10);
 }

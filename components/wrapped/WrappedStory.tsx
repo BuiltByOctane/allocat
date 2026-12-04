@@ -35,9 +35,14 @@ export default function WrappedStory() {
   if (res?.ok) {
     body = <Player data={res.data} onExit={exit} />;
   } else if (isPending) {
-    body = <Message title="opening your envelope…" />;
+    body = <Message title="opening your envelope…" onExit={exit} />;
   } else if (res && !res.ok && res.reason === "closed") {
-    body = <Message title="not yet!" text="Your 2026 Wrapped opens on December 15." onExit={exit} />;
+    const early = new Date() < new Date(2026, 11, 15);
+    body = early ? (
+      <Message title="not yet!" text="Your 2026 Wrapped opens on December 15." onExit={exit} />
+    ) : (
+      <Message title="closed for now" text="Wrapped isn't available right now. Check back soon." onExit={exit} />
+    );
   } else {
     body = (
       <Message

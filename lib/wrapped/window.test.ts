@@ -22,6 +22,8 @@ describe("needsRecompute", () => {
     expect(needsRecompute("2026-12-19T22:00:00Z", new Date("2026-12-20T09:00:00Z"))).toBe(true));
   it("keeps a row from earlier today", () =>
     expect(needsRecompute("2026-12-20T01:00:00Z", new Date("2026-12-20T09:00:00Z"))).toBe(false));
-  it("freezes after the year ends", () =>
-    expect(needsRecompute("2026-12-31T10:00:00Z", new Date("2027-01-02T09:00:00Z"))).toBe(false));
+  it("keeps refreshing into early January so December is counted", () =>
+    expect(needsRecompute("2026-12-31T10:00:00Z", new Date("2027-01-02T09:00:00Z"))).toBe(true));
+  it("freezes after the entry window closes", () =>
+    expect(needsRecompute("2027-01-15T10:00:00Z", new Date("2027-01-20T09:00:00Z"))).toBe(false));
 });

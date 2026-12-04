@@ -91,7 +91,7 @@ export async function renderCard(rawStats: unknown, personaId: string, now: Date
       width: 360 * S,
       height: 640 * S,
       fonts: a.fonts,
-      headers: { "Cache-Control": "public, max-age=86400, immutable" },
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400, immutable" },
     },
   );
 }

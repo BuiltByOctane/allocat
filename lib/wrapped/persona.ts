@@ -113,7 +113,10 @@ export function personaCopy(id: PersonaId, stats: WrappedStats, now: Date): Pers
     id: "work_in_progress",
     line1: "the work",
     line2: "in progress.",
-    proof: `${plural(stats.spendsTracked, "spend", "spends")} tracked this year`,
+    proof:
+      stats.spendsTracked > 0
+        ? `${plural(stats.spendsTracked, "spend", "spends")} tracked this year`
+        : "your plan is set for 2027",
   };
 }
 

@@ -44,3 +44,28 @@ describe("wrapped cache", () => {
     expect(() => writeWrappedCache(payload)).not.toThrow();
   });
 });
+
+describe("preferCached", () => {
+  const cached = payload;
+  it("keeps a fresh success", async () => {
+    const { preferCached } = await import("@/lib/wrapped/cache");
+    const fresh = { ok: true as const, data: { ...payload, shareUrl: "/new" } };
+    expect(preferCached(fresh, cached)).toBe(fresh);
+  });
+  it("falls back to the cached story on a server error", async () => {
+    const { preferCached } = await import("@/lib/wrapped/cache");
+    expect(preferCached({ ok: false, reason: "error" }, cached)).toEqual({ ok: true, data: cached });
+  });
+  it("falls back to the cached story when a flag blip says closed", async () => {
+    const { preferCached } = await import("@/lib/wrapped/cache");
+    expect(preferCached({ ok: false, reason: "closed" }, cached)).toEqual({ ok: true, data: cached });
+  });
+  it("never shows a cached story to a signed-out user", async () => {
+    const { preferCached } = await import("@/lib/wrapped/cache");
+    expect(preferCached({ ok: false, reason: "unauthenticated" }, cached)).toEqual({ ok: false, reason: "unauthenticated" });
+  });
+  it("passes the failure through with no cache", async () => {
+    const { preferCached } = await import("@/lib/wrapped/cache");
+    expect(preferCached({ ok: false, reason: "error" }, null)).toEqual({ ok: false, reason: "error" });
+  });
+});

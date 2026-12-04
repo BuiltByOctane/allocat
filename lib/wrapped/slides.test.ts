@@ -46,6 +46,12 @@ describe("buildSlides", () => {
   it("skips the top-categories slide with fewer than two categories", () => {
     expect(buildSlides({ ...full, topCategories: [{ name: "Food", planned: 1 }] })).not.toContain("top_categories");
   });
+  it("skips months-on-plan when no cycle was on plan", () => {
+    expect(buildSlides({ ...full, cyclesOnPlan: 0 })).not.toContain("on_plan");
+  });
+  it("skips a flat (0%) net worth", () => {
+    expect(buildSlides({ ...full, netWorthChangePct: 0 })).not.toContain("net_worth");
+  });
   it("skips debt at 0% and a falling net worth stays in-app", () => {
     const s = buildSlides({ ...full, debtClearedPct: 0, netWorthChangePct: -8 });
     expect(s).not.toContain("debt");
@@ -76,6 +82,9 @@ describe("cardBlocks", () => {
   it("card never shows a net-worth loss or 0% debt", () => {
     const c = cardBlocks({ ...full, netWorthChangePct: -8, debtClearedPct: 0 });
     expect(c.stats.map((s) => s.kind)).toEqual(["on_plan"]);
+  });
+  it("no on-plan cycle: no 0% stamp", () => {
+    expect(cardBlocks({ ...full, cyclesOnPlan: 0 }).stats.map((x) => x.kind)).toEqual(["debt", "net_worth"]);
   });
   it("no ended cycles: no on-plan stamp", () => {
     expect(cardBlocks({ ...full, cyclesTotal: 0, cyclesOnPlan: 0 }).stats.map((s) => s.kind)).toEqual(["debt", "net_worth"]);

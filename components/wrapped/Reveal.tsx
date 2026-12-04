@@ -5,6 +5,7 @@ import { Download, RotateCcw, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics/client";
 import { coinFor } from "@/lib/wrapped/card-token";
+import { fetchCardFile } from "@/lib/wrapped/share";
 import type { WrappedPayload } from "@/lib/wrapped/payload";
 import { CardArt } from "./CardArt";
 import { domCardFonts } from "./fonts";
@@ -35,64 +36,66 @@ type Method = "share_sheet" | "download" | "browser";
 /** Final slide: the envelope opens, then Share / Save. */
 export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () => void }) {
   const { ref, scale } = useFitScale();
-  const [busy, setBusy] = useState(false);
   const native = Capacitor.isNativePlatform();
-  const [canShareFiles, setCanShareFiles] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
+  // Web: fetch the PNG as soon as the reveal shows, so the Share tap can call
+  // navigator.share with no await before it (Safari drops the user gesture
+  // across an await, which turned Share into a download on iPhone).
   useEffect(() => {
-    try {
-      const probe = new File([new Blob()], "x.png", { type: "image/png" });
-      setCanShareFiles(!native && typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] }));
-    } catch {
-      setCanShareFiles(false);
-    }
-  }, [native]);
+    if (native) return;
+    let live = true;
+    fetchCardFile(data.shareUrl)
+      .then((f) => live && setFile(f))
+      .catch((err) => {
+        console.warn("[wrapped] share card unavailable:", err);
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [native, data.shareUrl, attempt]);
+
+  const canShareFiles =
+    !native && !!file && typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
 
   const done = (method: Method) => track("wrapped_shared", { method, persona: data.persona.id });
-  const absolute = () => new URL(data.shareUrl, window.location.origin).toString();
 
-  async function share() {
-    if (busy) return;
-    setBusy(true);
-    try {
-      if (native) {
-        const { Browser } = await import("@capacitor/browser");
-        await Browser.open({ url: absolute() });
-        done("browser");
-        return;
-      }
-      const blob = await (await fetch(data.shareUrl)).blob();
-      const file = new File([blob], "allocat-wrapped-2026.png", { type: "image/png" });
-      if (canShareFiles) {
-        try {
-          await navigator.share({ files: [file], title: "My 2026, wrapped" });
-          done("share_sheet");
-          return;
-        } catch (e) {
-          if ((e as Error).name === "AbortError") return;
-        }
-      }
-      download(blob);
-      done("download");
-    } catch (err) {
-      console.warn("[wrapped] share failed:", err);
-    } finally {
-      setBusy(false);
+  function share() {
+    if (native) {
+      void import("@capacitor/browser")
+        .then(({ Browser }) => Browser.open({ url: new URL(data.shareUrl, window.location.origin).toString() }))
+        .then(() => done("browser"))
+        .catch((err) => console.warn("[wrapped] open in browser failed:", err));
+      return;
     }
+    if (!file) return;
+    if (canShareFiles) {
+      navigator
+        .share({ files: [file], title: "My 2026, wrapped" })
+        .then(() => done("share_sheet"))
+        .catch((e: Error) => {
+          if (e.name !== "AbortError") console.warn("[wrapped] share failed:", e);
+        });
+      return;
+    }
+    download(file);
+    done("download");
   }
 
-  async function save() {
-    if (busy) return;
-    setBusy(true);
-    try {
-      download(await (await fetch(data.shareUrl)).blob());
-      done("download");
-    } catch (err) {
-      console.warn("[wrapped] save failed:", err);
-    } finally {
-      setBusy(false);
-    }
+  function save() {
+    if (!file) return;
+    download(file);
+    done("download");
   }
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+  const preparing = !native && !file && !failed;
 
   return (
     <div className={s.revealStage}>
@@ -124,15 +127,19 @@ export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () 
 
       <div className={s.actions}>
         {native ? (
-          <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={share} disabled={busy}>
+          <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={share}>
             <Download size={18} strokeWidth={2.4} /> Save image
+          </button>
+        ) : failed ? (
+          <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={retry}>
+            <RotateCcw size={18} strokeWidth={2.4} /> Try again
           </button>
         ) : (
           <>
-            <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={share} disabled={busy}>
-              <Share2 size={18} strokeWidth={2.4} /> Share
+            <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={share} disabled={preparing}>
+              <Share2 size={18} strokeWidth={2.4} /> {preparing ? "Preparing…" : "Share"}
             </button>
-            <button type="button" className={`${s.btn} ${s.btnSecondary}`} onClick={save} disabled={busy}>
+            <button type="button" className={`${s.btn} ${s.btnSecondary}`} onClick={save} disabled={preparing}>
               <Download size={18} strokeWidth={2.4} /> Save
             </button>
           </>
@@ -142,15 +149,16 @@ export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () 
         </button>
       </div>
       {native && <div className={s.hint}>Opens in your browser. Long-press the image to save or share it.</div>}
+      {failed && <div className={s.hint}>Couldn&apos;t prepare your image. Check your connection.</div>}
     </div>
   );
 }
 
-function download(blob: Blob) {
-  const url = URL.createObjectURL(blob);
+function download(file: File) {
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "allocat-wrapped-2026.png";
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();

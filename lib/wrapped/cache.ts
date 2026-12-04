@@ -1,4 +1,4 @@
-import type { WrappedPayload } from "@/lib/wrapped/payload";
+import type { GetWrappedResult, WrappedPayload } from "@/lib/wrapped/payload";
 
 const KEY = "allocat-wrapped-2026";
 
@@ -35,4 +35,13 @@ export function clearWrappedCache(): void {
   } catch {
     /* best effort */
   }
+}
+
+/**
+ * A server failure or a momentary flag-read blip ("closed") must not replace
+ * a story the device already has. Signed-out results always pass through.
+ */
+export function preferCached(res: GetWrappedResult, cached: WrappedPayload | null): GetWrappedResult {
+  if (res.ok || res.reason === "unauthenticated" || !cached) return res;
+  return { ok: true, data: cached };
 }

@@ -136,7 +136,7 @@ Migration `supabase/migrations/2026120xxxxxxx_wrapped_2026.sql`:
 
 ## Flow
 
-1. **Gating (builder-check call):** entry points show only when `wrapped_open` flag is on **and** today is inside Dec 15 2026 → Jan 15 2027. `/wrapped` and `getWrapped()` need only the flag; the card route needs only a valid unexpired token. **Admins bypass both** (email in `ADMIN_EMAILS`, checked server-side in `getWrapped()` and exposed to the client as `canPreview`) so QA works on prod before launch with the flag off. Add `wrapped_open` to `DEFAULT_FLAGS` (false) and the `/admin/config` page. **Entry points**: dashboard card "Your 2026, wrapped" (dismissible), Profile row. Owner sends one push from `/admin/broadcast` at launch; What's new entry once live (per CLAUDE.md rule).
+1. **Gating (builder-check call):** entry points show only when `wrapped_open` flag is on **and** today is inside Dec 4 2026 → Jan 15 2027 (moved from Dec 15 by the owner on 2026-12-04). `/wrapped` and `getWrapped()` need only the flag; the card route needs only a valid unexpired token. **Admins bypass both** (email in `ADMIN_EMAILS`, checked server-side in `getWrapped()` and exposed to the client as `canPreview`) so QA works on prod before launch with the flag off. Add `wrapped_open` to `DEFAULT_FLAGS` (false) and the `/admin/config` page. **Entry points**: dashboard card "Your 2026, wrapped" (dismissible), Profile row. Owner sends one push from `/admin/broadcast` at launch; What's new entry once live (per CLAUDE.md rule).
 2. `/wrapped` (add to `PROTECTED_PREFIXES`): server action `getWrapped()` → returns stats, persona, share URL. Cached in React Query + `localStorage` (same pattern as `useWhatsNew`) so a reopen works offline. Needs network the first time; show a friendly offline state otherwise.
 3. Slides (each skipped when its stat is null/zero):
    1. Intro — "your 2026 money, wrapped."
@@ -199,5 +199,5 @@ Migration `supabase/migrations/2026120xxxxxxx_wrapped_2026.sql`:
 
 1. Migration `…_wrapped_2026.sql` on Supabase.
 2. Web build with `wrapped_open` flag **off**.
-3. QA on prod as an admin (bypass, flag still off), then switch `wrapped_open` on for Dec 15.
+3. QA on prod as an admin (bypass, flag still off), then switch `wrapped_open` on (window opens Dec 4).
 4. What's new entry after it's live; owner sends the push.

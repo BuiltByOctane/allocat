@@ -130,14 +130,16 @@
   animation: float 5s ease-in-out infinite;
 }
 @keyframes float { 0%, 100% { translate: 0 0; rotate: -8deg; } 50% { translate: 0 -5px; rotate: -3deg; } }
-.coin {
+.note {
   position: absolute;
   pointer-events: none;
-  filter: drop-shadow(0 6px 6px rgba(60, 40, 0, 0.28));
+  overflow: visible;
+  filter: drop-shadow(0 6px 8px rgba(40, 60, 0, 0.25));
 }
-.coinA { right: 36%; top: 7%; width: 14%; animation: bob 4.6s ease-in-out infinite; }
-.coinB { right: 33%; bottom: 30%; width: 7.5%; animation: bob 5.4s ease-in-out -2s infinite; }
-@keyframes bob { 0%, 100% { translate: 0 0; rotate: -10deg; } 50% { translate: 0 -5px; rotate: 8deg; } }
+.noteA { right: 33%; top: 9%; width: 19%; animation: flutter 4.8s ease-in-out infinite; }
+.noteB { right: 30%; bottom: 25%; width: 14%; animation: flutter2 5.6s ease-in-out -2s infinite; }
+@keyframes flutter { 0%, 100% { translate: 0 0; rotate: -14deg; } 50% { translate: 0 -5px; rotate: -6deg; } }
+@keyframes flutter2 { 0%, 100% { translate: 0 0; rotate: 12deg; } 50% { translate: 0 -4px; rotate: 20deg; } }
 
 /* Plain ✕, as on the story screens. */
 .close {
@@ -154,5 +156,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .envelope, .coin { animation: none; }
+  .envelope, .note { animation: none; }
 }

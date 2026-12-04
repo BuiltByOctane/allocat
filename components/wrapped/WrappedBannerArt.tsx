@@ -9,10 +9,10 @@ import s from "./banner.module.css";
 /**
  * Dashboard banner in Wrapped's own language: cream / pink / lime / sage mesh,
  * serif + Archivo Black headline on the pink bar, the sticker tag, the red
- * felt envelope with the letter peeking out, 3D coins in the user's currency
+ * felt envelope with the letter peeking out, banknotes printed with the user's currency symbol
  * and a corner call to action.
  */
-export default function WrappedBannerArt({ onDismiss, coin }: { onDismiss: () => void; coin: string }) {
+export default function WrappedBannerArt({ onDismiss, symbol }: { onDismiss: () => void; symbol: string }) {
   const dismiss = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -27,10 +27,8 @@ export default function WrappedBannerArt({ onDismiss, coin }: { onDismiss: () =>
         <span className={s.sans}>wrapped.</span>
       </span>
       <Envelope className={s.envelope} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={coin} alt="" className={`${s.coin} ${s.coinA}`} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={coin} alt="" className={`${s.coin} ${s.coinB}`} />
+      <Banknote symbol={symbol} className={`${s.note} ${s.noteA}`} />
+      <Banknote symbol={symbol} className={`${s.note} ${s.noteB}`} />
       <span className={s.cta}>
         Open your
         <br />
@@ -66,3 +64,22 @@ function Envelope({ className }: { className: string }) {
     </svg>
   );
 }
+
+/** A banknote in the Wrapped palette, printed with the user's currency symbol. */
+function Banknote({ symbol, className }: { symbol: string; className: string }) {
+  const size = symbol.length > 2 ? 22 : symbol.length > 1 ? 28 : 36;
+  return (
+    <svg viewBox="-6 -6 212 112" className={className} aria-hidden>
+      <rect width="200" height="100" rx="10" fill="#c6ee4d" stroke="#fff" strokeWidth="6" />
+      <rect x="10" y="10" width="180" height="80" rx="6" fill="none" stroke="#5d7a12" strokeWidth="2" strokeDasharray="5 4" opacity=".6" />
+      <path d="M0 70 Q50 50 100 70 T200 70 V100 H0 Z" fill="#a8d63a" opacity=".55" />
+      <circle cx="100" cy="50" r="30" fill="#f3eee6" stroke="#1d1d1d" strokeWidth="2.5" />
+      <text x="100" y="51" textAnchor="middle" dominantBaseline="central" fontFamily="var(--wr-sans)" fontSize={size} fill="#141210">
+        {symbol}
+      </text>
+      <circle cx="30" cy="30" r="7" fill="#f3eee6" opacity=".9" />
+      <circle cx="170" cy="70" r="7" fill="#f3eee6" opacity=".9" />
+    </svg>
+  );
+}
+

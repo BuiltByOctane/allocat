@@ -1,0 +1,208 @@
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Archivo+Black&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @property --n { syntax:'<integer>'; inherits:false; initial-value:0; }
+  .wrap{display:flex;gap:30px;flex-wrap:wrap;justify-content:center;align-items:flex-start;margin-top:10px}
+  .lbl{text-align:center;font-size:11px;opacity:.7;margin-top:12px;font-family:'Inter Tight'}
+  /* every artboard forces its own ink colour: never inherit the page theme */
+  .share,.ph{color:#111113 !important}
+  .share *,.ph *{color:inherit}
+  .serif{font-family:'Fraunces',serif;font-weight:900;font-variation-settings:"opsz" 144;letter-spacing:-.055em;line-height:.8}
+  .serif6{font-family:'Fraunces',serif;font-weight:600;font-variation-settings:"opsz" 144;letter-spacing:-.04em;line-height:.85}
+  .sans{font-family:'Archivo Black',sans-serif;letter-spacing:-.055em;line-height:.8}
+  .it{font-family:'Inter Tight',sans-serif}
+
+  .up{animation:up .9s cubic-bezier(.22,1,.36,1) both}
+  @keyframes up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  .pop{animation:pop .65s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes pop{from{opacity:0;scale:.4}to{opacity:1;scale:1}}
+  .fl{animation:pop .7s cubic-bezier(.34,1.56,.64,1) both,fl 4.6s 1s ease-in-out infinite}
+  .fl.b{animation:pop .7s cubic-bezier(.34,1.56,.64,1) both,fl 5.6s 1s ease-in-out -2.2s infinite}
+  @keyframes fl{0%,100%{translate:0 0;rotate:-7deg}50%{translate:0 -6px;rotate:7deg}}
+  .tw{animation:pop .7s cubic-bezier(.34,1.56,.64,1) both,tw 3s 1s ease-in-out infinite}
+  @keyframes tw{0%,100%{rotate:0deg;scale:1}50%{rotate:18deg;scale:1.12}}
+  .count{counter-reset:n var(--n)}
+  .count::before{content:counter(n)}
+  .run-count{animation:count 1.4s .5s cubic-bezier(.22,1,.36,1) both}
+  @keyframes count{from{--n:0}to{--n:10}}
+  .cur{animation:cur 3s cubic-bezier(.65,0,.35,1) both}
+  @keyframes cur{0%{opacity:0;translate:50px 40px}30%{opacity:1}70%{translate:0 0;scale:1}78%{scale:.82}88%,100%{translate:0 0;scale:1}}
+  .stk{position:absolute;z-index:9;filter:drop-shadow(0 8px 8px rgba(0,0,0,.2))}
+
+  /* ===== ENVELOPE SHARE CARD (360x640 = 1080x1920 /3) ===== */
+  .share{width:360px;height:640px;position:relative;overflow:hidden;border-radius:6px;isolation:isolate;flex:none;
+         background:radial-gradient(120% 80% at 50% 35%,#eef7f8,#bfdfe6);box-shadow:0 22px 50px rgba(0,0,0,.3)}
+  .share::before{content:"";position:absolute;inset:0;opacity:.55;
+         background-image:linear-gradient(#ffffff66 1px,transparent 1px),linear-gradient(90deg,#ffffff66 1px,transparent 1px);background-size:12px 12px}
+  .env-back{position:absolute;left:20px;right:20px;top:372px;height:236px;z-index:1}
+  .letter{position:absolute;left:38px;right:38px;top:52px;height:400px;z-index:2;background:#f6f1e7;border-radius:6px;
+          box-shadow:0 1px 0 #e4dccb,0 10px 24px rgba(30,60,70,.16);
+          background-image:repeating-linear-gradient(#f6f1e7 0 23px,#ebe3d2 23px 24px);background-position:0 12px}
+  .letter-in{animation:letter 1.3s .5s cubic-bezier(.22,1,.36,1) both}
+  @keyframes letter{from{transform:translateY(240px)}to{transform:none}}
+  .env-front{position:absolute;left:20px;right:20px;top:372px;height:236px;z-index:4;filter:drop-shadow(0 -2px 6px rgba(80,30,50,.10))}
+  .dots{height:0;border-top:2px dotted #cbbfa6;margin:9px 16px}
+  .tag{position:absolute;z-index:8;border-radius:10px;padding:7px 13px;text-align:center;font-family:'Inter Tight';font-weight:800;font-size:15px;line-height:1;letter-spacing:-.03em;color:#111113;
+       box-shadow:inset 0 0 0 1.5px #1d1d1d,inset 0 0 0 4px rgba(255,255,255,.55),3px 3px 0 rgba(0,0,0,.15)}
+  .tag::before{content:"";position:absolute;inset:5px;border-radius:6px;border:1px dashed rgba(0,0,0,.3)}
+  .tag.blue{background:#cfeaf0}.tag.yel{background:#f6e7a1;border-radius:999px}.tag.yel::before{border-radius:999px}
+  .cta{display:inline-block;background:#f6b9cf;border-radius:999px;padding:8px 20px;font-family:'Inter Tight';font-weight:800;font-size:14px;letter-spacing:-.02em;
+       box-shadow:inset 0 0 0 1.5px #1d1d1d,3px 3px 0 #1d1d1d}
+  /* postage stamp */
+  .stamp{position:absolute;z-index:6;width:86px;height:98px;padding:6px;background:#fff;rotate:-5deg;
+         -webkit-mask:radial-gradient(circle 3.5px at 50% 50%,#0000 96%,#000) -5px -5px/10px 10px,linear-gradient(#000 0 0) 5px 5px/calc(100% - 10px) calc(100% - 10px) no-repeat;
+                 mask:radial-gradient(circle 3.5px at 50% 50%,#0000 96%,#000) -5px -5px/10px 10px,linear-gradient(#000 0 0) 5px 5px/calc(100% - 10px) calc(100% - 10px) no-repeat;
+         filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+  .stamp-in{height:100%;background:#f6e7a1;border:1.5px solid #1d1d1d;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  /* postmark */
+  .postmark{position:absolute;z-index:6;width:92px;height:92px;border-radius:50%;border:2px solid #1d1d1d;display:flex;flex-direction:column;align-items:center;justify-content:center;rotate:8deg;
+            box-shadow:inset 0 0 0 4px #f5c4d3,inset 0 0 0 5.5px #1d1d1d;background:#f5c4d3}
+  .label{position:absolute;z-index:6;background:#fff;border:1.5px solid #1d1d1d;border-radius:6px;padding:6px 9px;box-shadow:2px 2px 0 #1d1d1d;rotate:-3deg;text-align:center}
+  .seal{position:absolute;z-index:7;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;
+        background:radial-gradient(circle at 35% 30%,#e6ff9a,#c6ee4d 45%,#99c21f);
+        box-shadow:0 0 0 3px #b2dc3a,0 0 0 5px #8fb519,0 6px 10px rgba(0,0,0,.25),inset 0 -4px 8px rgba(0,0,0,.15)}
+  .seal img{width:30px;opacity:.9}
+  .seal-in{animation:seal .6s 1.6s cubic-bezier(.34,1.8,.64,1) both}
+  @keyframes seal{from{opacity:0;scale:2.2;rotate:-30deg}to{opacity:1;scale:1;rotate:0}}
+
+  /* ===== SLIDES ===== */
+  .ph{width:250px;height:444px;border-radius:30px;position:relative;overflow:hidden;flex:none;isolation:isolate;
+      background-color:#fbfbfa;background-image:linear-gradient(#e8e8e8 1px,transparent 1px),linear-gradient(90deg,#e8e8e8 1px,transparent 1px);
+      background-size:12px 12px;box-shadow:0 0 0 7px #1c1c1e,0 22px 50px rgba(0,0,0,.35)}
+  .bars{position:absolute;top:14px;left:16px;right:16px;display:flex;gap:4px;z-index:9}
+  .bars i{flex:1;height:2.5px;border-radius:2px;background:#11111322;overflow:hidden;position:relative}
+  .bars i.done{background:#111}
+  .bars i.now::before{content:"";position:absolute;inset:0;background:#111;transform-origin:left;animation:fill 6s linear infinite}
+  @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .top{position:absolute;top:28px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:9}
+  .stack{position:absolute;left:0;right:0;text-align:center;z-index:3}
+  .ln{display:block}
+  .hlbar{position:absolute;background:#f8c3d3;z-index:2;transform-origin:left;animation:wipe .7s cubic-bezier(.65,0,.35,1) both}
+  @keyframes wipe{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .bub{position:absolute;z-index:6;padding:6px 10px;border-radius:7px;text-align:center;font-family:'Instrument Serif';font-size:12.5px;line-height:.95;color:#111113;
+       box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 0 0 1px rgba(0,0,0,.25)}
+  .bub::before{content:"";position:absolute;inset:3px;border:1px dashed rgba(0,0,0,.25);border-radius:5px}
+  .bub::after{content:"";position:absolute;left:50%;margin-left:-7px;width:14px;height:8px;background:inherit;bottom:-7px;clip-path:polygon(0 0,100% 0,50% 100%)}
+  .pillt{position:absolute;z-index:6;display:flex;align-items:center;gap:6px;background:#fffdf8;border-radius:999px;padding:5px 11px 5px 7px;color:#111113;
+         font-family:'Inter Tight';font-weight:700;font-size:10px;letter-spacing:-.02em;white-space:nowrap;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .pillt::before{content:"";width:9px;height:9px;border-radius:50%;background:#f4a6bd}
+  .ctl{display:flex;gap:8px;justify-content:center;margin-top:20px}
+  .ctl button{padding:8px 16px;border-radius:999px;border:0;background:#e5e5ea;color:#111;font-weight:600;cursor:pointer;font-family:'Inter Tight'}
+</style>
+
+<h2>Share card as an envelope</h2>
+<p class="subtitle">AlloCat is about putting money into envelopes, so the year arrives as a letter: it slides out of a pink envelope, a lime AlloCat wax seal stamps shut, and the stats are a postage stamp, a postmark and a label. All artboard text is forced dark, so it stays readable in dark mode. Stickers are kept to the margins, away from text.</p>
+
+<div id="stage">
+<div class="wrap">
+
+<!-- ========== ENVELOPE SHARE CARD ========== -->
+<div>
+<div class="share">
+  <div class="tag blue pop" style="left:12px;top:16px;rotate:-6deg;animation-delay:2s">my 2026,<br>wrapped</div>
+  <div class="tag yel pop" style="right:10px;top:22px;rotate:7deg;animation-delay:2.15s;padding:8px 14px">you've got<br>mail!</div>
+
+  <!-- envelope back + open flap -->
+  <svg class="pop" viewBox="0 0 320 330" style="position:absolute;left:20px;top:278px;width:320px;height:330px;z-index:1;animation-delay:.1s">
+    <path d="M4 96 L160 2 Q160 0 160 2 L316 96 Z" fill="#e39ab4" stroke="#d283a0" stroke-width="1.5" stroke-linejoin="round"/>
+    <rect x="0" y="94" width="320" height="236" rx="12" fill="#e9a9bf"/>
+  </svg>
+
+  <!-- letter -->
+  <div class="letter letter-in">
+    <div style="text-align:center;padding-top:16px">
+      <img src="./allocat-logo-horizontal.svg" style="height:26px">
+      <div class="dots"></div>
+      <div style="font-family:'Instrument Serif';font-style:italic;font-size:20px;text-align:left;padding:0 20px;margin-top:2px">dear you,</div>
+      <div class="sans" style="font-size:50px;margin-top:6px">kept the</div>
+      <div class="sans" style="font-size:66px">plan,</div>
+      <div class="serif6" style="font-size:50px">all year.</div>
+      <div class="it" style="font-weight:600;font-size:14px;line-height:1.3;padding:0 20px;margin-top:12px">You turned a messy start into a real budget and stuck to it <b style="font-weight:800">ten months out of twelve.</b></div>
+    </div>
+  </div>
+
+  <!-- envelope front pocket -->
+  <svg class="env-front pop" viewBox="0 0 320 236" preserveAspectRatio="none" style="animation-delay:.1s">
+    <path d="M0 26 L160 98 L320 26 L320 224 Q320 236 308 236 L12 236 Q0 236 0 224 Z" fill="#f5c4d3"/>
+    <path d="M0 26 L160 98 L320 26" fill="none" stroke="#d98ea8" stroke-width="1.5"/>
+    <path d="M0 236 L118 128 M320 236 L202 128" stroke="#e6a5bb" stroke-width="1.2" fill="none"/>
+    <rect x="1" y="26" width="318" height="209" rx="11" fill="none" stroke="#1d1d1d" stroke-width="0" />
+  </svg>
+
+  <div class="seal seal-in" style="left:149px;top:438px"><img src="./allocat-mark.svg"></div>
+
+  <!-- stats on the envelope -->
+  <div class="stamp pop" style="left:34px;top:498px;animation-delay:2.3s">
+    <div class="stamp-in"><div class="it" style="font-family:'Archivo Black';font-size:24px;letter-spacing:-.05em;line-height:1">83%</div>
+    <div class="it" style="font-weight:800;font-size:10.5px;line-height:1.1;margin-top:3px">months<br>on plan</div></div>
+  </div>
+  <div class="postmark pop" style="left:134px;top:506px;animation-delay:2.45s">
+    <div style="font-family:'Archivo Black';font-size:26px;letter-spacing:-.06em;line-height:1">38%</div>
+    <div class="it" style="font-weight:800;font-size:10.5px;margin-top:2px">debt cleared</div>
+  </div>
+  <svg class="pop" style="position:absolute;left:222px;top:528px;width:40px;z-index:5;animation-delay:2.5s" viewBox="0 0 40 30"><path d="M0 5 q5 -5 10 0 t10 0 t10 0 t10 0 M0 15 q5 -5 10 0 t10 0 t10 0 t10 0 M0 25 q5 -5 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#1d1d1d" stroke-width="1.6"/></svg>
+  <div class="label pop" style="right:30px;top:514px;animation-delay:2.6s">
+    <div style="font-family:'Archivo Black';font-size:20px;letter-spacing:-.05em;line-height:1">+21%</div>
+    <div class="it" style="font-weight:800;font-size:10.5px;margin-top:3px">net worth</div>
+  </div>
+
+  <div class="it" style="position:absolute;bottom:12px;left:0;right:0;text-align:center;font-weight:700;font-size:12px;z-index:3">⏱ ~6 hrs saved by auto-logging · allocat.xyz</div>
+
+  <!-- stickers: margins only -->
+  <img class="stk tw" style="width:30px;left:8px;top:150px;animation-delay:2.2s,1s" src="./3di-star-premium.png">
+  <img class="stk tw" style="width:24px;right:8px;top:250px;animation-delay:2.3s,1.6s" src="./3di-star-premium.png">
+  <img class="stk fl" style="width:48px;left:-6px;top:330px;animation-delay:2.4s,1s" src="./3di-rupee-premium.png" data-coin>
+  <img class="stk fl b" style="width:44px;right:-4px;top:330px;animation-delay:2.5s,1s" src="./3di-trophy-premium.png">
+</div>
+<div class="lbl">Share card · envelope · 1080×1920</div>
+</div>
+
+<!-- ========== SLIDE: INTRO ========== -->
+<div>
+<div class="ph">
+  <div class="bars"><i class="now"></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="top"><img src="./allocat-logo-horizontal.svg" style="height:17px"><span class="it" style="font-weight:600">✕</span></div>
+  <div class="hlbar" style="left:18px;right:16px;top:176px;height:44px;animation-delay:.5s"></div>
+  <div class="stack" style="top:112px">
+    <span class="ln serif up" style="font-size:62px;animation-delay:.1s">your</span>
+    <span class="ln sans up" style="font-size:56px;position:relative;z-index:3;animation-delay:.25s">2026</span>
+    <span class="ln serif up" style="font-size:62px;margin-top:-2px;animation-delay:.4s">money,</span>
+    <span class="ln serif up" style="font-size:62px;margin-top:-4px;animation-delay:.55s">wrapped.</span>
+  </div>
+  <div class="bub pop" style="background:#b9df7e;left:20px;top:84px;animation-delay:1s">Budgets, Goals<br>And Every Rupee</div>
+  <div class="pillt pop" style="left:50%;translate:-50% 0;top:332px;animation-delay:1.2s">This Year's Recap</div>
+  <img class="stk fl" style="width:50px;right:12px;top:86px;animation-delay:.9s,1s" src="./3di-rupee-premium.png" data-coin>
+  <img class="stk fl b" style="width:46px;left:16px;top:368px;animation-delay:1.3s,1s" src="./3di-money-bag-premium.png">
+  <img class="stk fl" style="width:42px;right:20px;top:364px;animation-delay:1.5s,1s" src="./3di-wallet-premium.png">
+  <div class="it" style="position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:#555 !important">tap to start ›</div>
+</div>
+<div class="lbl">Slide · Intro</div>
+</div>
+
+<!-- ========== SLIDE: INSIGHT ========== -->
+<div>
+<div class="ph">
+  <div class="bars"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i></div>
+  <div class="top"><img src="./allocat-logo-horizontal.svg" style="height:17px"><span class="it" style="font-weight:600">✕</span></div>
+  <div class="hlbar" style="left:28px;right:28px;top:252px;height:42px;animation-delay:.7s"></div>
+  <div class="stack" style="top:100px">
+    <span class="ln serif up" style="font-size:140px;line-height:.74;animation-delay:.1s"><span class="count run-count"></span></span>
+    <span class="ln serif up" style="font-size:42px;margin-top:2px;animation-delay:.3s">out of 12</span>
+    <span class="ln sans up" style="font-size:47px;position:relative;z-index:3;margin-top:4px;animation-delay:.45s">months</span>
+    <span class="ln serif up" style="font-size:48px;margin-top:-4px;animation-delay:.6s">on plan.</span>
+  </div>
+  <div class="pillt pop" style="left:12px;top:70px;animation-delay:1.1s">Staying On Budget</div>
+  <div class="bub pop" style="background:#fffdf5;left:50%;translate:-50% 0;top:352px;animation-delay:1.3s">Six In A Row,<br>March To August</div>
+  <img class="stk fl" style="width:44px;left:6px;top:140px;animation-delay:1s,1s" src="./3di-target-premium.png">
+  <img class="stk fl b" style="width:44px;right:8px;top:140px;animation-delay:1.2s,1s" src="./3di-calender-premium.png">
+  <img class="stk tw" style="width:30px;left:24px;top:388px;animation-delay:1.4s,1s" src="./3di-tick-premium.png">
+</div>
+<div class="lbl">Slide · Insight (template)</div>
+</div>
+
+</div>
+</div>
+<div class="ctl">
+  <button onclick="cur('rupee')">₹</button><button onclick="cur('dollar')">$</button><button onclick="cur('euro')">€</button>
+  <button onclick="const s=document.getElementById('stage');s.innerHTML=s.innerHTML;cur(window.__c||'rupee')">↻ Replay</button>
+</div>
+<script>function cur(c){window.__c=c;document.querySelectorAll('img[data-coin]').forEach(i=>i.src='./3di-'+c+'-premium.png')}</script>

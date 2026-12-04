@@ -1,0 +1,151 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { track } from "@/lib/analytics/client";
+import { useWrapped } from "@/lib/hooks/useWrapped";
+import type { WrappedPayload } from "@/lib/wrapped/payload";
+import { wrappedFontVars } from "./fonts";
+import { Reveal } from "./Reveal";
+import { SlideBody } from "./Slides";
+import s from "./wrapped.module.css";
+
+const SLIDE_MS = 6000;
+const HOLD_MS = 180;
+
+/** Dev preview only (app/dev/wrapped): render a fixed payload, no fetch. */
+export function WrappedPreview({ data }: { data: WrappedPayload }) {
+  const router = useRouter();
+  return (
+    <div className={`${s.root} ${wrappedFontVars}`}>
+      <Player data={data} onExit={() => router.refresh()} />
+    </div>
+  );
+}
+
+/** Full-screen /wrapped: loading → story player, or a friendly closed/offline state. */
+export default function WrappedStory() {
+  const router = useRouter();
+  const { data: res, isPending, refetch, isFetching } = useWrapped();
+  const exit = useCallback(() => router.push("/dashboard"), [router]);
+
+  let body;
+  if (res?.ok) {
+    body = <Player data={res.data} onExit={exit} />;
+  } else if (isPending) {
+    body = <Message title="opening your envelope…" />;
+  } else if (res && !res.ok && res.reason === "closed") {
+    body = <Message title="not yet!" text="Your 2026 Wrapped opens on December 15." onExit={exit} />;
+  } else {
+    body = (
+      <Message
+        title="couldn't open it"
+        text="Check your connection and try again."
+        onExit={exit}
+        action={{ label: isFetching ? "Trying…" : "Try again", onClick: () => void refetch() }}
+      />
+    );
+  }
+
+  return <div className={`${s.root} ${wrappedFontVars}`}>{body}</div>;
+}
+
+function Message({ title, text, onExit, action }: {
+  title: string;
+  text?: string;
+  onExit?: () => void;
+  action?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div className={s.frame}>
+      {onExit && (
+        <div className={s.top} style={{ justifyContent: "flex-end" }}>
+          <button type="button" aria-label="Close" className={s.close} onClick={onExit}><X size={22} /></button>
+        </div>
+      )}
+      <div className={s.slide}>
+        <div className={s.center}>
+          <span className={`${s.serif} ${s.up}`} style={{ fontSize: 54 }}>{title}</span>
+          {text && <span className={s.ui} style={{ fontWeight: 600, fontSize: 15 }}>{text}</span>}
+          {action && (
+            <button type="button" className={`${s.btn} ${s.btnPrimary}`} style={{ flex: "none", padding: "0 26px" }} onClick={action.onClick}>
+              {action.label}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) {
+  const slides = data.slides;
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [run, setRun] = useState(0); // remount key for replays
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
+  const id = slides[i];
+  const isReveal = id === "reveal";
+
+  useEffect(() => {
+    track("wrapped_opened", { persona: data.persona.id });
+  }, [data.persona.id]);
+
+  useEffect(() => {
+    if (isReveal) track("wrapped_completed", { persona: data.persona.id });
+  }, [isReveal, data.persona.id]);
+
+  const next = useCallback(() => setI((v) => Math.min(v + 1, slides.length - 1)), [slides.length]);
+  const prev = useCallback(() => setI((v) => Math.max(v - 1, 0)), []);
+
+  // Hold to pause; a short tap navigates.
+  const down = () => {
+    held.current = false;
+    holdTimer.current = setTimeout(() => {
+      held.current = true;
+      setPaused(true);
+    }, HOLD_MS);
+  };
+  const up = (go: () => void) => () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    if (held.current) setPaused(false);
+    else go();
+  };
+
+  return (
+    <div className={s.frame} style={{ "--slide-ms": `${SLIDE_MS}ms`, "--play": paused ? "paused" : "running" } as CSSProperties}>
+      <div className={s.bars} aria-hidden>
+        {slides.map((sid, k) => (
+          <div key={`${sid}-${run}`} className={`${s.bar} ${k < i || (k === i && isReveal) ? s.barDone : ""}`}>
+            {k === i && !isReveal && <span onAnimationEnd={next} style={{ position: "absolute", inset: 0 }} className={s.barNow} />}
+          </div>
+        ))}
+      </div>
+      <div className={s.top}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/wrapped/logo.svg" alt="AlloCat" style={{ height: 22, opacity: isReveal ? 0 : 1 }} />
+        <button type="button" aria-label="Close" className={s.close} onClick={onExit}><X size={22} /></button>
+      </div>
+
+      <div key={`${id}-${run}`} style={{ position: "absolute", inset: 0 }}>
+        {isReveal ? (
+          <Reveal data={data} onReplay={() => { setI(0); setRun((r) => r + 1); }} />
+        ) : (
+          <SlideBody id={id} data={data} />
+        )}
+      </div>
+
+      {!isReveal && (
+        <>
+          <div className={s.tapPrev} onPointerDown={down} onPointerUp={up(prev)} onPointerCancel={() => setPaused(false)} />
+          <div className={s.tapNext} onPointerDown={down} onPointerUp={up(next)} onPointerCancel={() => setPaused(false)} />
+        </>
+      )}
+      {isReveal && slides.length > 1 && (
+        <div className={s.tapPrev} style={{ width: 44, top: 80, bottom: 120 }} onPointerUp={prev} />
+      )}
+    </div>
+  );
+}

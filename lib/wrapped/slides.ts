@@ -16,7 +16,7 @@ export type SlideId =
 export function buildSlides(s: WrappedStats): SlideId[] {
   const out: SlideId[] = ["intro"];
   if (s.plannedTotal > 0 && s.categoryCount > 0) out.push("planned");
-  if (s.topCategories.length > 0) out.push("top_categories");
+  if (s.topCategories.length >= 2) out.push("top_categories");
   if (s.cyclesTotal > 0) out.push("on_plan");
   if (s.smsLogged > 0) out.push("auto_logged");
   if (s.debtClearedPct !== null && s.debtClearedPct > 0) out.push("debt");

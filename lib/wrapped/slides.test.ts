@@ -26,7 +26,7 @@ const full = stats({
   cyclesOnPlan: 10,
   plannedTotal: 250000,
   categoryCount: 9,
-  topCategories: [{ name: "Rent", planned: 1 }],
+  topCategories: [{ name: "Rent", planned: 1 }, { name: "Food", planned: 1 }],
   smsLogged: 206,
   spendsTracked: 300,
   debtClearedPct: 38,
@@ -42,6 +42,9 @@ describe("buildSlides", () => {
     expect(buildSlides(full)).toEqual([
       "intro", "planned", "top_categories", "on_plan", "auto_logged", "debt", "goals", "net_worth", "reveal",
     ]);
+  });
+  it("skips the top-categories slide with fewer than two categories", () => {
+    expect(buildSlides({ ...full, topCategories: [{ name: "Food", planned: 1 }] })).not.toContain("top_categories");
   });
   it("skips debt at 0% and a falling net worth stays in-app", () => {
     const s = buildSlides({ ...full, debtClearedPct: 0, netWorthChangePct: -8 });

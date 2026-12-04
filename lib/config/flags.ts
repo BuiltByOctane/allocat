@@ -8,6 +8,7 @@
  * a config system: keep the list short and the semantics boolean-obvious.
  *
  * Defaults are "everything on", so a missing or corrupt row can never dark the app.
+ * Exception: `wrapped_open` defaults off — a launch switch, not a kill switch.
  */
 export interface AppFlags {
   ai_enabled: boolean;
@@ -20,6 +21,8 @@ export interface AppFlags {
   daily_ai_messages: number;
   /** PostHog product analytics + session replay (lib/analytics/client.ts). */
   analytics_enabled: boolean;
+  /** AlloCat Wrapped 2026 entry points + /wrapped for non-admins. The ONE flag that defaults off. */
+  wrapped_open: boolean;
 }
 
 export const DEFAULT_FLAGS: AppFlags = {
@@ -29,6 +32,7 @@ export const DEFAULT_FLAGS: AppFlags = {
   founding_banner_visible: true,
   daily_ai_messages: 30,
   analytics_enabled: true,
+  wrapped_open: false,
 };
 
 export const FLAG_KEYS = Object.keys(DEFAULT_FLAGS) as Array<keyof AppFlags>;

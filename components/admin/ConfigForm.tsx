@@ -31,6 +31,10 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "Product analytics",
     hint: "Off stops PostHog capture + session replay on every client after its next flag fetch.",
   },
+  wrapped_open: {
+    label: "Wrapped 2026 open",
+    hint: "On shows the Wrapped card/row (Dec 15 – Jan 15 only) and opens /wrapped to everyone. Admins can always preview.",
+  },
 };
 
 export function ConfigForm({

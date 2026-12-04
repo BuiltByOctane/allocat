@@ -9,9 +9,10 @@ import s from "./banner.module.css";
 /**
  * Dashboard banner in Wrapped's own language: cream / pink / lime / sage mesh,
  * serif + Archivo Black headline on the pink bar, the sticker tag, the red
- * felt envelope with the letter peeking out, and a corner call to action.
+ * felt envelope with the letter peeking out, 3D coins in the user's currency
+ * and a corner call to action.
  */
-export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void }) {
+export default function WrappedBannerArt({ onDismiss, coin }: { onDismiss: () => void; coin: string }) {
   const dismiss = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -27,7 +28,9 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
       </span>
       <Envelope className={s.envelope} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/wrapped/3d/star.png" alt="" className={s.star} />
+      <img src={coin} alt="" className={`${s.coin} ${s.coinA}`} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={coin} alt="" className={`${s.coin} ${s.coinB}`} />
       <span className={s.cta}>
         Open your
         <br />

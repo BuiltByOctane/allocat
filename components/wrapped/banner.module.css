@@ -130,16 +130,14 @@
   animation: float 5s ease-in-out infinite;
 }
 @keyframes float { 0%, 100% { translate: 0 0; rotate: -8deg; } 50% { translate: 0 -5px; rotate: -3deg; } }
-.star {
+.coin {
   position: absolute;
-  right: 37%;
-  top: 14%;
-  width: 8%;
   pointer-events: none;
-  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
-  animation: twinkle 3s ease-in-out infinite;
+  filter: drop-shadow(0 6px 6px rgba(60, 40, 0, 0.28));
 }
-@keyframes twinkle { 0%, 100% { rotate: 0deg; scale: 1; } 50% { rotate: 18deg; scale: 1.12; } }
+.coinA { right: 36%; top: 7%; width: 14%; animation: bob 4.6s ease-in-out infinite; }
+.coinB { right: 33%; bottom: 30%; width: 7.5%; animation: bob 5.4s ease-in-out -2s infinite; }
+@keyframes bob { 0%, 100% { translate: 0 0; rotate: -10deg; } 50% { translate: 0 -5px; rotate: 8deg; } }
 
 /* Plain ✕, as on the story screens. */
 .close {
@@ -156,5 +154,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .envelope, .star { animation: none; }
+  .envelope, .coin { animation: none; }
 }

@@ -156,3 +156,29 @@
 @media (prefers-reduced-motion: reduce) {
   .envelope, .coin { animation: none; }
 }
+
+/* ── Dark theme (next-themes puts `.dark` on <html>) ─────────────────────
+   Deep-ink base, the same Wrapped glows turned down, cream type. The
+   sticker tag, pink highlight bar, envelope and coins stay as they are. */
+:global(.dark) .banner {
+  color: #f3eee6;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+:global(.dark) .mesh {
+  background:
+    radial-gradient(55% 85% at 0% 100%, rgba(248, 195, 211, 0.38) 0%, rgba(248, 195, 211, 0) 72%),
+    radial-gradient(45% 70% at 100% 0%, rgba(168, 184, 103, 0.45) 0%, rgba(168, 184, 103, 0) 78%),
+    radial-gradient(50% 80% at 100% 100%, rgba(198, 238, 77, 0.42) 0%, rgba(198, 238, 77, 0) 75%),
+    linear-gradient(100deg, #141210 0%, #17161a 36%, #1d2114 56%, #26300f 78%, #2b3512 100%);
+}
+:global(.dark) .mesh::before {
+  background: radial-gradient(closest-side, rgba(20, 18, 16, 0.85), rgba(20, 18, 16, 0));
+}
+:global(.dark) .mesh::after {
+  background: radial-gradient(closest-side, rgba(198, 238, 77, 0.28), rgba(198, 238, 77, 0));
+}
+/* "wrapped." keeps dark ink on its pink bar; the free-standing type turns cream. */
+:global(.dark) .sans { color: #141210; }
+:global(.dark) .close { color: #f3eee6; }
+:global(.dark) .tag { color: #141210; box-shadow: inset 0 0 0 1.5px #1d1d1d, 2px 2px 0 rgba(0, 0, 0, 0.5); }
+:global(.dark) .envelope { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }

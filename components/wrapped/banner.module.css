@@ -52,7 +52,7 @@
   text-align: center;
 }
 
-/* Slide headline: Fraunces line + Archivo Black word on the pink bar. */
+/* Slide headline: Fraunces line + Archivo Black word on the lime bar (the letter's persona highlight). */
 .headline {
   position: absolute;
   left: 6%;
@@ -85,7 +85,7 @@
   right: -8px;
   top: 10%;
   bottom: 6%;
-  background: #f8c3d3;
+  background: #c6ee4d;
   z-index: -1;
 }
 

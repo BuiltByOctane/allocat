@@ -22,7 +22,7 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
       <span className={s.mesh} aria-hidden />
       <span className={s.tag}>my 2026,<br />wrapped</span>
       <span className={s.headline}>
-        <span className={s.serif}>your year,</span>
+        <span className={s.serif}>your money,</span>
         <span className={s.sans}>wrapped.</span>
       </span>
       <span className={s.pill}>Open your letter</span>

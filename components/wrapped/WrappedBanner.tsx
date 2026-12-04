@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useSyncExternalStore } from "react";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useWrappedEntryVisible } from "@/lib/hooks/useWrapped";
-import { getCurrencyDef } from "@/lib/currency/catalog";
+import { coinFor } from "@/lib/wrapped/card-token";
 
 const DISMISS_KEY = "allocat-wrapped-2026-dismissed";
 const DISMISS_EVENT = "allocat:wrapped-dismissed";
@@ -49,5 +49,5 @@ export function WrappedBanner() {
   const dismissed = useSyncExternalStore(subscribe, readDismissed, () => true);
   const { data: profile } = useProfile();
   if (!visible || dismissed) return null;
-  return <BannerArt onDismiss={dismissWrappedBanner} symbol={getCurrencyDef(profile?.currency).symbol} />;
+  return <BannerArt onDismiss={dismissWrappedBanner} coin={coinFor(profile?.currency ?? "INR", "front")} />;
 }

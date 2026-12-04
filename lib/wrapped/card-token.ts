@@ -18,8 +18,11 @@ export async function resolveCardToken<Row>(
 
 const DOLLAR = new Set(["USD", "AUD", "CAD", "SGD", "HKD", "NZD"]);
 
-/** 3D coin sticker that matches the user's currency (3dicons premium, CC0). */
-export function coinFor(currency: string): string {
+/**
+ * 3D coin sticker that matches the user's currency (3dicons premium, CC0).
+ * `front` = the face-on set (dashboard banner); default = angled (cards, slides).
+ */
+export function coinFor(currency: string, angle: "dynamic" | "front" = "dynamic"): string {
   const c = currency.toUpperCase();
   const name =
     c === "INR" ? "rupee"
@@ -28,5 +31,5 @@ export function coinFor(currency: string): string {
     : c === "GBP" ? "pound"
     : c === "CNY" || c === "JPY" ? "yuan"
     : "3d-coin";
-  return `/wrapped/3d/${name}.png`;
+  return angle === "front" ? `/wrapped/3d/front/${name}.png` : `/wrapped/3d/${name}.png`;
 }

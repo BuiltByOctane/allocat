@@ -34,3 +34,12 @@ describe("coinFor", () => {
     expect(coinFor(code)).toBe(`/wrapped/3d/${name}.png`);
   });
 });
+
+describe("coinFor front-facing", () => {
+  it("serves the front-facing coin set", () => {
+    expect(coinFor("INR", "front")).toBe("/wrapped/3d/front/rupee.png");
+    expect(coinFor("GBP", "front")).toBe("/wrapped/3d/front/pound.png");
+    expect(coinFor("XYZ", "front")).toBe("/wrapped/3d/front/3d-coin.png");
+  });
+});
+

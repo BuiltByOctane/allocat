@@ -19,34 +19,35 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  /* Wrapped palette: letter cream, highlight pink, AlloCat lime, kraft sage. */
   background:
-    radial-gradient(60% 90% at 0% 100%, #7ff0dc 0%, rgba(127, 240, 220, 0) 70%),
-    radial-gradient(55% 80% at 100% 100%, #c4e600 0%, rgba(196, 230, 0, 0) 70%),
-    radial-gradient(50% 70% at 82% 8%, #39ad12 0%, rgba(57, 173, 18, 0) 75%),
-    linear-gradient(100deg, #bff4ea 0%, #e2fbe6 30%, #d9f8b0 44%, #b4ee10 58%, #6fcb0c 78%, #8fd40a 100%);
+    radial-gradient(55% 85% at 0% 100%, #f8c3d3 0%, rgba(248, 195, 211, 0) 72%),
+    radial-gradient(45% 70% at 100% 0%, #a8b867 0%, rgba(168, 184, 103, 0) 78%),
+    radial-gradient(50% 80% at 100% 100%, #c6ee4d 0%, rgba(198, 238, 77, 0) 75%),
+    linear-gradient(100deg, #f6f1e8 0%, #f3eee6 34%, #eef0c8 50%, #d6ea86 70%, #b9cf6e 100%);
 }
-/* The soft S-curve where mint meets lime. */
+/* Soft curve where the cream meets the lime. */
 .mesh::before {
   content: "";
   position: absolute;
-  left: 30%;
+  left: 34%;
   top: -30%;
-  width: 34%;
+  width: 30%;
   height: 160%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(236, 252, 230, 0.95), rgba(236, 252, 230, 0));
+  background: radial-gradient(closest-side, rgba(246, 241, 232, 0.9), rgba(246, 241, 232, 0));
   rotate: 14deg;
   filter: blur(6px);
 }
 .mesh::after {
   content: "";
   position: absolute;
-  right: -10%;
-  top: 30%;
-  width: 55%;
+  right: -8%;
+  top: 34%;
+  width: 50%;
   height: 90%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(176, 234, 0, 0.85), rgba(176, 234, 0, 0));
+  background: radial-gradient(closest-side, rgba(198, 238, 77, 0.7), rgba(198, 238, 77, 0));
   filter: blur(10px);
 }
 
@@ -72,7 +73,7 @@
 .headline {
   position: absolute;
   left: 6%;
-  top: 33%;
+  bottom: 12%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -104,41 +105,35 @@
   z-index: -1;
 }
 
-/* Wrapped dot pill. */
-.pill {
-  position: absolute;
-  left: 6%;
-  bottom: 9%;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: #fffdf8;
-  border-radius: 999px;
-  padding: 6px 13px 6px 8px;
-  font-family: var(--wr-ui);
-  font-weight: 700;
-  font-size: clamp(11px, 3vw, 12px);
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
-}
-.pill::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #f4a6bd; }
-
-.mail {
+/* Corner call to action. */
+.cta {
   position: absolute;
   right: 6%;
-  top: 26%;
-  width: 28%;
-  rotate: -10deg;
+  bottom: 8%;
+  text-align: right;
+  font-family: var(--wr-ui);
+  font-weight: 800;
+  font-size: clamp(10px, 2.9vw, 12px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.envelope {
+  position: absolute;
+  right: 10%;
+  top: 19%;
+  width: 27%;
+  overflow: visible;
+  rotate: -8deg;
   pointer-events: none;
-  filter: drop-shadow(0 8px 10px rgba(30, 80, 10, 0.3));
+  filter: drop-shadow(0 8px 10px rgba(60, 20, 20, 0.22));
   animation: float 5s ease-in-out infinite;
 }
-@keyframes float { 0%, 100% { translate: 0 0; rotate: -10deg; } 50% { translate: 0 -5px; rotate: -4deg; } }
+@keyframes float { 0%, 100% { translate: 0 0; rotate: -8deg; } 50% { translate: 0 -5px; rotate: -3deg; } }
 .star {
   position: absolute;
-  right: 33%;
-  bottom: 12%;
+  right: 37%;
+  top: 14%;
   width: 8%;
   pointer-events: none;
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
@@ -161,5 +156,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mail, .star { animation: none; }
+  .envelope, .star { animation: none; }
 }

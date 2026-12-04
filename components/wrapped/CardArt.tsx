@@ -5,9 +5,9 @@ import type { CardBlocks } from "@/lib/wrapped/slides";
 
 /**
  * The Wrapped share poster, in the dashboard banner's style: dark-green
- * texture, white AlloCat logo, a handwritten note with a lime squiggle, the
- * persona as cream serif + Archivo Black on a lime bar, gold rupee coins and
- * time saved as the second headline in the serif.
+ * texture, white AlloCat logo, gold rupee coins, a light note with a lime
+ * squiggle, the persona as script + light sans ("Clarity / before you build"),
+ * time saved as a large light figure, and a serif footer.
  *
  * Laid out on the 360×640 grid × `scale`. ONE layout for both renderers:
  *  - next/og (Satori) in app/api/wrapped/card/[token]/render.tsx → the PNG
@@ -26,14 +26,12 @@ export interface CardArtImages {
 }
 
 export interface CardArtFonts {
-  /** Fraunces (600 + 900). */
-  serif: string;
-  /** Archivo Black. */
-  sans: string;
-  /** Instrument Serif italic. */
+  /** Allura — thin connected script (the persona's first line). */
   script: string;
-  /** Inter Tight (600 + 800). */
-  ui: string;
+  /** Montserrat 300/400 — light geometric sans (headline + body). */
+  sans: string;
+  /** Cormorant Garamond 500 — refined serif (footer). */
+  serif: string;
 }
 
 /** DOM-only entrance animation classes; Satori gets none. */
@@ -56,6 +54,7 @@ interface Props {
 const CREAM = "#f3eee6";
 const INK = "#141210";
 const LIME = "#c6ee4d";
+const SOFT = "rgba(243,238,230,0.82)";
 
 export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
   const px = (n: number) => n * scale;
@@ -66,7 +65,7 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
     return { className: anim[kind], style: { animationDelay: `${base + 0.1 * step++}s` } };
   };
   const full: CSSProperties = { position: "absolute", left: 0, top: 0, width: px(360), height: px(640) };
-  const line2Size = persona.line2.length > 9 ? 42 : 56;
+  const line2Size = persona.line2.length > 9 ? 42 : 54;
 
   const coin = (style: CSSProperties, base: number) => {
     const e = enter("pop", base);
@@ -83,7 +82,7 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
   // "≈" is drawn separately and smaller than the number it qualifies.
   const approx = card.hero?.value.startsWith("≈") ?? false;
   const heroText = approx ? card.hero!.value.slice(1) : card.hero?.value ?? "";
-  const heroSize = heroText.length > 8 ? 58 : 74;
+  const heroSize = heroText.length > 8 ? 58 : 76;
 
   return (
     <div style={{ width: px(360), height: px(640), display: "flex", position: "relative", overflow: "hidden", color: CREAM, background: "#12301c" }}>
@@ -97,38 +96,35 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
       {coin({ right: px(128), top: px(40), width: px(54), height: px(54) }, 0.75)}
       {coin({ right: px(122), top: px(150), width: px(38), height: px(38) }, 0.85)}
 
-      {/* Handwritten note + squiggle */}
-      <div className={note.className} style={{ position: "absolute", left: px(24), top: px(194), display: "flex", flexDirection: "column", alignItems: "flex-start", ...note.style }}>
-        <div style={{ display: "flex", fontFamily: fonts.script, fontStyle: "italic", fontSize: px(24), lineHeight: 1, transform: "rotate(-3deg)" }}>in 2026 you were</div>
-        <svg width={px(180)} height={px(10)} viewBox="0 0 120 10" style={{ marginTop: px(3), transform: "rotate(-3deg)" }}>
+      {/* Note + lime squiggle */}
+      <div className={note.className} style={{ position: "absolute", left: px(24), top: px(200), display: "flex", flexDirection: "column", alignItems: "flex-start", ...note.style }}>
+        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(15), letterSpacing: px(0.2), color: SOFT }}>in 2026 you were</div>
+        <svg width={px(128)} height={px(9)} viewBox="0 0 120 10" style={{ marginTop: px(4) }}>
           <path d="M2 6 C 14 1, 22 9, 34 5 S 56 1, 68 5 S 90 9, 102 4 S 114 3, 118 5" fill="none" stroke={LIME} strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       </div>
 
-      {/* Persona */}
-      <div className={personaIn.className} style={{ position: "absolute", left: px(24), right: px(24), top: px(242), display: "flex", flexDirection: "column", alignItems: "flex-start", ...personaIn.style }}>
-        <div style={{ display: "flex", fontFamily: fonts.serif, fontWeight: 600, fontSize: px(40), letterSpacing: px(-1.6), lineHeight: 0.9 }}>{persona.line1}</div>
-        <div style={{ display: "flex", position: "relative", marginTop: px(4) }}>
-          <div style={{ position: "absolute", left: px(-6), right: px(-8), top: px(line2Size * 0.1), bottom: px(line2Size * 0.04), background: LIME }} />
-          <div style={{ position: "relative", display: "flex", fontFamily: fonts.sans, fontSize: px(line2Size), letterSpacing: px(-line2Size * 0.055), lineHeight: 0.95, color: INK }}>{persona.line2}</div>
-        </div>
-        <div style={{ display: "flex", fontFamily: fonts.script, fontStyle: "italic", fontSize: px(19), marginTop: px(10), color: "rgba(243,238,230,0.85)" }}>{persona.proof}</div>
+      {/* Persona: script line over a light-sans line */}
+      <div className={personaIn.className} style={{ position: "absolute", left: px(22), right: px(20), top: px(236), display: "flex", flexDirection: "column", alignItems: "flex-start", ...personaIn.style }}>
+        <div style={{ display: "flex", fontFamily: fonts.script, fontSize: px(68), lineHeight: 0.95, color: CREAM }}>{persona.line1}</div>
+        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 400, fontSize: px(line2Size), letterSpacing: px(-line2Size * 0.04), lineHeight: 1, marginTop: px(-4), color: CREAM }}>{persona.line2}</div>
+        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(15), marginTop: px(12), color: SOFT }}>{persona.proof}</div>
       </div>
 
-      {/* Time saved (or spends tracked) — the second headline, in the serif */}
+      {/* Time saved (or spends tracked) — a large light figure */}
       {card.hero && (
-        <div className={heroIn.className} style={{ position: "absolute", left: px(24), right: px(24), top: px(408), display: "flex", flexDirection: "column", alignItems: "flex-start", ...heroIn.style }}>
-          <div style={{ display: "flex", alignItems: "center", fontFamily: fonts.serif, fontWeight: 900, fontSize: px(heroSize), letterSpacing: px(-3), lineHeight: 0.9, whiteSpace: "nowrap" }}>
-            {approx && <div style={{ display: "flex", fontSize: px(heroSize * 0.45), letterSpacing: 0, marginRight: px(4), opacity: 0.85 }}>≈</div>}
+        <div className={heroIn.className} style={{ position: "absolute", left: px(22), right: px(24), top: px(420), display: "flex", flexDirection: "column", alignItems: "flex-start", ...heroIn.style }}>
+          <div style={{ display: "flex", alignItems: "center", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(heroSize), letterSpacing: px(-heroSize * 0.05), lineHeight: 1, whiteSpace: "nowrap", color: CREAM }}>
+            {approx && <div style={{ display: "flex", fontSize: px(heroSize * 0.42), letterSpacing: 0, marginRight: px(6), color: SOFT }}>≈</div>}
             <div style={{ display: "flex" }}>{heroText}</div>
           </div>
-          <div style={{ display: "flex", fontFamily: fonts.script, fontStyle: "italic", fontSize: px(21), lineHeight: 1.15, marginTop: px(8), maxWidth: px(290), color: "rgba(243,238,230,0.9)" }}>{card.hero.label}</div>
+          <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(15), lineHeight: 1.35, marginTop: px(8), maxWidth: px(280), color: SOFT }}>{card.hero.label}</div>
         </div>
       )}
 
       {/* Footer */}
-      <div style={{ position: "absolute", left: px(24), right: px(24), bottom: px(24), display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: fonts.ui, fontWeight: 700, fontSize: px(12), color: "rgba(243,238,230,0.85)" }}>
-        <div style={{ display: "flex", fontFamily: fonts.script, fontStyle: "italic", fontSize: px(17), color: CREAM }}>your money, wrapped.</div>
+      <div style={{ position: "absolute", left: px(24), right: px(24), bottom: px(24), display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: fonts.serif, fontWeight: 500, fontSize: px(17), color: CREAM }}>
+        <div style={{ display: "flex" }}>your money, wrapped.</div>
         <div style={{ display: "flex" }}>allocat.xyz</div>
       </div>
     </div>

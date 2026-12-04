@@ -19,7 +19,7 @@ const FONT_DIR = path.join(ROOT, "app/api/wrapped/card/[token]/fonts");
 
 let assetCache: Promise<Assets> | null = null;
 interface Assets {
-  fonts: { name: string; data: Buffer; weight: 400 | 600 | 800 | 900; style: "normal" | "italic" }[];
+  fonts: { name: string; data: Buffer; weight: 300 | 400 | 500; style: "normal" | "italic" }[];
   img: (rel: string) => Promise<string>;
 }
 
@@ -37,20 +37,16 @@ function loadAssets(): Promise<Assets> {
   };
   const font = (file: string) => readFile(path.join(FONT_DIR, file));
   assetCache = Promise.all([
-    font("Fraunces-Black.ttf"),
-    font("Fraunces-SemiBold.ttf"),
-    font("ArchivoBlack-Regular.ttf"),
-    font("InstrumentSerif-Italic.ttf"),
-    font("InterTight-SemiBold.ttf"),
-    font("InterTight-ExtraBold.ttf"),
-  ]).then(([fb, fs, ab, is, it6, it8]) => ({
+    font("Allura-Regular.ttf"),
+    font("Montserrat-Light.ttf"),
+    font("Montserrat-Regular.ttf"),
+    font("CormorantGaramond-Medium.ttf"),
+  ]).then(([allura, mLight, mRegular, cormorant]) => ({
     fonts: [
-      { name: "Fraunces", data: fb, weight: 900, style: "normal" },
-      { name: "Fraunces", data: fs, weight: 600, style: "normal" },
-      { name: "Archivo Black", data: ab, weight: 400, style: "normal" },
-      { name: "Instrument Serif", data: is, weight: 400, style: "italic" },
-      { name: "Inter Tight", data: it6, weight: 600, style: "normal" },
-      { name: "Inter Tight", data: it8, weight: 800, style: "normal" },
+      { name: "Allura", data: allura, weight: 400, style: "normal" },
+      { name: "Montserrat", data: mLight, weight: 300, style: "normal" },
+      { name: "Montserrat", data: mRegular, weight: 400, style: "normal" },
+      { name: "Cormorant Garamond", data: cormorant, weight: 500, style: "normal" },
     ],
     img,
   }));
@@ -78,7 +74,7 @@ export async function renderCard(rawStats: unknown, personaId: string, now: Date
         card={card}
         scale={S}
         images={{ back, logoLight, coin }}
-        fonts={{ serif: "Fraunces", sans: "Archivo Black", script: "Instrument Serif", ui: "Inter Tight" }}
+        fonts={{ script: "Allura", sans: "Montserrat", serif: "Cormorant Garamond" }}
       />
     ),
     {

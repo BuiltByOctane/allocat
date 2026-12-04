@@ -39,6 +39,7 @@ import { track } from "@/lib/analytics/client";
 import { IOS_SETUP_HREF, useIosShortcut } from "@/lib/shortcut/useIosShortcut";
 import { useWhatsNewUnseen } from "@/lib/hooks/useWhatsNew";
 import { WHATS_NEW_URL } from "@/lib/whats-new/format";
+import { useWrappedEntryVisible } from "@/lib/hooks/useWrapped";
 
 export default function ProfilePage() {
   const { data: profile } = useProfile();
@@ -47,6 +48,7 @@ export default function ProfilePage() {
   const isFoundingMember = useIsFoundingMember();
   const iosShortcut = useIosShortcut();
   const { unseen: whatsNewUnseen } = useWhatsNewUnseen();
+  const wrappedVisible = useWrappedEntryVisible();
   const { resolvedTheme, setTheme } = useTheme();
 
   // Quick-action dock on /profile = light/dark toggle. Icon reflects the
@@ -180,6 +182,22 @@ export default function ProfilePage() {
           <ChevronRight size={16} strokeWidth={2} className="text-muted-foreground" />
         </Card>
       </Link>
+
+      {wrappedVisible && (
+        <Link href="/wrapped" className="block active:scale-[0.99] transition-transform">
+          <Card compact className="flex items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-tile">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/wrapped/3d/gift.png" alt="" className="size-7" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[13.5px] font-bold text-foreground">Your 2026, wrapped</div>
+              <div className="text-[10.5px] font-medium text-muted-foreground mt-0.5">Your year-end letter from AlloCat</div>
+            </div>
+            <ChevronRight size={16} strokeWidth={2} className="text-muted-foreground" />
+          </Card>
+        </Link>
+      )}
 
       <Link href="/sms" className="block active:scale-[0.99] transition-transform">
         <Card compact className="flex items-center gap-3">

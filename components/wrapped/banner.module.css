@@ -28,7 +28,7 @@
   content: "";
   position: absolute;
   inset: -6%;
-  background: url("/wrapped/meadow.jpg") center / cover no-repeat;
+  background: url("/wrapped/meadow.jpg") center 78% / cover no-repeat;
   filter: blur(2.5px) saturate(1.1);
 }
 .mesh::after {

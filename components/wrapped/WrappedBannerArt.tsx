@@ -8,8 +8,8 @@ import s from "./banner.module.css";
 
 /**
  * Dashboard banner in Wrapped's own language over a plain dark-green photo,
- * serif + Archivo Black headline on the pink bar, the sticker tag, the red
- * felt envelope with the letter peeking out, gold rupee coins
+ * serif + Archivo Black headline on the pink bar, the sticker tag, a cream
+ * envelope with a gold seal and the letter peeking out, gold rupee coins
  * and a corner call to action.
  */
 /** Owner-supplied rupee coin (public/wrapped/coins/SOURCE.txt), for every user. */
@@ -46,26 +46,50 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
   );
 }
 
-/** The share card's red felt envelope, small: open flap, letter, front pocket. */
+/**
+ * Cream paper envelope with a gold wax seal: echoes the cream type and the gold
+ * coins against the dark-green photo (the share card keeps its red envelope).
+ */
 function Envelope({ className }: { className: string }) {
   return (
     <svg viewBox="-8 -8 316 316" className={className} aria-hidden>
-      {/* back + open flap, white cut-out edge */}
-      <path d="M4 120 L138 8 Q150 -2 162 8 L296 120 Z" fill="#8a1e22" stroke="#fff" strokeWidth="8" strokeLinejoin="round" />
-      <rect y="118" width="300" height="180" fill="#7e1b1f" stroke="#fff" strokeWidth="8" strokeLinejoin="round" />
-      <path d="M4 120 L138 8 Q150 -2 162 8 L296 120 Z" fill="#8a1e22" />
+      <defs>
+        <linearGradient id="wb-flap" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ded3bf" />
+          <stop offset="1" stopColor="#cfc2aa" />
+        </linearGradient>
+        <linearGradient id="wb-side" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#efe7d6" />
+          <stop offset="1" stopColor="#e6dcc7" />
+        </linearGradient>
+        <linearGradient id="wb-bottom" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f6f0e3" />
+          <stop offset="1" stopColor="#eae1cd" />
+        </linearGradient>
+        <radialGradient id="wb-seal" cx="0.38" cy="0.32" r="0.75">
+          <stop offset="0" stopColor="#fbe3a4" />
+          <stop offset="0.45" stopColor="#e2b45a" />
+          <stop offset="1" stopColor="#a8762a" />
+        </radialGradient>
+      </defs>
+      {/* back + open flap */}
+      <path d="M4 120 L138 8 Q150 -2 162 8 L296 120 Z" fill="url(#wb-flap)" />
+      <rect y="118" width="300" height="180" rx="6" fill="#d9cdb6" />
       {/* letter */}
-      <rect x="34" y="40" width="232" height="210" fill="#ede7e1" stroke="#fff" strokeWidth="6" />
-      <image href="/wrapped/mark.svg" x="127" y="50" width="46" height="48" />
-      <rect x="64" y="104" width="172" height="4" fill="#c7bcae" />
-      <rect x="64" y="122" width="78" height="12" rx="3" fill="#cfc6b8" />
-      <rect x="84" y="144" width="132" height="22" rx="4" fill="#c6ee4d" />
+      <rect x="34" y="40" width="232" height="210" rx="3" fill="#fffdf8" />
+      <image href="/wrapped/mark.svg" x="127" y="54" width="46" height="48" />
+      <rect x="64" y="108" width="172" height="3" fill="#d8cfbd" />
+      <rect x="64" y="124" width="78" height="11" rx="3" fill="#e3dccd" />
+      <rect x="84" y="144" width="132" height="20" rx="4" fill="#c6ee4d" />
       {/* front pocket */}
-      <path d="M0 118 L134 206 Q150 216 166 206 L300 118 L300 298 L0 298 Z" fill="#932226" />
-      <path d="M0 298 L128 222 Q150 208 172 222 L300 298 Z" fill="#9e2529" />
-      <path d="M0 298 L128 222 Q150 208 172 222 L300 298" fill="none" stroke="#6e1518" strokeWidth="2" opacity=".7" />
-      <path d="M0 118 L134 206 Q150 216 166 206 L300 118" fill="none" stroke="#b5383c" strokeWidth="2.4" opacity=".8" />
-      <rect y="118" width="300" height="180" fill="none" stroke="#fff" strokeWidth="8" strokeLinejoin="round" />
+      <path d="M0 118 L134 206 Q150 216 166 206 L300 118 L300 292 Q300 298 294 298 L6 298 Q0 298 0 292 Z" fill="url(#wb-side)" />
+      <path d="M0 298 L128 222 Q150 208 172 222 L300 298 Z" fill="url(#wb-bottom)" />
+      <path d="M0 298 L128 222 Q150 208 172 222 L300 298" fill="none" stroke="#cbbd9f" strokeWidth="2" />
+      <path d="M0 118 L134 206 Q150 216 166 206 L300 118" fill="none" stroke="#fffaf0" strokeWidth="2.5" opacity=".9" />
+      {/* gold wax seal with the cat */}
+      <circle cx="150" cy="214" r="30" fill="url(#wb-seal)" stroke="#9a6a22" strokeWidth="2" />
+      <circle cx="150" cy="214" r="22" fill="none" stroke="#f6d68a" strokeWidth="1.5" opacity=".7" />
+      <image href="/wrapped/mark.svg" x="137" y="200" width="26" height="27" opacity=".85" />
     </svg>
   );
 }

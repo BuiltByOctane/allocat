@@ -24,7 +24,7 @@
   background: #12301c url("/wrapped/banner-bg.jpg") center / cover no-repeat;
 }
 
-/* Wrapped sticker tag (as on the share card). */
+/* Frosted-glass pill under the logo; dot in the user's accent. */
 .logo {
   position: absolute;
   left: 6%;
@@ -36,20 +36,32 @@
 
 .tag {
   position: absolute;
-  left: 37%;
-  top: 7%;
-  rotate: -6deg;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: #f3eee6;
-  color: #141210;
-  box-shadow: inset 0 0 0 1.5px #1d1d1d, 2px 2px 0 rgba(0, 0, 0, 0.35);
+  left: 6%;
+  top: 25%;
+  height: clamp(18px, 5.4vw, 22px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f3eee6;
   font-family: var(--wr-ui);
-  font-weight: 800;
-  font-size: clamp(10px, 2.6vw, 12px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-align: center;
+  font-weight: 700;
+  font-size: clamp(9px, 2.5vw, 10.5px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent, #c6ee4d);
 }
 
 /* Slide headline: Fraunces line + Archivo Black word on a bar in the user's

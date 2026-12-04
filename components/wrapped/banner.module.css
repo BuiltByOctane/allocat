@@ -1,4 +1,5 @@
-/* Dashboard banner in the Wrapped paper-collage look (art: public/wrapped/layers/banner.jpg). */
+/* Dashboard banner: soft mesh gradient (aqua → mint → lime → green) with
+   editorial script + grotesk type. Pure CSS, no image layer. */
 .banner {
   position: relative;
   display: block;
@@ -7,18 +8,53 @@
   border-radius: 22px;
   overflow: hidden;
   isolation: isolate;
-  color: #141210;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  color: #0b0b0c;
+  box-shadow: 0 10px 28px rgba(40, 110, 20, 0.18);
   transition: transform 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .banner:active { transform: scale(0.99); }
-.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 
+.mesh {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 90% at 0% 100%, #7ff0dc 0%, rgba(127, 240, 220, 0) 70%),
+    radial-gradient(55% 80% at 100% 100%, #c4e600 0%, rgba(196, 230, 0, 0) 70%),
+    radial-gradient(50% 70% at 82% 8%, #39ad12 0%, rgba(57, 173, 18, 0) 75%),
+    linear-gradient(100deg, #bff4ea 0%, #e2fbe6 30%, #d9f8b0 44%, #b4ee10 58%, #6fcb0c 78%, #8fd40a 100%);
+}
+/* The soft S-curve where mint meets lime. */
+.mesh::before {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: -30%;
+  width: 34%;
+  height: 160%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(236, 252, 230, 0.95), rgba(236, 252, 230, 0));
+  rotate: 14deg;
+  filter: blur(6px);
+}
+.mesh::after {
+  content: "";
+  position: absolute;
+  right: -10%;
+  top: 30%;
+  width: 55%;
+  height: 90%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(176, 234, 0, 0.85), rgba(176, 234, 0, 0));
+  filter: blur(10px);
+}
+
+/* Wrapped sticker tag (as on the share card). */
 .tag {
   position: absolute;
-  left: 3.5%;
-  top: 6%;
+  left: 5%;
+  top: 9%;
   rotate: -6deg;
   padding: 5px 10px;
   border-radius: 8px;
@@ -32,16 +68,16 @@
   text-align: center;
 }
 
-.copy {
+/* Slide headline: Fraunces line + Archivo Black word on the pink bar. */
+.headline {
   position: absolute;
   left: 6%;
-  bottom: 9%;
-  width: 58%;
+  top: 33%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
-.line1 {
+.serif {
   font-family: var(--wr-serif);
   font-weight: 600;
   font-variation-settings: "opsz" 144;
@@ -49,56 +85,81 @@
   line-height: 0.9;
   font-size: clamp(22px, 6.6vw, 30px);
 }
-.line2 {
+.sans {
   position: relative;
+  z-index: 0;
   font-family: var(--wr-sans);
   letter-spacing: -0.055em;
   line-height: 0.95;
   font-size: clamp(30px, 9.6vw, 44px);
-  z-index: 0;
 }
-.line2::before {
+.sans::before {
   content: "";
   position: absolute;
-  left: -4px;
-  right: -6px;
-  bottom: 12%;
-  height: 34%;
+  left: -6px;
+  right: -8px;
+  top: 10%;
+  bottom: 6%;
   background: #f8c3d3;
   z-index: -1;
 }
-.cta {
-  margin-top: 10px;
-  padding: 7px 14px;
+
+/* Wrapped dot pill. */
+.pill {
+  position: absolute;
+  left: 6%;
+  bottom: 9%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #fffdf8;
   border-radius: 999px;
-  background: #c6ee4d;
-  box-shadow: inset 0 0 0 1.5px #1d1d1d, 2px 2px 0 #1d1d1d;
+  padding: 6px 13px 6px 8px;
   font-family: var(--wr-ui);
-  font-weight: 800;
-  font-size: clamp(11px, 3.2vw, 13px);
+  font-weight: 700;
+  font-size: clamp(11px, 3vw, 12px);
   letter-spacing: -0.02em;
   white-space: nowrap;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
+.pill::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #f4a6bd; }
 
-.sticker { position: absolute; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25)); }
-.star { width: 9%; left: 52%; top: 12%; animation: twinkle 3s ease-in-out infinite; }
+.mail {
+  position: absolute;
+  right: 6%;
+  top: 26%;
+  width: 28%;
+  rotate: -10deg;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 10px rgba(30, 80, 10, 0.3));
+  animation: float 5s ease-in-out infinite;
+}
+@keyframes float { 0%, 100% { translate: 0 0; rotate: -10deg; } 50% { translate: 0 -5px; rotate: -4deg; } }
+.star {
+  position: absolute;
+  right: 33%;
+  bottom: 12%;
+  width: 8%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
+  animation: twinkle 3s ease-in-out infinite;
+}
 @keyframes twinkle { 0%, 100% { rotate: 0deg; scale: 1; } 50% { rotate: 18deg; scale: 1.12; } }
 
+/* Plain ✕, as on the story screens. */
 .close {
   position: absolute;
-  right: 10px;
-  top: 10px;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
+  right: 6px;
+  top: 6px;
+  width: 36px;
+  height: 36px;
   border: 0;
+  background: transparent;
   display: grid;
   place-items: center;
-  background: rgba(243, 238, 230, 0.92);
-  color: #141210;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+  color: #0b0b0c;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .star { animation: none; }
+  .mail, .star { animation: none; }
 }

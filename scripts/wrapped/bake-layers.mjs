@@ -7,17 +7,16 @@
  *   public/wrapped/layers/back.jpg   paper + creases + tucked envelope + envelope back/flap (opaque)
  *   public/wrapped/layers/card.png   the letter card (transparent around it)
  *   public/wrapped/layers/front.png  the envelope's front pocket (transparent)
- *   public/wrapped/layers/banner.jpg dashboard banner art, 1200×600 (paper + tilted envelope, letter peeking)
  *
  * Geometry mirrors docs/superpowers/specs/2026-12-04-allocat-wrapped-mockups/share-card.html
  * (360×640 artboard, rendered at deviceScaleFactor 3).
  *
  * Playwright is not a project dependency. Run from any folder that has it:
  *   PLAYWRIGHT_DIR=/path/with/node_modules node scripts/wrapped/bake-layers.mjs
- *   (optional: PLAYWRIGHT_CHROMIUM=/path/to/chrome, BAKE_ONLY=banner)
+ *   (optional: PLAYWRIGHT_CHROMIUM=/path/to/chrome when the package outpaces cached browsers)
  */
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_DIR ?? process.cwd(), "noop.js"));
@@ -93,47 +92,16 @@ const front = `
     <rect width="300" height="220" fill="#fff" filter="url(#grain)" opacity=".25" style="mix-blend-mode:multiply" clip-path="url(#pocket)"/>
   </svg>`;
 
-// Dashboard banner (400×200 @3 = 1200×600): same paper, a smaller tilted
-// envelope on the right with the letter peeking out. Text is DOM, not baked.
-const MARK = "data:image/svg+xml;base64," + readFileSync(path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../public/wrapped/mark.svg")).toString("base64");
-const bannerCss = `.b{width:400px;height:200px;position:relative;overflow:hidden}`;
-const banner = `
-  <div style="position:absolute;inset:0;background:#a8b867"></div>
-  <svg class="tex"><rect width="100%" height="100%" fill="#a8b867" filter="url(#mottle)"/></svg>
-  <svg class="tex" style="mix-blend-mode:multiply;opacity:.2"><rect width="100%" height="100%" fill="#fff" filter="url(#grain)"/></svg>
-  <svg class="tex" style="opacity:.55"><rect width="100%" height="100%" fill="#fff" filter="url(#specks)"/></svg>
-  <div class="crease" style="top:66px"></div><div class="crease" style="top:150px"></div><div class="vcrease" style="left:132px"></div>
-  <svg viewBox="0 0 300 400" style="position:absolute;left:258px;top:8px;width:128px;height:171px;overflow:visible;rotate:-7deg">
-    <rect x="18" y="200" width="300" height="200" fill="#7c1a1e" stroke="#fff" stroke-width="7" transform="rotate(7 160 300)"/>
-    <path d="M4 182 L138 8 Q150 -4 162 8 L296 182 Z" fill="#8a1e22" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
-    <rect y="180" width="300" height="220" fill="#7e1b1f" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
-    <path d="M4 182 L138 8 Q150 -4 162 8 L296 182 Z" fill="#8a1e22"/>
-    <rect x="28" y="40" width="244" height="300" fill="#ede7e1" stroke="#fff" stroke-width="6"/>
-    <rect x="28" y="40" width="244" height="300" fill="#fff" filter="url(#grain)" opacity=".35" style="mix-blend-mode:multiply"/>
-    <image href="${MARK}" x="128" y="62" width="44" height="46"/>
-    <rect x="58" y="122" width="184" height="3" fill="#c7bcae"/>
-    <rect x="58" y="142" width="96" height="14" rx="3" fill="#cfc6b8"/>
-    <rect x="80" y="170" width="140" height="22" rx="4" fill="#c6ee4d"/>
-    <g transform="translate(0 180)">
-      <path d="M0 0 L134 104 Q150 114 166 104 L300 0 L300 220 L0 220 Z" fill="#932226"/>
-      <path d="M0 220 L128 128 Q150 112 172 128 L300 220 Z" fill="#9e2529"/>
-      <path d="M0 220 L128 128 Q150 112 172 128 L300 220" fill="none" stroke="#6e1518" stroke-width="1.5" opacity=".7"/>
-      <path d="M0 0 L134 104 Q150 114 166 104 L300 0" fill="none" stroke="#b5383c" stroke-width="1.8" opacity=".8"/>
-      <rect width="300" height="220" fill="#fff" filter="url(#grain)" opacity=".25" style="mix-blend-mode:multiply"/>
-    </g>
-  </svg>`;
-
 const page = (body) => `<!doctype html><html><head><style>${css}</style></head><body>${defs}<div class="a">${body}</div></body></html>`;
 
 // PLAYWRIGHT_CHROMIUM pins a cached browser when the playwright package is
-// newer than the browsers on disk. BAKE_ONLY=banner skips the card layers.
+// newer than the browsers on disk.
 const browser = await chromium.launch(
   process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {},
 );
-const only = process.env.BAKE_ONLY;
 const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3 });
 const tab = await ctx.newPage();
-for (const [name, body, transparent] of only === "banner" ? [] : [
+for (const [name, body, transparent] of [
   ["back", paper + envelopeBack, false],
   ["card", card, true],
   ["front", front, true],
@@ -146,12 +114,5 @@ for (const [name, body, transparent] of only === "banner" ? [] : [
       : { path: path.join(OUT, `${name}.jpg`), type: "jpeg", quality: 82 },
   );
   console.log("baked", name);
-}
-{
-  const bctx = await browser.newContext({ viewport: { width: 400, height: 200 }, deviceScaleFactor: 3 });
-  const btab = await bctx.newPage();
-  await btab.setContent(`<!doctype html><html><head><style>${css}${bannerCss}</style></head><body>${defs}<div class="b">${banner}</div></body></html>`);
-  await btab.locator(".b").screenshot({ path: path.join(OUT, "banner.jpg"), type: "jpeg", quality: 84 });
-  console.log("baked banner");
 }
 await browser.close();

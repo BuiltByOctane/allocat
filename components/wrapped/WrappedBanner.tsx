@@ -38,7 +38,7 @@ const BannerArt = dynamic(() => import("./WrappedBannerArt"), { ssr: false });
 
 /**
  * Large picture banner at the bottom of the dashboard, leading to /wrapped.
- * Shown while `wrapped_open` is on and the date is Dec 15 – Jan 15;
+ * Shown while `wrapped_open` is on and the date is Dec 4 – Jan 15;
  * dismissible per device. Server snapshot = dismissed, so SSR and hydration
  * both render nothing.
  */

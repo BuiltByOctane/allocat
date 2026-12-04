@@ -5,8 +5,8 @@ const local = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d,
 
 describe("isInEntryWindow", () => {
   it("is the 2026 year", () => expect(WRAPPED_YEAR).toBe(2026));
-  it("closed on Dec 14", () => expect(isInEntryWindow(local(2026, 12, 14, 23))).toBe(false));
-  it("open on Dec 15", () => expect(isInEntryWindow(local(2026, 12, 15, 0))).toBe(true));
+  it("closed on Dec 3", () => expect(isInEntryWindow(local(2026, 12, 3, 23))).toBe(false));
+  it("open on Dec 4", () => expect(isInEntryWindow(local(2026, 12, 4, 0))).toBe(true));
   it("open on Jan 15", () => expect(isInEntryWindow(local(2027, 1, 15, 23))).toBe(true));
   it("closed on Jan 16", () => expect(isInEntryWindow(local(2027, 1, 16, 0))).toBe(false));
 });

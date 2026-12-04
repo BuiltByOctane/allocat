@@ -44,7 +44,7 @@ export function useWrapped() {
   return useQuery<GetWrappedResult>(wrappedQueryOptions());
 }
 
-/** Dashboard card / Profile row: launch flag on AND inside Dec 15 – Jan 15. */
+/** Dashboard card / Profile row: launch flag on AND inside Dec 4 – Jan 15. */
 export function useWrappedEntryVisible(): boolean {
   const flags = useAppFlags();
   return flags.wrapped_open && isInEntryWindow(new Date());

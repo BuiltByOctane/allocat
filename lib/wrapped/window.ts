@@ -3,7 +3,7 @@ export const WRAPPED_YEAR = 2026;
 
 /** Dashboard card / Profile row window, in the device's local calendar. */
 export function isInEntryWindow(now: Date): boolean {
-  const start = new Date(2026, 11, 15); // Dec 15 2026, local midnight
+  const start = new Date(2026, 11, 4); // Dec 4 2026, local midnight
   const end = new Date(2027, 0, 16); // exclusive: through Jan 15 2027
   return now >= start && now < end;
 }

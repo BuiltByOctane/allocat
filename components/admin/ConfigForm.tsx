@@ -33,7 +33,7 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
   },
   wrapped_open: {
     label: "Wrapped 2026 open",
-    hint: "On shows the Wrapped card/row (Dec 15 – Jan 15 only) and opens /wrapped to everyone. Admins can always preview.",
+    hint: "On shows the Wrapped card/row (Dec 4 – Jan 15 only) and opens /wrapped to everyone. Admins can always preview.",
   },
 };
 

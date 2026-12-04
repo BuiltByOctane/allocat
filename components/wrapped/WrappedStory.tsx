@@ -37,9 +37,9 @@ export default function WrappedStory() {
   } else if (isPending) {
     body = <Message title="opening your envelope…" onExit={exit} />;
   } else if (res && !res.ok && res.reason === "closed") {
-    const early = new Date() < new Date(2026, 11, 15);
+    const early = new Date() < new Date(2026, 11, 4);
     body = early ? (
-      <Message title="not yet!" text="Your 2026 Wrapped opens on December 15." onExit={exit} />
+      <Message title="not yet!" text="Your 2026 Wrapped opens on December 4." onExit={exit} />
     ) : (
       <Message title="closed for now" text="Wrapped isn't available right now. Check back soon." onExit={exit} />
     );

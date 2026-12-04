@@ -234,7 +234,9 @@
 .revealStage {
   position: absolute;
   inset: 0;
-  background: #12301c url("/wrapped/banner-bg.jpg") center / cover no-repeat;
+  /* Same graph paper as every other slide (inherited from .frame); only the
+     poster itself carries the dark-green background. */
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;

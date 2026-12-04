@@ -52,7 +52,8 @@
   text-align: center;
 }
 
-/* Slide headline: Fraunces line + Archivo Black word on the lime bar (the letter's persona highlight). */
+/* Slide headline: Fraunces line + Archivo Black word on a bar in the user's
+   accent colour (lib/theme/accents.ts via --accent / --accent-ink; lime default). */
 .headline {
   position: absolute;
   left: 6%;
@@ -76,7 +77,7 @@
   letter-spacing: -0.055em;
   line-height: 0.95;
   font-size: clamp(30px, 9.6vw, 44px);
-  color: #141210;
+  color: var(--accent-ink, #141210);
 }
 .sans::before {
   content: "";
@@ -85,7 +86,7 @@
   right: -8px;
   top: 10%;
   bottom: 6%;
-  background: #c6ee4d;
+  background: var(--accent, #c6ee4d);
   z-index: -1;
 }
 

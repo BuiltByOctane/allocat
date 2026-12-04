@@ -8,7 +8,7 @@ import s from "./banner.module.css";
 
 /**
  * Dashboard banner in Wrapped's own language over a plain dark-green photo,
- * the white AlloCat logo, serif + Archivo Black headline on the lime bar, the sticker tag, a floating
+ * the white AlloCat logo, serif + Archivo Black headline on a bar in the user's accent colour, the sticker tag, a floating
  * cluster of gold rupee coins and a corner call to action.
  */
 /** Owner-supplied rupee coin (public/wrapped/coins/SOURCE.txt), for every user. */

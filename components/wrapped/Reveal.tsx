@@ -4,7 +4,6 @@ import { Capacitor } from "@capacitor/core";
 import { Download, RotateCcw, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics/client";
-import { coinFor } from "@/lib/wrapped/card-token";
 import { fetchCardFile } from "@/lib/wrapped/share";
 import type { WrappedPayload } from "@/lib/wrapped/payload";
 import { CardArt } from "./CardArt";
@@ -112,17 +111,11 @@ export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () 
                 card={data.card}
                 scale={1}
                 fonts={domCardFonts}
-                anim={{ letter: s.letter, pop: s.pop }}
+                anim={{ rise: s.up, pop: s.pop }}
                 images={{
                   back: "/wrapped/layers/back.jpg",
-                  card: "/wrapped/layers/card.png",
-                  front: "/wrapped/layers/front.png",
-                  logo: "/wrapped/logo.svg",
                   logoLight: "/wrapped/logo-white.svg",
-                  star: "/wrapped/3d/star.png",
-                  trophy: "/wrapped/3d/trophy.png",
-                  coin: coinFor(data.stats.currency),
-                  heroIcon: data.card.hero?.kind === "spends" ? "/wrapped/3d/tick.png" : "/wrapped/3d/clock.png",
+                  coin: "/wrapped/coins/rupee.png",
                 }}
               />
             </div>

@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
-import { coinFor } from "@/lib/wrapped/card-token";
 import { parseStats } from "@/lib/wrapped/format";
 import { PERSONA_IDS, personaCopy, pickPersona, type PersonaId } from "@/lib/wrapped/persona";
 import { cardBlocks } from "@/lib/wrapped/slides";
@@ -12,7 +11,7 @@ import { CardArt } from "@/components/wrapped/CardArt";
  * PNG response out (the route does auth-free token lookup around it).
  * The card carries only percentages, counts and a persona — never an amount.
  * Layout mirrors docs/superpowers/specs/2026-12-04-allocat-wrapped-mockups/share-card.html
- * at ×3; the paper/envelope art is pre-baked (scripts/wrapped/bake-layers.mjs).
+ * at ×3; the background texture is pre-baked (scripts/wrapped/bake-layers.mjs).
  */
 const S = 3; // mockup px → output px
 const ROOT = process.cwd();
@@ -66,16 +65,10 @@ export async function renderCard(rawStats: unknown, personaId: string, now: Date
     : pickPersona(stats, now);
   const card = cardBlocks(stats);
   const a = await loadAssets();
-  const [back, cardImg, front, logo, logoLight, star, trophy, coin, heroIcon] = await Promise.all([
+  const [back, logoLight, coin] = await Promise.all([
     a.img("wrapped/layers/back.jpg"),
-    a.img("wrapped/layers/card.png"),
-    a.img("wrapped/layers/front.png"),
-    a.img("wrapped/logo.svg"),
     a.img("wrapped/logo-white.svg"),
-    a.img("wrapped/3d/star.png"),
-    a.img("wrapped/3d/trophy.png"),
-    a.img(coinFor(stats.currency).slice(1)),
-    a.img(card.hero?.kind === "spends" ? "wrapped/3d/tick.png" : "wrapped/3d/clock.png"),
+    a.img("wrapped/coins/rupee.png"),
   ]);
 
   return new ImageResponse(
@@ -84,7 +77,7 @@ export async function renderCard(rawStats: unknown, personaId: string, now: Date
         persona={persona}
         card={card}
         scale={S}
-        images={{ back, card: cardImg, front, logo, logoLight, star, trophy, coin, heroIcon }}
+        images={{ back, logoLight, coin }}
         fonts={{ serif: "Fraunces", sans: "Archivo Black", script: "Instrument Serif", ui: "Inter Tight" }}
       />
     ),

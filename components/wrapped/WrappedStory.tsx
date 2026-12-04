@@ -124,9 +124,10 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
   useEffect(() => {
     if (i > 0 || run > 0) playSample("page-turn", 0, 0.7);
     if (id === "reveal") {
-      playSample("paper", 0.6, 0.9);
-      data.card.stats.forEach((_, k) => playSample("stamp", 2.14 + k * 0.12, 0.8));
-      playSample("fanfare", 2.9, 0.75);
+      playSample("glimmer", 0.2, 0.6, 1.6);
+      playSample("coin-up", 0.65, 0.7);
+      if (data.card.stats.length) playSample("stamp", 1.0, 0.7);
+      playSample("fanfare", 1.6, 0.75);
       return;
     }
     const counted = id === "on_plan" ? data.stats.cyclesOnPlan : id === "auto_logged" ? data.stats.smsLogged : id === "goals" ? data.stats.goalsReached : 0;

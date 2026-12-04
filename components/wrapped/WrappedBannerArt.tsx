@@ -7,7 +7,8 @@ import { wrappedFontVars } from "./fonts";
 import s from "./banner.module.css";
 
 /**
- * Dashboard banner in Wrapped's own language: cream / pink / lime / sage mesh,
+ * Dashboard banner in Wrapped's own language over a softly blurred meadow photo
+ * with bokeh light,
  * serif + Archivo Black headline on the pink bar, the sticker tag, the red
  * felt envelope with the letter peeking out, gold rupee coins
  * and a corner call to action.
@@ -24,6 +25,7 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
   return (
     <Link href="/wrapped" className={`${s.banner} ${wrappedFontVars}`} aria-label="Open your 2026 Wrapped">
       <span className={s.mesh} aria-hidden />
+      <span className={s.bokeh} aria-hidden />
       <span className={s.tag}>my 2026,<br />wrapped</span>
       <span className={s.headline}>
         <span className={s.serif}>your money,</span>

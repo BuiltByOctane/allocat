@@ -123,7 +123,7 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
       )}
 
       {/* Footer */}
-      <div style={{ position: "absolute", left: px(24), right: px(24), bottom: px(24), display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: fonts.serif, fontWeight: 500, fontSize: px(17), color: CREAM }}>
+      <div style={{ position: "absolute", left: px(24), right: px(24), bottom: px(24), display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: fonts.serif, fontWeight: 500, fontSize: px(12.5), letterSpacing: px(0.3), color: SOFT }}>
         <div style={{ display: "flex" }}>your money, wrapped.</div>
         <div style={{ display: "flex" }}>allocat.xyz</div>
       </div>

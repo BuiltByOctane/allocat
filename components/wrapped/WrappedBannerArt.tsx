@@ -9,10 +9,13 @@ import s from "./banner.module.css";
 /**
  * Dashboard banner in Wrapped's own language: cream / pink / lime / sage mesh,
  * serif + Archivo Black headline on the pink bar, the sticker tag, the red
- * felt envelope with the letter peeking out, front-facing gold coins in the user's currency
+ * felt envelope with the letter peeking out, gold rupee coins
  * and a corner call to action.
  */
-export default function WrappedBannerArt({ onDismiss, coin }: { onDismiss: () => void; coin: string }) {
+/** Owner-supplied rupee coin (public/wrapped/coins/SOURCE.txt), for every user. */
+const COIN = "/wrapped/coins/rupee.png";
+
+export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void }) {
   const dismiss = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -28,9 +31,9 @@ export default function WrappedBannerArt({ onDismiss, coin }: { onDismiss: () =>
       </span>
       <Envelope className={s.envelope} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={coin} alt="" className={`${s.coin} ${s.coinA}`} />
+      <img src={COIN} alt="" className={`${s.coin} ${s.coinA}`} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={coin} alt="" className={`${s.coin} ${s.coinB}`} />
+      <img src={COIN} alt="" className={`${s.coin} ${s.coinB}`} />
       <span className={s.cta}>
         Open your
         <br />

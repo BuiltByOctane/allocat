@@ -8,7 +8,7 @@ import s from "./banner.module.css";
 
 /**
  * Dashboard banner in Wrapped's own language over a plain dark-green photo,
- * the white AlloCat logo, serif + Archivo Black headline on a bar in the user's accent colour, a frosted 2026 · Wrapped pill, a floating
+ * the white AlloCat logo, serif + Archivo Black headline on a bar in the user's accent colour, a handwritten "my 2026, wrapped" note, a floating
  * cluster of gold rupee coins and a corner call to action.
  */
 /** Owner-supplied rupee coin (public/wrapped/coins/SOURCE.txt), for every user. */
@@ -25,7 +25,12 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
       <span className={s.mesh} aria-hidden />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/wrapped/logo-white.svg" alt="AlloCat" className={s.logo} />
-      <span className={s.tag}>2026 · Wrapped</span>
+      <span className={s.tag}>
+        my 2026, wrapped
+        <svg viewBox="0 0 120 10" className={s.squiggle} aria-hidden preserveAspectRatio="none">
+          <path d="M2 6 C 14 1, 22 9, 34 5 S 56 1, 68 5 S 90 9, 102 4 S 114 3, 118 5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      </span>
       <span className={s.headline}>
         <span className={s.serif}>your money,</span>
         <span className={s.sans}>wrapped.</span>

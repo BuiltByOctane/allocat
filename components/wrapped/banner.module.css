@@ -24,7 +24,6 @@
   background: #12301c url("/wrapped/banner-bg.jpg") center / cover no-repeat;
 }
 
-/* Frosted-glass pill under the logo; dot in the user's accent. */
 .logo {
   position: absolute;
   left: 6%;
@@ -34,34 +33,31 @@
   pointer-events: none;
 }
 
+/* Casual note under the logo: lowercase italic serif, a little tilted, with a
+   hand-drawn squiggle in the user's accent colour. */
 .tag {
   position: absolute;
   left: 6%;
   top: 25%;
-  height: clamp(18px, 5.4vw, 22px);
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px 0 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  flex-direction: column;
+  align-items: flex-start;
+  rotate: -4deg;
   color: #f3eee6;
-  font-family: var(--wr-ui);
-  font-weight: 700;
-  font-size: clamp(9px, 2.5vw, 10.5px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--wr-script);
+  font-style: italic;
+  font-size: clamp(15px, 4.4vw, 19px);
+  line-height: 1;
+  letter-spacing: 0.01em;
   white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
 }
-.tag::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent, #c6ee4d);
+.squiggle {
+  width: 100%;
+  height: 7px;
+  margin-top: 1px;
+  color: var(--accent, #c6ee4d);
+  overflow: visible;
 }
 
 /* Slide headline: Fraunces line + Archivo Black word on a bar in the user's

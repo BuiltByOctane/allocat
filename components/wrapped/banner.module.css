@@ -133,8 +133,7 @@
 .coin {
   position: absolute;
   pointer-events: none;
-  /* Lift the premium gold toward a lighter, softer gold. */
-  filter: brightness(1.3) saturate(0.8) drop-shadow(0 5px 6px rgba(80, 55, 0, 0.25));
+  filter: drop-shadow(0 5px 6px rgba(80, 55, 0, 0.25));
 }
 .coinA { right: 36%; top: 10%; width: 10%; animation: bob 4.6s ease-in-out infinite; }
 .coinB { right: 32%; bottom: 28%; width: 6.5%; animation: bob 5.4s ease-in-out -2s infinite; }

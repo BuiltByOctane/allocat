@@ -31,5 +31,7 @@ export function coinFor(currency: string, angle: "dynamic" | "front" = "dynamic"
     : c === "GBP" ? "pound"
     : c === "CNY" || c === "JPY" ? "yuan"
     : "3d-coin";
-  return angle === "front" ? `/wrapped/3d/front/${name}.png` : `/wrapped/3d/${name}.png`;
+  if (angle !== "front") return `/wrapped/3d/${name}.png`;
+  // Rupee: the owner-supplied light-gold coin (public/wrapped/coins/).
+  return name === "rupee" ? "/wrapped/coins/rupee.png" : `/wrapped/3d/front/${name}.png`;
 }

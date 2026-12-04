@@ -37,7 +37,7 @@ describe("coinFor", () => {
 
 describe("coinFor front-facing", () => {
   it("serves the front-facing coin set", () => {
-    expect(coinFor("INR", "front")).toBe("/wrapped/3d/front/rupee.png");
+    expect(coinFor("INR", "front")).toBe("/wrapped/coins/rupee.png");
     expect(coinFor("GBP", "front")).toBe("/wrapped/3d/front/pound.png");
     expect(coinFor("XYZ", "front")).toBe("/wrapped/3d/front/3d-coin.png");
   });

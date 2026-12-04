@@ -8,7 +8,7 @@ const VARIANTS = {
   full: {
     cycles_total: 12, cycles_on_plan: 10, best_run_start: "2026-03-01", best_run_end: "2026-08-01", best_run_len: 6,
     planned_total: 1250000, category_count: 9,
-    top_categories: [{ name: "Rent", planned: 360000 }, { name: "Groceries", planned: 120000 }, { name: "Investments", planned: 240000 }],
+    top_categories: [{ name: "Rent", planned: 360000 }, { name: "Investments", planned: 240000 }, { name: "Groceries", planned: 120000 }],
     sms_logged: 206, spends_tracked: 300, debt_paid_2026: 380, debt_owed_base: 1000, goals_reached: 2,
     nw_base: 1000, nw_last: 1210, nw_span_days: 200, joined_at: "2026-01-10T00:00:00Z", currency: "INR",
   },

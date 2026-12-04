@@ -137,13 +137,25 @@ export function SlideBody({ id, data }: { id: Exclude<SlideId, "reveal">; data: 
           <div className={s.stack}>
             <Line font="serif" size={64} delay={0.1}>your top</Line>
             <Line font="sans" size={64} delay={0.25} hl="pink">{st.topCategories.length}</Line>
-            <div style={{ marginTop: 26, display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
-              {st.topCategories.map((c, i) => (
-                <div key={c.name} className={`${s.up}`} style={{ animationDelay: `${0.5 + i * 0.15}s`, display: "flex", alignItems: "baseline", gap: 12, maxWidth: "100%" }}>
-                  <span className={s.serif} style={{ fontSize: 44 }}>{i + 1}</span>
-                  <span className={s.serif6} style={{ fontSize: 34, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 240 }}>{c.name}</span>
-                </div>
-              ))}
+            <div className={s.topList}>
+              {st.topCategories.map((c, i) => {
+                const max = Math.max(1, ...st.topCategories.map((x) => x.planned));
+                const pct = Math.max(12, Math.round((c.planned / max) * 100));
+                return (
+                  <div key={c.name} className={`${s.topRow} ${s.up}`} style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
+                    <span className={s.serif} style={{ fontSize: 48, width: 34, textAlign: "center" }}>{i + 1}</span>
+                    <div className={s.topBody}>
+                      <span className={`${s.serif6} ${s.topName}`}>{c.name}</span>
+                      <div className={s.topMeter}>
+                        <span className={s.topBar} style={{ width: `${pct}%`, animationDelay: `${0.8 + i * 0.15}s` }} />
+                        <span className={`${s.topAmount} ${s.pop}`} style={{ animationDelay: `${1.1 + i * 0.15}s` }}>
+                          {formatCurrency(c.planned, { code: st.currency })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
           <Sticker name="star" size={34} style={{ left: 16, bottom: 90 }} motion="twinkle" delay={1.3} />

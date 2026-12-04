@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Volume2, VolumeX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { track } from "@/lib/analytics/client";
@@ -9,6 +9,7 @@ import type { WrappedPayload } from "@/lib/wrapped/payload";
 import { wrappedFontVars } from "./fonts";
 import { Reveal } from "./Reveal";
 import { SlideBody } from "./Slides";
+import { useWrappedMusic } from "./useWrappedMusic";
 import s from "./wrapped.module.css";
 
 const SLIDE_MS = 6000;
@@ -88,6 +89,7 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
   const held = useRef(false);
   const id = slides[i];
   const isReveal = id === "reveal";
+  const music = useWrappedMusic();
 
   useEffect(() => {
     track("wrapped_opened", { persona: data.persona.id });
@@ -102,6 +104,7 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
 
   // Hold to pause; a short tap navigates.
   const down = () => {
+    music.start(); // first tap is the user gesture browsers require for audio
     held.current = false;
     holdTimer.current = setTimeout(() => {
       held.current = true;
@@ -126,7 +129,14 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
       <div className={s.top}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/wrapped/logo.svg" alt="AlloCat" style={{ height: 22, opacity: isReveal ? 0 : 1 }} />
-        <button type="button" aria-label="Close" className={s.close} onClick={onExit}><X size={22} /></button>
+        <div style={{ display: "flex" }}>
+          {music.available && (
+            <button type="button" aria-label={music.muted ? "Play music" : "Mute music"} className={s.close} onClick={music.toggleMute}>
+              {music.muted ? <VolumeX size={21} /> : <Volume2 size={21} />}
+            </button>
+          )}
+          <button type="button" aria-label="Close" className={s.close} onClick={onExit}><X size={22} /></button>
+        </div>
       </div>
 
       <div key={`${id}-${run}`} style={{ position: "absolute", inset: 0 }}>

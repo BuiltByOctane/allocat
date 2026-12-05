@@ -20,7 +20,7 @@ import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { SantaHat } from "@/components/festive/SantaHat";
 import { Snowfall } from "@/components/festive/Snowfall";
-import { FestiveTree } from "@/components/festive/FestiveTree";
+import { FestiveCardTree } from "@/components/festive/FestiveCardTree";
 import { useFestive } from "@/lib/hooks/useFestive";
 import { festiveSubline } from "@/lib/festive/season";
 import { getTimeGreeting } from "@/lib/utils/greeting";
@@ -176,7 +176,7 @@ export default function DashboardPage({ data }: DashboardProps) {
         {data.budget ? (
           <div
             className={`relative overflow-hidden rounded-card p-[18px] text-[var(--accent-ink)] ${
-              festiveCard ? "festive-card" : "bg-accent wordmark-watermark"
+              festiveCard ? "festive-card isolate" : "bg-accent wordmark-watermark"
             }`}
             // Overspent: the whole card goes red; re-pointing --accent-ink recolors every child.
             // Festive (in season, on track): pine-green card with cream ink.
@@ -189,9 +189,8 @@ export default function DashboardPage({ data }: DashboardProps) {
             }
           >
             <Snowfall />
-            {festive.on && !isFoundingMember && (
-              <FestiveTree className="festive-fade absolute right-4 top-[40px] h-[54px] w-[45px]" />
-            )}
+            {/* Founding members' crown sits top-right, so their tree starts lower. */}
+            {festiveCard && <FestiveCardTree top={isFoundingMember ? 96 : 40} />}
             <div className="flex items-start justify-between">
               <span className="text-[11.5px] font-semibold">
                 {overBudget ? "Over budget · this month" : "Left to spend · this month"}

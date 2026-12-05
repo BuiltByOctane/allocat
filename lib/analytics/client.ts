@@ -48,7 +48,8 @@ export type AnalyticsEvent =
   | "wrapped_slide_viewed"
   | "wrapped_completed"
   | "wrapped_shared"
-  | "wrapped_load_failed";
+  | "wrapped_load_failed"
+  | "festive_toggled";
 
 export function platform(): "android" | "pwa" | "web" {
   if (Capacitor.isNativePlatform()) return "android";

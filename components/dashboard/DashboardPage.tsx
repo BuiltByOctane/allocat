@@ -18,6 +18,10 @@ import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
 import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
+import { SantaHat } from "@/components/festive/SantaHat";
+import { Snowfall } from "@/components/festive/Snowfall";
+import { useFestive } from "@/lib/hooks/useFestive";
+import { festiveSubline } from "@/lib/festive/season";
 import { getTimeGreeting } from "@/lib/utils/greeting";
 import { projectMonthSpend } from "@/lib/sms/insightStats";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
@@ -74,6 +78,8 @@ export default function DashboardPage({ data }: DashboardProps) {
   const { data: profile } = useProfile();
   const isFoundingMember = useIsFoundingMember();
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? "";
+  const festive = useFestive();
+  const subline = festiveSubline(festive.day) ?? "Here's your money at a glance";
 
   // Server (and first client render) get null to match SSR markup; after
   // hydration useSyncExternalStore re-renders with the cached values. No
@@ -146,17 +152,16 @@ export default function DashboardPage({ data }: DashboardProps) {
                 ? `Hi, ${firstName}`
                 : "Dashboard"}
           </h1>
-          <p className="text-[11px] font-medium text-muted-foreground mt-1">
-            Here&apos;s your money at a glance
-          </p>
+          <p className="text-[11px] font-medium text-muted-foreground mt-1">{subline}</p>
         </div>
         <div className="flex items-center gap-2">
           <NotificationBell />
           <Link
             href="/profile"
             aria-label="Profile"
-            className="flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
+            className="relative flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
           >
+            <SantaHat className="-top-[15px] -right-[10px] rotate-[22deg]" />
             <span className="material-symbols-outlined text-[18px]">person</span>
           </Link>
         </div>
@@ -172,6 +177,7 @@ export default function DashboardPage({ data }: DashboardProps) {
             // Overspent: the whole card goes red; re-pointing --accent-ink recolors every child.
             style={overBudget ? ({ background: "var(--neg)", "--accent-ink": "#fff" } as CSSProperties) : undefined}
           >
+            <Snowfall />
             <div className="flex items-start justify-between">
               <span className="text-[11.5px] font-semibold">
                 {overBudget ? "Over budget · this month" : "Left to spend · this month"}

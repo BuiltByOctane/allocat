@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HollySprig } from "@/components/festive/HollySprig";
 import { useRouter } from "next/navigation";
 import { Drawer } from "vaul";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
@@ -432,6 +433,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
           <div>
             <h1 className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] text-foreground">
               Budget
+              <HollySprig className="ml-1.5" />
             </h1>
             <p className="text-[11px] font-medium text-muted-foreground mt-1">
               {data.categories.length} {data.categories.length === 1 ? "category" : "categories"}

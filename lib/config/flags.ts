@@ -23,6 +23,8 @@ export interface AppFlags {
   analytics_enabled: boolean;
   /** AlloCat Wrapped 2026 entry points + /wrapped for non-admins. The ONE flag that defaults off. */
   wrapped_open: boolean;
+  /** Seasonal decorations (Dec 1 – Jan 6 only). Kill switch — defaults on. */
+  festive_enabled: boolean;
 }
 
 export const DEFAULT_FLAGS: AppFlags = {
@@ -33,6 +35,7 @@ export const DEFAULT_FLAGS: AppFlags = {
   daily_ai_messages: 30,
   analytics_enabled: true,
   wrapped_open: false,
+  festive_enabled: true,
 };
 
 export const FLAG_KEYS = Object.keys(DEFAULT_FLAGS) as Array<keyof AppFlags>;

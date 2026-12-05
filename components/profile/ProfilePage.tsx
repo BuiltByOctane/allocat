@@ -9,6 +9,7 @@ import UserAvatar from "@/components/profile/UserAvatar";
 import AvatarPickerSheet from "@/components/profile/AvatarPickerSheet";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { FestiveToggle } from "@/components/festive/FestiveToggle";
 import AccentSelector from "@/components/profile/AccentSelector";
 import SupportCard from "@/components/profile/SupportCard";
 import { useRegisterQuickAction } from "@/lib/providers/QuickActionProvider";
@@ -267,6 +268,7 @@ export default function ProfilePage() {
       <p className="t-label text-muted-foreground mt-1 ml-1">Preferences</p>
 
       <AccentSelector />
+      <FestiveToggle />
       <CurrencySelector />
       <BudgetCycleSetting />
 

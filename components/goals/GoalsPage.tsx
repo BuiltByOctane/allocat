@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { HollySprig } from "@/components/festive/HollySprig";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { GoalDetailSheet } from "./GoalDetailSheet";
@@ -180,7 +181,10 @@ export default function GoalsPage({ overrideGoals }: GoalsPageProps) {
             <ChevronLeft size={18} strokeWidth={1.9} />
           </button>
           <div>
-            <h1 className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] text-foreground">Goals</h1>
+            <h1 className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] text-foreground">
+              Goals
+              <HollySprig className="ml-1.5" />
+            </h1>
             <p className="text-[11px] font-medium text-muted-foreground mt-1">
               Tracked in Net Worth · {activeGoals.length} active · {achievedGoals.length} achieved
             </p>

@@ -47,6 +47,11 @@ export default function WrappedStory() {
   const { data: res, isPending, refetch, isFetching } = useWrapped();
   const exit = useCallback(() => router.push("/dashboard"), [router]);
 
+  const failReason = res && !res.ok ? res.reason : null;
+  useEffect(() => {
+    if (failReason) track("wrapped_load_failed", { reason: failReason });
+  }, [failReason]);
+
   let body;
   if (res?.ok) {
     body = <Player data={res.data} onExit={exit} />;
@@ -130,6 +135,7 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
   // between slides and one signature clip per slide (silent until the first
   // tap unlocks audio, and whenever Wrapped is muted).
   useEffect(() => {
+    track("wrapped_slide_viewed", { slide: id });
     if (i > 0 || run > 0) playSample("page-turn", 0, 0.7);
     if (id === "reveal") {
       playSample("glimmer", 0.2, 0.6, 1.6);

@@ -55,3 +55,14 @@ describe("isUntrackedPath", () => {
     expect(isUntrackedPath("/dashboard")).toBe(false);
   });
 });
+
+describe("Wrapped analytics props", () => {
+  it("keeps the categorical Wrapped props", () => {
+    expect(sanitizeProps({ slide: "top_categories", source: "banner", persona: "work_in_progress", reason: "closed" })).toEqual({
+      slide: "top_categories",
+      source: "banner",
+      persona: "work_in_progress",
+      reason: "closed",
+    });
+  });
+});

@@ -184,7 +184,7 @@ export default function ProfilePage() {
       </Link>
 
       {wrappedVisible && (
-        <Link href="/wrapped" className="block active:scale-[0.99] transition-transform">
+        <Link href="/wrapped" className="block active:scale-[0.99] transition-transform" onClick={() => track("wrapped_entry_clicked", { source: "profile" })}>
           <Card compact className="flex items-center gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-tile">
               {/* eslint-disable-next-line @next/next/no-img-element */}

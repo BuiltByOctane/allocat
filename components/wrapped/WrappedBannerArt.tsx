@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { MouseEvent } from "react";
+import { useEffect, type MouseEvent } from "react";
+import { track } from "@/lib/analytics/client";
 import { X } from "lucide-react";
 import { wrappedFontVars } from "./fonts";
 import { FitCanvas } from "./FitCanvas";
@@ -18,13 +19,25 @@ import s from "./banner.module.css";
 const COIN = "/wrapped/coins/rupee.png";
 
 export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void }) {
+  // One impression per browser session, so the count is "people who saw it".
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("allocat-wrapped-banner-seen")) return;
+      sessionStorage.setItem("allocat-wrapped-banner-seen", "1");
+    } catch {
+      /* storage blocked: count this view anyway */
+    }
+    track("wrapped_banner_viewed");
+  }, []);
+
   const dismiss = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    track("wrapped_banner_dismissed");
     onDismiss();
   };
   return (
-    <Link href="/wrapped" className={`${s.banner} ${wrappedFontVars}`} aria-label="Open your 2026 Wrapped">
+    <Link href="/wrapped" className={`${s.banner} ${wrappedFontVars}`} aria-label="Open your 2026 Wrapped" onClick={() => track("wrapped_entry_clicked", { source: "banner" })}>
       {/* Designed on a 400×200 canvas and scaled to the banner's width, so the
           layout holds on every screen; fonts cancel Android's text zoom. */}
       <FitCanvas width={400} height={200} fit="width" style={{ position: "absolute", inset: 0 }}>

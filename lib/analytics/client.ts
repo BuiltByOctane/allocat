@@ -41,9 +41,14 @@ export type AnalyticsEvent =
   | "founding_claimed"
   | "shortcut_setup_opened"
   | "shortcut_key_created"
+  | "wrapped_banner_viewed"
+  | "wrapped_banner_dismissed"
+  | "wrapped_entry_clicked"
   | "wrapped_opened"
+  | "wrapped_slide_viewed"
   | "wrapped_completed"
-  | "wrapped_shared";
+  | "wrapped_shared"
+  | "wrapped_load_failed";
 
 export function platform(): "android" | "pwa" | "web" {
   if (Capacitor.isNativePlatform()) return "android";

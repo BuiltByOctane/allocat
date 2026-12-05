@@ -20,7 +20,7 @@ import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { SantaHat } from "@/components/festive/SantaHat";
 import { Snowfall } from "@/components/festive/Snowfall";
-import { FestiveCardTree } from "@/components/festive/FestiveCardTree";
+import { FestiveCardArt, FestiveCardShade } from "@/components/festive/FestiveCardArt";
 import { useFestive } from "@/lib/hooks/useFestive";
 import { festiveSubline } from "@/lib/festive/season";
 import { getTimeGreeting } from "@/lib/utils/greeting";
@@ -189,8 +189,14 @@ export default function DashboardPage({ data }: DashboardProps) {
             }
           >
             <Snowfall />
-            {/* Founding members' crown sits top-right, so their tree starts lower. */}
-            {festiveCard && <FestiveCardTree top={isFoundingMember ? 96 : 40} />}
+            {/* Wreath flush right (its cut edge hides at the card edge); a founding
+                member's crown lands inside the ring. */}
+            {festiveCard && (
+              <>
+                <FestiveCardArt kind="wreath" className="-right-[2px] -top-[18px] h-[228px]" />
+                <FestiveCardShade />
+              </>
+            )}
             <div className="flex items-start justify-between">
               <span className="text-[11.5px] font-semibold">
                 {overBudget ? "Over budget · this month" : "Left to spend · this month"}

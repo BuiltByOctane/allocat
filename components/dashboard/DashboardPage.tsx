@@ -20,6 +20,7 @@ import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { SantaHat } from "@/components/festive/SantaHat";
 import { Snowfall } from "@/components/festive/Snowfall";
+import { FestiveTree } from "@/components/festive/FestiveTree";
 import { useFestive } from "@/lib/hooks/useFestive";
 import { festiveSubline } from "@/lib/festive/season";
 import { getTimeGreeting } from "@/lib/utils/greeting";
@@ -134,6 +135,7 @@ export default function DashboardPage({ data }: DashboardProps) {
       : { tone: "good" as const, label: "On track" };
 
   const canLogSpend = !!data.budget && data.categories.length > 0;
+  const festiveCard = festive.on && !overBudget;
 
   const topGoal = data.goals[0];
   const topGoalPct = topGoal
@@ -173,11 +175,23 @@ export default function DashboardPage({ data }: DashboardProps) {
       <div id="dashboard-budget-summary">
         {data.budget ? (
           <div
-            className="relative overflow-hidden rounded-card bg-accent wordmark-watermark p-[18px] text-[var(--accent-ink)]"
+            className={`relative overflow-hidden rounded-card p-[18px] text-[var(--accent-ink)] ${
+              festiveCard ? "festive-card" : "bg-accent wordmark-watermark"
+            }`}
             // Overspent: the whole card goes red; re-pointing --accent-ink recolors every child.
-            style={overBudget ? ({ background: "var(--neg)", "--accent-ink": "#fff" } as CSSProperties) : undefined}
+            // Festive (in season, on track): pine-green card with cream ink.
+            style={
+              overBudget
+                ? ({ background: "var(--neg)", "--accent-ink": "#fff" } as CSSProperties)
+                : festiveCard
+                  ? ({ "--accent-ink": "#fbf3df" } as CSSProperties)
+                  : undefined
+            }
           >
             <Snowfall />
+            {festive.on && !isFoundingMember && (
+              <FestiveTree className="festive-fade absolute right-4 top-[40px] h-[54px] w-[45px]" />
+            )}
             <div className="flex items-start justify-between">
               <span className="text-[11.5px] font-semibold">
                 {overBudget ? "Over budget · this month" : "Left to spend · this month"}
@@ -185,11 +199,11 @@ export default function DashboardPage({ data }: DashboardProps) {
               <div className="flex flex-col items-end gap-1.5">
                 <div className="flex items-center gap-1.5">
                   {month !== null && (
-                    <Chip tone="neutral" className="bg-white/40 border-0">
+                    <Chip tone="neutral" className={`${festiveCard ? "bg-white/85" : "bg-white/40"} border-0`}>
                       {daysLeftLabel(month.daysLeft)}
                     </Chip>
                   )}
-                  <Chip tone={statusChip.tone} className="bg-white/60 border-0">
+                  <Chip tone={statusChip.tone} className={`${festiveCard ? "bg-white/90" : "bg-white/60"} border-0`}>
                     {statusChip.label}
                   </Chip>
                 </div>
@@ -240,7 +254,9 @@ export default function DashboardPage({ data }: DashboardProps) {
               href="/budget"
               onClick={() => haptic.light()}
               className={`mt-3.5 flex h-[46px] items-center justify-center gap-2 rounded-pill text-sm font-bold active:scale-[0.98] transition-transform ${
-                canLogSpend
+                festiveCard
+                  ? "bg-white/12 text-[var(--accent-ink)] ring-1 ring-inset ring-white/20"
+                  : canLogSpend
                   ? "bg-white/45 text-[var(--accent-ink)]"
                   : "bg-[var(--pill)] text-[var(--pill-foreground)]"
               }`}

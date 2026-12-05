@@ -2,15 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
-import { festiveDay, isFestiveSeason, type FestiveDay } from "@/lib/festive/season";
+import { festiveDay, type FestiveDay } from "@/lib/festive/season";
 
 /**
- * Seasonal decorations gate: runtime kill switch (`festive_enabled`) AND the
- * Dec 1 – Jan 6 window AND the user hasn't switched them off on this device.
+ * Festive decorations gate: runtime kill switch (`festive_enabled`, defaults
+ * on) AND the user hasn't switched them off on this device. There is no date
+ * window — the decorations show whenever this code is deployed; take them down
+ * with the flag (instant) or by removing the code.
  *
- * Everything date/storage-dependent goes through useSyncExternalStore with a
- * `false` server snapshot, so SSR and first paint render no decorations and
- * there is never a hydration mismatch — they fade in right after mount.
+ * Client-only state goes through useSyncExternalStore with a `false`/null
+ * server snapshot, so SSR and first paint render no decorations and there is
+ * never a hydration mismatch — they fade in right after mount.
  */
 
 const PREF_KEY = "allocat-festive-off";
@@ -43,25 +45,24 @@ export function setFestiveOff(off: boolean): void {
   window.dispatchEvent(new Event(PREF_EVENT));
 }
 
-// Date snapshot cached per page load (stable for useSyncExternalStore). A tab
-// left open across midnight picks up the new day on the next reload — fine for
-// a decoration.
-let seasonCache: { inSeason: boolean; day: FestiveDay | null } | null = null;
-function getSeason() {
-  if (!seasonCache) {
-    const now = new Date();
-    seasonCache = { inSeason: isFestiveSeason(now), day: festiveDay(now) };
-  }
-  return seasonCache;
-}
 const subscribeNoop = () => () => {};
-const SERVER_SEASON = { inSeason: false, day: null };
+const getMounted = () => true;
+const getServerMounted = () => false;
 
-/** True while in season and not killed by the flag (ignores the user toggle). */
-export function useFestiveSeason(): boolean {
+// Today's big day (greeting copy only — not a gate). Cached per page load so it
+// is a stable useSyncExternalStore snapshot.
+let dayCache: { day: FestiveDay | null } | null = null;
+function getDay() {
+  if (!dayCache) dayCache = { day: festiveDay(new Date()) };
+  return dayCache;
+}
+const SERVER_DAY = { day: null };
+
+/** True once mounted unless killed by the flag (ignores the user toggle). */
+export function useFestiveEnabled(): boolean {
   const flags = useAppFlags();
-  const season = useSyncExternalStore(subscribeNoop, getSeason, () => SERVER_SEASON);
-  return flags.festive_enabled && season.inSeason;
+  const mounted = useSyncExternalStore(subscribeNoop, getMounted, getServerMounted);
+  return flags.festive_enabled && mounted;
 }
 
 /** The user's own on/off for decorations on this device. */
@@ -71,9 +72,9 @@ export function useFestiveOff(): boolean {
 
 /** Whether to render decorations, and which big day (if any) it is today. */
 export function useFestive(): { on: boolean; day: FestiveDay | null } {
-  const inSeason = useFestiveSeason();
+  const enabled = useFestiveEnabled();
   const off = useFestiveOff();
-  const season = useSyncExternalStore(subscribeNoop, getSeason, () => SERVER_SEASON);
-  const on = inSeason && !off;
-  return { on, day: on ? season.day : null };
+  const { day } = useSyncExternalStore(subscribeNoop, getDay, () => SERVER_DAY);
+  const on = enabled && !off;
+  return { on, day: on ? day : null };
 }

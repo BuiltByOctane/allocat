@@ -3,15 +3,15 @@
 import { Snowflake } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useHaptic } from "@/lib/hooks/useHaptic";
-import { setFestiveOff, useFestiveOff, useFestiveSeason } from "@/lib/hooks/useFestive";
+import { setFestiveOff, useFestiveEnabled, useFestiveOff } from "@/lib/hooks/useFestive";
 import { track } from "@/lib/analytics/client";
 
-/** Profile → Preferences switch. Only exists while the season is on. */
+/** Profile → Preferences switch. Hidden when the admin flag has decorations off. */
 export function FestiveToggle() {
-  const inSeason = useFestiveSeason();
+  const flagOn = useFestiveEnabled();
   const off = useFestiveOff();
   const haptic = useHaptic();
-  if (!inSeason) return null;
+  if (!flagOn) return null;
 
   const enabled = !off;
   const toggle = () => {
@@ -28,7 +28,7 @@ export function FestiveToggle() {
       <div className="flex-1 min-w-0">
         <div className="text-[13.5px] font-bold text-foreground">Festive decorations</div>
         <div className="text-[10.5px] font-medium text-muted-foreground mt-0.5">
-          Lights, snow and a hat or two, until Jan 6
+          Lights, snow and a hat or two
         </div>
       </div>
       <button

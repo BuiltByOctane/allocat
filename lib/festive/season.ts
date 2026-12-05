@@ -1,14 +1,8 @@
 /**
- * Festive season rules — pure, so they're testable and reusable every year.
- * All dates are the device's local calendar (a decoration is about the user's
- * own December, not UTC).
+ * Festive greeting rules — pure, so they're testable. Not a visibility gate:
+ * the decorations have no date window (see lib/hooks/useFestive.ts); this only
+ * picks the dashboard subline on the big days, in the device's local calendar.
  */
-
-/** Dec 1 – Jan 6 inclusive, any year. */
-export function isFestiveSeason(now: Date): boolean {
-  const m = now.getMonth();
-  return m === 11 || (m === 0 && now.getDate() <= 6);
-}
 
 export type FestiveDay = "christmas-eve" | "christmas" | "new-years-eve" | "new-year";
 

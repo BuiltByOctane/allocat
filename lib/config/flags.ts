@@ -23,7 +23,7 @@ export interface AppFlags {
   analytics_enabled: boolean;
   /** AlloCat Wrapped 2026 entry points + /wrapped for non-admins. The ONE flag that defaults off. */
   wrapped_open: boolean;
-  /** Seasonal decorations (Dec 1 – Jan 6 only). Kill switch — defaults on. */
+  /** Festive decorations (no date window — switch off here after the season). Kill switch — defaults on. */
   festive_enabled: boolean;
 }
 

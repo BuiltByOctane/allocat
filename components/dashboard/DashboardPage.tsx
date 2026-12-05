@@ -179,7 +179,7 @@ export default function DashboardPage({ data }: DashboardProps) {
               festiveCard ? "festive-card isolate" : "bg-accent wordmark-watermark"
             }`}
             // Overspent: the whole card goes red; re-pointing --accent-ink recolors every child.
-            // Festive (in season, on track): pine-green card with cream ink.
+            // Festive (decorations on, on track): pine-green card with cream ink.
             style={
               overBudget
                 ? ({ background: "var(--neg)", "--accent-ink": "#fff" } as CSSProperties)

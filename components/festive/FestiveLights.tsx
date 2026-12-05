@@ -3,27 +3,45 @@
 import { useFestive } from "@/lib/hooks/useFestive";
 
 /**
- * A string of fairy lights draped along the top edge of the bottom nav.
- * Decorative only: pointer-events none, aria-hidden. The wire is a scaled SVG
- * (non-scaling stroke) and each bulb is an HTML dot placed exactly on the
- * wire's quadratic curve, so bulbs never stretch with the nav's width.
+ * String lights standing on the bottom nav's top rim. The strand only spans the
+ * straight part of the pill (inset by the corner radius) so it never floats
+ * past the rounded ends, and the bulbs sit ABOVE the rim so they never cover a
+ * nav item. Each bulb is a small crisp SVG — metal cap, pointed glass with a
+ * highlight, tight glow — tilted alternately like a real strand.
+ * Decorative only: pointer-events none, aria-hidden.
  */
 
-const SCALLOPS = 3;
-const SAG = 6; // px: lowest point of each scallop below the anchors
-const COLORS = ["#ef4444", "#fbbf24", "#22c55e"];
-const STOPS = [0.25, 0.5, 0.75];
+const COUNT = 8;
+const RIM = 11; // px from the strand's top to the nav rim (wire anchor line)
+const SAG = 2; // px the wire dips between bulbs
+const COLORS = ["#ff4d4f", "#ffc53d", "#2fd36f", "#4aa8ff"];
 
-// Quadratic with endpoints at y=0 and control at y=2·SAG → y(t) = 4·SAG·t(1−t).
-const BULBS = Array.from({ length: SCALLOPS }, (_, s) =>
-  STOPS.map((t) => ({ x: ((s + t) / SCALLOPS) * 100, y: 4 * SAG * t * (1 - t) })),
-).flat();
+const xs = Array.from({ length: COUNT }, (_, i) => ((i + 0.5) / COUNT) * 100);
 
-const WIRE = Array.from({ length: SCALLOPS }, (_, s) => {
-  const x0 = (s / SCALLOPS) * 100;
-  const x1 = ((s + 1) / SCALLOPS) * 100;
-  return `${s === 0 ? `M${x0} 0 ` : ""}Q${(x0 + x1) / 2} ${2 * SAG} ${x1} 0`;
-}).join(" ");
+// Wire: from the left end, dipping between each bulb, to the right end.
+const WIRE = [0, ...xs, 100]
+  .map((x, i, arr) => {
+    if (i === 0) return `M0 ${RIM}`;
+    const px = arr[i - 1];
+    return `Q${(px + x) / 2} ${RIM + 2 * SAG} ${x} ${RIM}`;
+  })
+  .join(" ");
+
+function Bulb({ color, delay }: { color: string; delay: number }) {
+  return (
+    <svg width={10} height={15} viewBox="0 0 10 15" className="block overflow-visible">
+      <g
+        className="festive-bulb"
+        style={{ animationDelay: `${delay}s`, filter: `drop-shadow(0 0 2.5px ${color})` }}
+      >
+        <path d="M5 0.8 C8.2 3.4 8.7 7.3 7.3 9.8 L2.7 9.8 C1.3 7.3 1.8 3.4 5 0.8 Z" fill={color} />
+        <ellipse cx={3.9} cy={5.4} rx={0.8} ry={1.9} fill="#fff" opacity={0.6} />
+      </g>
+      <rect x={2.5} y={9.5} width={5} height={3.8} rx={0.9} fill="#8d9199" />
+      <rect x={2.5} y={11.1} width={5} height={0.7} fill="#5f636b" />
+    </svg>
+  );
+}
 
 export function FestiveLights() {
   const { on } = useFestive();
@@ -32,37 +50,30 @@ export function FestiveLights() {
   return (
     <div
       aria-hidden
-      className="festive-fade pointer-events-none absolute inset-x-5 -top-[5px] z-20"
-      style={{ height: SAG + 10 }}
+      className="festive-fade pointer-events-none absolute inset-x-[30px] z-20"
+      style={{ top: -RIM + 2, height: RIM + 2 * SAG + 1 }}
     >
       <svg
-        className="absolute inset-x-0 top-0 w-full text-foreground/35"
-        height={SAG + 1}
-        viewBox={`0 -0.5 100 ${SAG + 1}`}
+        className="absolute inset-0 h-full w-full text-foreground/30"
+        viewBox={`0 0 100 ${RIM + 2 * SAG + 1}`}
         preserveAspectRatio="none"
       >
-        <path d={WIRE} fill="none" stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <path d={WIRE} fill="none" stroke="currentColor" strokeWidth={1.1} vectorEffect="non-scaling-stroke" />
       </svg>
-      {BULBS.map((b, i) => {
-        const color = COLORS[i % COLORS.length];
-        return (
-          <span
-            key={i}
-            className="absolute flex -translate-x-1/2 flex-col items-center"
-            style={{ left: `${b.x}%`, top: b.y - 0.5 }}
-          >
-            <span className="h-[2px] w-[3px] rounded-[1px] bg-foreground/45" />
-            <span
-              className="festive-twinkle h-[7px] w-[5px] rounded-full"
-              style={{
-                background: color,
-                boxShadow: `0 0 5px 1px ${color}`,
-                animationDelay: `${(i * 0.53) % 2.4}s`,
-              }}
-            />
-          </span>
-        );
-      })}
+      {xs.map((x, i) => (
+        <span
+          key={i}
+          className="absolute"
+          style={{
+            left: `${x}%`,
+            top: RIM + 1.5,
+            transform: `translate(-50%, -100%) rotate(${i % 2 === 0 ? -13 : 11}deg)`,
+            transformOrigin: "50% 100%",
+          }}
+        >
+          <Bulb color={COLORS[i % COLORS.length]} delay={(i * 0.47) % 2.6} />
+        </span>
+      ))}
     </div>
   );
 }

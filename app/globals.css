@@ -472,6 +472,7 @@ input[type="date"] {
   50% { opacity: 0.45; transform: scale(0.88); }
 }
 @keyframes festive-glint { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+@keyframes festive-bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 @keyframes festive-sway {
   0%, 100% { transform: rotate(-4deg); }
   50% { transform: rotate(4deg); }
@@ -491,6 +492,7 @@ input[type="date"] {
   .festive-fade { animation: festive-fade-in 0.6s ease-out both; }
   .festive-twinkle { animation: festive-twinkle 2.4s ease-in-out infinite; }
   .festive-glint { animation: festive-glint 2.4s ease-in-out infinite; }
+  .festive-bulb { animation: festive-bulb 2.6s ease-in-out infinite; }
   .festive-sway { animation: festive-sway 3.2s ease-in-out infinite; }
   .festive-snow { animation-name: festive-snow; animation-timing-function: linear; animation-iteration-count: infinite; }
   .festive-drift { animation: festive-drift 4s ease-in-out infinite; }

@@ -7,6 +7,7 @@ import { coinFor } from "@/lib/wrapped/card-token";
 import { formatPct, formatTimeSaved } from "@/lib/wrapped/format";
 import type { WrappedPayload } from "@/lib/wrapped/payload";
 import type { SlideId } from "@/lib/wrapped/slides";
+import { fz } from "./FitCanvas";
 import s from "./wrapped.module.css";
 
 /* ── primitives ─────────────────────────────────────────── */
@@ -25,7 +26,7 @@ function Line({ children, font, size, delay = 0, hl, style }: {
 }) {
   const text = hl ? <span className={`${s.hl} ${hl === "lime" ? s.hlLime : ""}`}>{children}</span> : children;
   return (
-    <span className={`${s.line} ${s[font]} ${s.up}`} style={{ fontSize: size, animationDelay: `${delay}s`, ...style }}>
+    <span className={`${s.line} ${s[font]} ${s.up}`} style={{ fontSize: fz(size), animationDelay: `${delay}s`, ...style }}>
       {text}
     </span>
   );
@@ -105,7 +106,7 @@ export function SlideBody({ id, data }: { id: Exclude<SlideId, "reveal">; data: 
           <Pop delay={1.2} style={{ alignSelf: "center", marginBottom: 70 }}><Pill>This Year&apos;s Recap</Pill></Pop>
           <Sticker name="money-bag" size={58} style={{ left: 18, bottom: 60 }} motion="floatB" delay={1.3} />
           <Sticker name="wallet" size={54} style={{ right: 22, bottom: 64 }} delay={1.5} />
-          <div className={`${s.ui}`} style={{ textAlign: "center", fontSize: 12, fontWeight: 700, color: "#555" }}>tap to start ›</div>
+          <div className={`${s.ui}`} style={{ textAlign: "center", fontSize: fz(12), fontWeight: 700, color: "#555" }}>tap to start ›</div>
         </div>
       );
 
@@ -143,7 +144,7 @@ export function SlideBody({ id, data }: { id: Exclude<SlideId, "reveal">; data: 
                 const pct = Math.max(12, Math.round((c.planned / max) * 100));
                 return (
                   <div key={c.name} className={`${s.topRow} ${s.up}`} style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
-                    <span className={s.serif} style={{ fontSize: 48, width: 34, textAlign: "center" }}>{i + 1}</span>
+                    <span className={s.serif} style={{ fontSize: fz(48), width: 34, textAlign: "center" }}>{i + 1}</span>
                     <div className={s.topBody}>
                       <span className={`${s.serif6} ${s.topName}`}>{c.name}</span>
                       <div className={s.topMeter}>

@@ -4,13 +4,16 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 import { X } from "lucide-react";
 import { wrappedFontVars } from "./fonts";
+import { FitCanvas } from "./FitCanvas";
 import s from "./banner.module.css";
 
 /**
  * Dashboard banner in Wrapped's own language over a plain dark-green photo,
- * the white AlloCat logo, serif + Archivo Black headline on a bar in the user's accent colour, a handwritten "a little letter for you" note, a floating
+ * the white AlloCat logo, serif + Archivo Black headline on a bar in the user's
+ * accent colour, a handwritten "a little letter for you" note, a floating
  * cluster of gold rupee coins and a corner call to action.
  */
+
 /** Owner-supplied rupee coin (public/wrapped/coins/SOURCE.txt), for every user. */
 const COIN = "/wrapped/coins/rupee.png";
 
@@ -22,6 +25,10 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
   };
   return (
     <Link href="/wrapped" className={`${s.banner} ${wrappedFontVars}`} aria-label="Open your 2026 Wrapped">
+      {/* Designed on a 400×200 canvas and scaled to the banner's width, so the
+          layout holds on every screen; fonts cancel Android's text zoom. */}
+      <FitCanvas width={400} height={200} fit="width" style={{ position: "absolute", inset: 0 }}>
+      <div className={s.art}>
       <span className={s.mesh} aria-hidden />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/wrapped/logo-white.svg" alt="AlloCat" className={s.logo} />
@@ -49,6 +56,8 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
       <button type="button" aria-label="Dismiss" className={s.close} onClick={dismiss}>
         <X size={18} strokeWidth={2.2} />
       </button>
+      </div>
+      </FitCanvas>
     </Link>
   );
 }

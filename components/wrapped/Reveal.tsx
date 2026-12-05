@@ -9,6 +9,7 @@ import type { WrappedPayload } from "@/lib/wrapped/payload";
 import { CardArt } from "./CardArt";
 import { sfxDing } from "./sfx";
 import { domCardFonts } from "./fonts";
+import { fz } from "./FitCanvas";
 import s from "./wrapped.module.css";
 
 const W = 360;
@@ -110,6 +111,7 @@ export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () 
                 persona={data.persona}
                 card={data.card}
                 scale={1}
+                fontUnit={fz}
                 fonts={domCardFonts}
                 anim={{ rise: s.up, pop: s.pop }}
                 images={{

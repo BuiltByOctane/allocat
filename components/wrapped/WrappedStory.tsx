@@ -12,6 +12,7 @@ import { Reveal } from "./Reveal";
 import { SlideBody } from "./Slides";
 import { playSample, sfxCount, unlockSfx, type Sample } from "./sfx";
 import { useWrappedMusic } from "./useWrappedMusic";
+import { FitCanvas, useTextZoom } from "./FitCanvas";
 import s from "./wrapped.module.css";
 
 const SLIDE_MS = 6000;
@@ -32,8 +33,9 @@ const HOLD_MS = 180;
 /** Dev preview only (app/dev/wrapped): render a fixed payload, no fetch. */
 export function WrappedPreview({ data }: { data: WrappedPayload }) {
   const router = useRouter();
+  const zoom = useTextZoom();
   return (
-    <div className={`${s.root} ${wrappedFontVars}`}>
+    <div className={`${s.root} ${wrappedFontVars}`} style={{ ["--tz" as string]: String(1 / zoom) }}>
       <Player data={data} onExit={() => router.refresh()} />
     </div>
   );
@@ -68,7 +70,13 @@ export default function WrappedStory() {
     );
   }
 
-  return <div className={`${s.root} ${wrappedFontVars}`}>{body}</div>;
+  const zoom = useTextZoom();
+  // --tz cancels Android's system font scaling on every Wrapped font size.
+  return (
+    <div className={`${s.root} ${wrappedFontVars}`} style={{ ["--tz" as string]: String(1 / zoom) }}>
+      {body}
+    </div>
+  );
 }
 
 function Message({ title, text, onExit, action }: {
@@ -180,7 +188,9 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
         {isReveal ? (
           <Reveal data={data} onReplay={() => { setI(0); setRun((r) => r + 1); }} />
         ) : (
-          <SlideBody id={id} data={data} />
+          <FitCanvas width={390} height={720} className={s.canvas}>
+            <SlideBody id={id} data={data} />
+          </FitCanvas>
         )}
       </div>
 

@@ -14,6 +14,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .banner:active { transform: scale(0.99); }
+/* The 400×200 design canvas everything below is positioned in. */
+.art { position: relative; width: 400px; height: 200px; }
 
 /* Plain photo background (owner-supplied, public/wrapped/SOURCE.txt): a dark
    green motion-blur texture, shown as is — no blur, wash or bokeh. */
@@ -28,7 +30,7 @@
   position: absolute;
   left: 6%;
   top: 10%;
-  height: clamp(16px, 5vw, 22px);
+  height: 22px;
   width: auto;
   pointer-events: none;
 }
@@ -46,7 +48,7 @@
   color: #f3eee6;
   font-family: var(--wr-script);
   font-style: italic;
-  font-size: clamp(15px, 4.4vw, 19px);
+  font-size: calc(19px * var(--tz, 1));
   line-height: 1;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -76,7 +78,7 @@
   font-variation-settings: "opsz" 144;
   letter-spacing: -0.04em;
   line-height: 0.9;
-  font-size: clamp(22px, 6.6vw, 30px);
+  font-size: calc(30px * var(--tz, 1));
 }
 .sans {
   position: relative;
@@ -84,7 +86,7 @@
   font-family: var(--wr-sans);
   letter-spacing: -0.055em;
   line-height: 0.95;
-  font-size: clamp(30px, 9.6vw, 44px);
+  font-size: calc(44px * var(--tz, 1));
   color: var(--accent-ink, #141210);
 }
 .sans::before {
@@ -106,7 +108,7 @@
   text-align: right;
   font-family: var(--wr-ui);
   font-weight: 800;
-  font-size: clamp(10px, 2.9vw, 12px);
+  font-size: calc(12px * var(--tz, 1));
   line-height: 1.15;
   letter-spacing: -0.01em;
 }

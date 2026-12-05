@@ -49,6 +49,8 @@ interface Props {
   fonts: CardArtFonts;
   scale: number;
   anim?: CardArtAnim;
+  /** Font-size unit; the DOM passes one that cancels device text zoom. Default: plain px. */
+  fontUnit?: (n: number) => number | string;
 }
 
 const CREAM = "#f3eee6";
@@ -56,8 +58,9 @@ const INK = "#141210";
 const LIME = "#c6ee4d";
 const SOFT = "rgba(243,238,230,0.82)";
 
-export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
+export function CardArt({ persona, card, images, fonts, scale, anim, fontUnit }: Props) {
   const px = (n: number) => n * scale;
+  const fpx = fontUnit ?? px;
   let step = 0;
   /** className + staggered delay for DOM entrances; nothing for Satori. */
   const enter = (kind: "rise" | "pop", base: number): { className?: string; style?: CSSProperties } => {
@@ -98,7 +101,7 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
 
       {/* Note + lime squiggle */}
       <div className={note.className} style={{ position: "absolute", left: px(24), top: px(200), display: "flex", flexDirection: "column", alignItems: "flex-start", ...note.style }}>
-        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(15), letterSpacing: px(0.2), color: SOFT }}>in 2026 you were</div>
+        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: fpx(15), letterSpacing: px(0.2), color: SOFT }}>in 2026 you were</div>
         <svg width={px(128)} height={px(9)} viewBox="0 0 120 10" style={{ marginTop: px(4) }}>
           <path d="M2 6 C 14 1, 22 9, 34 5 S 56 1, 68 5 S 90 9, 102 4 S 114 3, 118 5" fill="none" stroke={LIME} strokeWidth="2.4" strokeLinecap="round" />
         </svg>
@@ -106,24 +109,24 @@ export function CardArt({ persona, card, images, fonts, scale, anim }: Props) {
 
       {/* Persona: script line over a light-sans line */}
       <div className={personaIn.className} style={{ position: "absolute", left: px(22), right: px(20), top: px(236), display: "flex", flexDirection: "column", alignItems: "flex-start", ...personaIn.style }}>
-        <div style={{ display: "flex", fontFamily: fonts.script, fontSize: px(68), lineHeight: 0.95, color: CREAM }}>{persona.line1}</div>
-        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 400, fontSize: px(line2Size), letterSpacing: px(-line2Size * 0.04), lineHeight: 1, marginTop: px(-4), color: CREAM }}>{persona.line2}</div>
-        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(15), marginTop: px(12), color: SOFT }}>{persona.proof}</div>
+        <div style={{ display: "flex", fontFamily: fonts.script, fontSize: fpx(68), lineHeight: 0.95, color: CREAM }}>{persona.line1}</div>
+        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 400, fontSize: fpx(line2Size), letterSpacing: px(-line2Size * 0.04), lineHeight: 1, marginTop: px(-4), color: CREAM }}>{persona.line2}</div>
+        <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: fpx(15), marginTop: px(12), color: SOFT }}>{persona.proof}</div>
       </div>
 
       {/* Time saved (or spends tracked) — a large light figure */}
       {card.hero && (
         <div className={heroIn.className} style={{ position: "absolute", left: px(22), right: px(24), top: px(420), display: "flex", flexDirection: "column", alignItems: "flex-start", ...heroIn.style }}>
-          <div style={{ display: "flex", alignItems: "center", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(heroSize), letterSpacing: px(-heroSize * 0.05), lineHeight: 1, whiteSpace: "nowrap", color: CREAM }}>
-            {approx && <div style={{ display: "flex", fontSize: px(heroSize * 0.42), letterSpacing: 0, marginRight: px(6), color: SOFT }}>≈</div>}
+          <div style={{ display: "flex", alignItems: "center", fontFamily: fonts.sans, fontWeight: 300, fontSize: fpx(heroSize), letterSpacing: px(-heroSize * 0.05), lineHeight: 1, whiteSpace: "nowrap", color: CREAM }}>
+            {approx && <div style={{ display: "flex", fontSize: fpx(heroSize * 0.42), letterSpacing: 0, marginRight: px(6), color: SOFT }}>≈</div>}
             <div style={{ display: "flex" }}>{heroText}</div>
           </div>
-          <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: px(15), lineHeight: 1.35, marginTop: px(8), maxWidth: px(280), color: SOFT }}>{card.hero.label}</div>
+          <div style={{ display: "flex", fontFamily: fonts.sans, fontWeight: 300, fontSize: fpx(15), lineHeight: 1.35, marginTop: px(8), maxWidth: px(280), color: SOFT }}>{card.hero.label}</div>
         </div>
       )}
 
       {/* Footer */}
-      <div style={{ position: "absolute", left: px(24), right: px(24), bottom: px(24), display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: fonts.serif, fontWeight: 500, fontSize: px(12.5), letterSpacing: px(0.3), color: SOFT }}>
+      <div style={{ position: "absolute", left: px(24), right: px(24), bottom: px(24), display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: fonts.serif, fontWeight: 500, fontSize: fpx(12.5), letterSpacing: px(0.3), color: SOFT }}>
         <div style={{ display: "flex" }}>your money, wrapped.</div>
         <div style={{ display: "flex" }}>allocat.xyz</div>
       </div>

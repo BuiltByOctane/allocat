@@ -474,6 +474,11 @@ input[type="date"] {
    Transform/opacity only, so they stay on the compositor. All motion is
    opt-in via prefers-reduced-motion; snowfall is hidden outright without it. */
 @keyframes festive-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes festive-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.festive-sway { transform-origin: 30% 90%; }
 @keyframes festive-snow {
   from { transform: translate3d(0, -12px, 0); }
   to { transform: translate3d(0, 300px, 0); }
@@ -485,6 +490,7 @@ input[type="date"] {
 
 @media (prefers-reduced-motion: no-preference) {
   .festive-fade { animation: festive-fade-in 0.6s ease-out both; }
+  .festive-sway { animation: festive-sway 3.2s ease-in-out infinite; }
   .festive-snow { animation-name: festive-snow; animation-timing-function: linear; animation-iteration-count: infinite; }
   .festive-drift { animation: festive-drift 4s ease-in-out infinite; }
 }
@@ -503,11 +509,11 @@ input[type="date"] {
 
 /* Snow cap on the active nav pill (FestivePillSnow): a pure-white band with
    two soft rounded drips per 44px tile; a hairline shadow keeps the edge crisp
-   on the gold pill. */
+   on the red pill. */
 .festive-pill-snow {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='12'%3E%3Cpath fill='%23ffffff' d='M0 0H44V4.6C41 4.6 39.6 5 39.2 7.6C38.8 10.4 35.4 10.4 35 7.6C34.6 5 33 4.6 28 4.6H20C16 4.6 15.2 5 14.9 6.6C14.6 8.4 12 8.4 11.7 6.6C11.4 5 10 4.6 6 4.6H0Z'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
   background-size: 44px 9px;
   background-position: 6px 0;
-  filter: drop-shadow(0 1px 0.5px rgba(43, 32, 6, 0.22));
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.2));
 }

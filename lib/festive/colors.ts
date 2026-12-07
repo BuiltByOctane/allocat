@@ -1,15 +1,16 @@
 import type { CSSProperties } from "react";
 
-/** Festive gold — the active navigation item (and the app accent, via globals.css). */
+/** Festive gold — the app accent while festive (see globals.css). */
 export const FESTIVE_GOLD = "#e2b84c";
-/** Deep emerald — festive card / dock surface and the ink on gold. */
-export const FESTIVE_EMERALD = "#0b3a22";
 /** Cream ink used on the emerald surfaces. */
 export const FESTIVE_INK = "#fbf3df";
 
-/** Active nav item: gold pill, emerald icon/label. */
-export const FESTIVE_NAV_BG = FESTIVE_GOLD;
-export const FESTIVE_NAV_FG = FESTIVE_EMERALD;
+/** Christmas red — the active navigation item (white icon/label). */
+export const FESTIVE_RED = "#d6312f";
+
+/** Active nav item: red pill, white icon/label. */
+export const FESTIVE_NAV_BG = FESTIVE_RED;
+export const FESTIVE_NAV_FG = "#ffffff";
 
 /**
  * Deep-emerald dock (same green as the festive budget card), as overrides of

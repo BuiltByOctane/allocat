@@ -28,7 +28,7 @@ export function FestiveToggle() {
       <div className="flex-1 min-w-0">
         <div className="text-[13.5px] font-bold text-foreground">Festive decorations</div>
         <div className="text-[10.5px] font-medium text-muted-foreground mt-0.5">
-          Emerald & gold theme, wreath and snow
+          Emerald & gold theme, wreath, snow and a Santa hat
         </div>
       </div>
       <button

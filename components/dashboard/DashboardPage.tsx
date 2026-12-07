@@ -19,6 +19,7 @@ import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
 import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { Snowfall } from "@/components/festive/Snowfall";
+import { SantaHat } from "@/components/festive/SantaHat";
 import { FestiveCardArt, FestiveCardShade } from "@/components/festive/FestiveCardArt";
 import { useFestive } from "@/lib/hooks/useFestive";
 import { festiveSubline } from "@/lib/festive/season";
@@ -164,8 +165,9 @@ export default function DashboardPage({ data }: DashboardProps) {
           <Link
             href="/profile"
             aria-label="Profile"
-            className="flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
+            className="relative flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
           >
+            <SantaHat className="-top-[15px] -right-[10px] rotate-[22deg]" />
             <span className="material-symbols-outlined text-[18px]">person</span>
           </Link>
         </div>

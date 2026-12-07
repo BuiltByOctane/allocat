@@ -7,6 +7,8 @@ import { motion, useReducedMotion, type Transition } from "motion/react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { navItems, hrefForPath } from "@/lib/nav/navItems";
 import { FestivePillSnow } from "@/components/festive/FestivePillSnow";
+import { useFestive } from "@/lib/hooks/useFestive";
+import { FESTIVE_NAV_BG, FESTIVE_NAV_FG } from "@/lib/festive/colors";
 
 // Horizontal drift (px) before a press turns into a scrub-slide. Small so it
 // feels instant, but large enough that a plain tap never engages. The gesture
@@ -22,6 +24,7 @@ export default function BottomNav() {
   const haptic = useHaptic();
   const router = useRouter();
   const reduce = useReducedMotion();
+  const festive = useFestive();
 
   // Optimistic active tab: flips the instant you tap (before the route commits),
   // so the pill slides immediately instead of waiting on navigation.
@@ -144,7 +147,13 @@ export default function BottomNav() {
       onPointerCancel={endGesture}
       animate={reduce ? undefined : { scale: scrubbing ? 1.04 : 1 }}
       className="flex min-h-14 items-center gap-[5px] p-1.5 rounded-nav glass-dock backdrop-filter backdrop-blur-sm bg-opacity-0"
-      style={{ touchAction: "none" }}
+      // Festive: the active pill goes Christmas red with white icon/label
+      // (re-pointing the pill tokens recolors pill, icon and label together).
+      style={
+        festive.on
+          ? ({ touchAction: "none", "--navpill": FESTIVE_NAV_BG, "--navpill-foreground": FESTIVE_NAV_FG } as React.CSSProperties)
+          : { touchAction: "none" }
+      }
     >
       {navItems.map((item) => {
         const isActive = active === item.href;

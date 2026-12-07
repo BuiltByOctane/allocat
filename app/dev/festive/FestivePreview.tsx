@@ -3,6 +3,7 @@
 import DashboardPage from "@/components/dashboard/DashboardPage";
 import ProfilePage from "@/components/profile/ProfilePage";
 import BottomNav from "@/components/BottomNav";
+import SidebarNav from "@/components/SidebarNav";
 import { HollySprig } from "@/components/festive/HollySprig";
 import { FestiveBackdrop } from "@/components/festive/FestiveBackdrop";
 import { CurrencyProvider } from "@/lib/providers/CurrencyProvider";
@@ -16,6 +17,10 @@ export function FestivePreview({ view }: { view: "dashboard" | "profile" }) {
       <QuickActionProvider>
         <div className="relative isolate mx-auto max-w-[480px] min-h-dvh bg-background pb-32">
           <FestiveBackdrop />
+          {/* Desktop only (md+): the sidebar nav. */}
+          <div className="hidden md:block fixed left-0 top-0 h-full">
+            <SidebarNav />
+          </div>
           {view === "profile" ? (
             <ProfilePage />
           ) : (

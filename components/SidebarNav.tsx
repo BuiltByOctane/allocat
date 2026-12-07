@@ -6,11 +6,15 @@ import { useEffect, useState } from "react";
 import { Smartphone, X } from "lucide-react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { navItems, hrefForPath } from "@/lib/nav/navItems";
+import { FestivePillSnow } from "@/components/festive/FestivePillSnow";
+import { useFestive } from "@/lib/hooks/useFestive";
+import { FESTIVE_NAV_BG, FESTIVE_NAV_FG } from "@/lib/festive/colors";
 
 export default function SidebarNav() {
   const pathname = usePathname();
   const activeHref = hrefForPath(pathname);
   const haptic = useHaptic();
+  const festive = useFestive();
   const router = useRouter();
   const [showMobileHint, setShowMobileHint] = useState(false);
 
@@ -47,14 +51,18 @@ export default function SidebarNav() {
               key={item.href}
               href={item.href}
               onClick={() => haptic.light()}
-              className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-colors ${
+              className={`relative flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-colors ${
                 isActive
-                  ? "bg-[var(--pill)] text-[var(--pill-foreground)]"
+                  ? festive.on
+                    ? ""
+                    : "bg-[var(--pill)] text-[var(--pill-foreground)]"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
+              style={isActive && festive.on ? { background: FESTIVE_NAV_BG, color: FESTIVE_NAV_FG } : undefined}
             >
-              <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} />
-              {item.label}
+              {isActive && <FestivePillSnow />}
+              <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} className="relative" />
+              <span className="relative">{item.label}</span>
             </Link>
           );
         })}

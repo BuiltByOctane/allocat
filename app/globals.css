@@ -516,12 +516,12 @@ input[type="date"] {
   .festive-backdrop { animation: festive-backdrop-drift 60s linear infinite; will-change: transform; }
 }
 
-/* Festive budget card: pine-green with a soft top-right glow and faint sparkles. */
+/* Festive budget card: deep emerald with a soft top-right glow and faint sparkles. */
 .festive-card {
-  background-color: #12432c;
+  background-color: #0b3a22;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23fff3d6'%3E%3Ccircle cx='14' cy='22' r='0.9' opacity='.35'/%3E%3Ccircle cx='70' cy='12' r='0.7' opacity='.25'/%3E%3Ccircle cx='102' cy='54' r='1' opacity='.3'/%3E%3Ccircle cx='40' cy='76' r='0.7' opacity='.22'/%3E%3Ccircle cx='86' cy='100' r='0.9' opacity='.3'/%3E%3Ccircle cx='8' cy='108' r='0.6' opacity='.2'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(120% 90% at 88% 0%, #23704a 0%, #165236 45%, #0e3a26 100%);
+    radial-gradient(120% 90% at 88% 0%, #17633a 0%, #0d4227 45%, #072a18 100%);
   background-size: 120px 120px, 100% 100%;
 }
 

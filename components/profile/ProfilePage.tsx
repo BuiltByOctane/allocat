@@ -147,7 +147,7 @@ export default function ProfilePage() {
           </span>
         </button>
         <div className="flex-1 min-w-0">
-          <Chip tone="good" className={`border-0 ${festive.on ? "bg-white/90 text-[#12432c]" : "bg-white/60 text-[var(--accent-ink)]"}`}>
+          <Chip tone="good" className={`border-0 ${festive.on ? "bg-white/90 text-[#0b3a22]" : "bg-white/60 text-[var(--accent-ink)]"}`}>
             ✓ Verified
           </Chip>
           <div className="mt-1.5">

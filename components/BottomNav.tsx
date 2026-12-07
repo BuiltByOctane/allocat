@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, type Transition } from "motion/react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { navItems, hrefForPath } from "@/lib/nav/navItems";
-import { FestiveLights } from "@/components/festive/FestiveLights";
+import { FestivePillSnow } from "@/components/festive/FestivePillSnow";
 
 // Horizontal drift (px) before a press turns into a scrub-slide. Small so it
 // feels instant, but large enough that a plain tap never engages. The gesture
@@ -143,10 +143,9 @@ export default function BottomNav() {
       onPointerUp={endGesture}
       onPointerCancel={endGesture}
       animate={reduce ? undefined : { scale: scrubbing ? 1.04 : 1 }}
-      className="relative flex min-h-14 items-center gap-[5px] p-1.5 rounded-nav glass-dock backdrop-filter backdrop-blur-sm bg-opacity-0"
+      className="flex min-h-14 items-center gap-[5px] p-1.5 rounded-nav glass-dock backdrop-filter backdrop-blur-sm bg-opacity-0"
       style={{ touchAction: "none" }}
     >
-      <FestiveLights />
       {navItems.map((item) => {
         const isActive = active === item.href;
         const { Icon } = item;
@@ -182,7 +181,9 @@ export default function BottomNav() {
                   className="absolute inset-0 z-0 rounded-[22px] bg-[var(--navpill)]"
                   transition={spring}
                   style={{ willChange: "transform" }}
-                />
+                >
+                  <FestivePillSnow />
+                </motion.span>
               )}
               {!isActive && (
                 <span className="absolute inset-0 z-0 rounded-full bg-[var(--nav-circle)] shadow-[0_2px_6px_rgba(0,0,0,0.08)]" />

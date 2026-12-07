@@ -472,7 +472,6 @@ input[type="date"] {
   50% { opacity: 0.45; transform: scale(0.88); }
 }
 @keyframes festive-glint { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-@keyframes festive-bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 @keyframes festive-sway {
   0%, 100% { transform: rotate(-4deg); }
   50% { transform: rotate(4deg); }
@@ -492,7 +491,6 @@ input[type="date"] {
   .festive-fade { animation: festive-fade-in 0.6s ease-out both; }
   .festive-twinkle { animation: festive-twinkle 2.4s ease-in-out infinite; }
   .festive-glint { animation: festive-glint 2.4s ease-in-out infinite; }
-  .festive-bulb { animation: festive-bulb 2.6s ease-in-out infinite; }
   .festive-sway { animation: festive-sway 3.2s ease-in-out infinite; }
   .festive-snow { animation-name: festive-snow; animation-timing-function: linear; animation-iteration-count: infinite; }
   .festive-drift { animation: festive-drift 4s ease-in-out infinite; }
@@ -525,4 +523,15 @@ input[type="date"] {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23fff3d6'%3E%3Ccircle cx='14' cy='22' r='0.9' opacity='.35'/%3E%3Ccircle cx='70' cy='12' r='0.7' opacity='.25'/%3E%3Ccircle cx='102' cy='54' r='1' opacity='.3'/%3E%3Ccircle cx='40' cy='76' r='0.7' opacity='.22'/%3E%3Ccircle cx='86' cy='100' r='0.9' opacity='.3'/%3E%3Ccircle cx='8' cy='108' r='0.6' opacity='.2'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(120% 90% at 88% 0%, #23704a 0%, #165236 45%, #0e3a26 100%);
   background-size: 120px 120px, 100% 100%;
+}
+
+/* Snow cap on the active bottom-nav pill (FestivePillSnow): a repeating drip
+   tile in white, over a soft blue-grey copy 1px lower for depth. */
+.festive-pill-snow {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Cpath fill='%23fbfdff' d='M0 0H28V4.2Q26.2 4.4 25.2 6Q24.2 8.6 22.7 6.6Q21.4 4.7 18.2 5Q14.6 5.5 12.4 4.7Q10.4 4.1 9.3 6.6Q8.3 9.2 6.9 7.1Q5.9 5 3.2 4.9Q1.2 4.7 0 4.2Z'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Cpath fill='%2394a7bb' fill-opacity='.9' d='M0 0H28V4.2Q26.2 4.4 25.2 6Q24.2 8.6 22.7 6.6Q21.4 4.7 18.2 5Q14.6 5.5 12.4 4.7Q10.4 4.1 9.3 6.6Q8.3 9.2 6.9 7.1Q5.9 5 3.2 4.9Q1.2 4.7 0 4.2Z'/%3E%3C/svg%3E");
+  background-repeat: repeat-x, repeat-x;
+  background-size: 28px 10px, 28px 10px;
+  background-position: 3px 0, 3px 1.6px;
 }

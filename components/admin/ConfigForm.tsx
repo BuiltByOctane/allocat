@@ -37,7 +37,7 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
   },
   festive_enabled: {
     label: "Festive decorations",
-    hint: "Christmas decorations: card wreath, dock lights, snow, app backdrop. No date window — turn off here when the season ends. Users can also turn them off in Profile.",
+    hint: "Christmas decorations: card wreath, snow-capped nav pill, snow, app backdrop. No date window — turn off here when the season ends. Users can also turn them off in Profile.",
   },
 };
 

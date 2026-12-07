@@ -30,7 +30,7 @@ export function FestivePreview({ view }: { view: "dashboard" | "profile" }) {
             </>
           )}
         </div>
-        {/* BottomNav directly (BottomDock is md:hidden) so the lights show at any width. */}
+        {/* BottomNav directly (BottomDock is md:hidden) so the nav pill shows at any width. */}
         <div className="fixed left-1/2 -translate-x-1/2 z-50" style={{ bottom: 14 }}>
           <BottomNav />
         </div>

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
 import { festiveDay, type FestiveDay } from "@/lib/festive/season";
+import { FESTIVE_PREF_KEY } from "@/lib/festive/constants";
 
 /**
  * Festive decorations gate: runtime kill switch (`festive_enabled`, defaults
@@ -15,7 +16,7 @@ import { festiveDay, type FestiveDay } from "@/lib/festive/season";
  * never a hydration mismatch — they fade in right after mount.
  */
 
-const PREF_KEY = "allocat-festive-off";
+const PREF_KEY = FESTIVE_PREF_KEY;
 const PREF_EVENT = "allocat-festive-pref";
 
 function readOff(): boolean {

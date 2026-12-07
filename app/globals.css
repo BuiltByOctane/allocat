@@ -180,6 +180,13 @@
   .light[data-accent="blue"] { --accent: #3b82f6; --accent-strong: #2563eb; --accent-ink: #eef5ff; }
   .dark[data-accent="blue"]  { --accent: #3b82f6; --accent-strong: #60a5fa; --accent-ink: #eef5ff;
     --navpill: #3b82f6; --navpill-foreground: #eef5ff; }
+
+  /* Festive gold — wins over any accent preset while the Christmas theme is on
+     (html[data-festive], set before paint in app/layout.tsx, kept in sync by
+     FestiveAccentSync). Emerald + gold + red is the season's palette. */
+  html.light[data-festive] { --accent: #e2b84c; --accent-strong: #8f6c0e; --accent-ink: #2b2006; }
+  html.dark[data-festive]  { --accent: #e2b84c; --accent-strong: #f0cb6a; --accent-ink: #2b2006;
+    --navpill: #e2b84c; --navpill-foreground: #2b2006; }
 }
 
 html {
@@ -467,15 +474,6 @@ input[type="date"] {
    Transform/opacity only, so they stay on the compositor. All motion is
    opt-in via prefers-reduced-motion; snowfall is hidden outright without it. */
 @keyframes festive-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes festive-twinkle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.88); }
-}
-@keyframes festive-glint { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-@keyframes festive-sway {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(4deg); }
-}
 @keyframes festive-snow {
   from { transform: translate3d(0, -12px, 0); }
   to { transform: translate3d(0, 300px, 0); }
@@ -485,35 +483,13 @@ input[type="date"] {
   50% { transform: translateX(5px); }
 }
 
-.festive-sway { transform-origin: 30% 90%; }
-
 @media (prefers-reduced-motion: no-preference) {
   .festive-fade { animation: festive-fade-in 0.6s ease-out both; }
-  .festive-twinkle { animation: festive-twinkle 2.4s ease-in-out infinite; }
-  .festive-glint { animation: festive-glint 2.4s ease-in-out infinite; }
-  .festive-sway { animation: festive-sway 3.2s ease-in-out infinite; }
   .festive-snow { animation-name: festive-snow; animation-timing-function: linear; animation-iteration-count: infinite; }
   .festive-drift { animation: festive-drift 4s ease-in-out infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
   .festive-snowfall { display: none; }
-}
-
-/* Festive app backdrop (FestiveBackdrop): mask tile over bg-foreground. */
-@keyframes festive-backdrop-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, 160px, 0); }
-}
-.festive-backdrop {
-  opacity: 0.05;
-  -webkit-mask-image: url("/festive/pattern.svg");
-  mask-image: url("/festive/pattern.svg");
-  -webkit-mask-size: 160px 160px;
-  mask-size: 160px 160px;
-}
-.dark .festive-backdrop { opacity: 0.045; }
-@media (prefers-reduced-motion: no-preference) {
-  .festive-backdrop { animation: festive-backdrop-drift 60s linear infinite; will-change: transform; }
 }
 
 /* Festive budget card: deep emerald with a soft top-right glow and faint sparkles. */
@@ -525,13 +501,13 @@ input[type="date"] {
   background-size: 120px 120px, 100% 100%;
 }
 
-/* Snow cap on the active bottom-nav pill (FestivePillSnow): a repeating drip
-   tile in white, over a soft blue-grey copy 1px lower for depth. */
+/* Snow cap on the active nav pill (FestivePillSnow): a pure-white band with
+   two soft rounded drips per 44px tile; a hairline shadow keeps the edge crisp
+   on the gold pill. */
 .festive-pill-snow {
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Cpath fill='%23fbfdff' d='M0 0H28V4.2Q26.2 4.4 25.2 6Q24.2 8.6 22.7 6.6Q21.4 4.7 18.2 5Q14.6 5.5 12.4 4.7Q10.4 4.1 9.3 6.6Q8.3 9.2 6.9 7.1Q5.9 5 3.2 4.9Q1.2 4.7 0 4.2Z'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Cpath fill='%2394a7bb' fill-opacity='.9' d='M0 0H28V4.2Q26.2 4.4 25.2 6Q24.2 8.6 22.7 6.6Q21.4 4.7 18.2 5Q14.6 5.5 12.4 4.7Q10.4 4.1 9.3 6.6Q8.3 9.2 6.9 7.1Q5.9 5 3.2 4.9Q1.2 4.7 0 4.2Z'/%3E%3C/svg%3E");
-  background-repeat: repeat-x, repeat-x;
-  background-size: 28px 10px, 28px 10px;
-  background-position: 3px 0, 3px 1.6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='12'%3E%3Cpath fill='%23ffffff' d='M0 0H44V4.6C41 4.6 39.6 5 39.2 7.6C38.8 10.4 35.4 10.4 35 7.6C34.6 5 33 4.6 28 4.6H20C16 4.6 15.2 5 14.9 6.6C14.6 8.4 12 8.4 11.7 6.6C11.4 5 10 4.6 6 4.6H0Z'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 44px 9px;
+  background-position: 6px 0;
+  filter: drop-shadow(0 1px 0.5px rgba(43, 32, 6, 0.22));
 }

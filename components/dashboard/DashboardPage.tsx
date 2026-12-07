@@ -18,11 +18,14 @@ import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
 import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
-import { SantaHat } from "@/components/festive/SantaHat";
 import { Snowfall } from "@/components/festive/Snowfall";
 import { FestiveCardArt, FestiveCardShade } from "@/components/festive/FestiveCardArt";
 import { useFestive } from "@/lib/hooks/useFestive";
 import { festiveSubline } from "@/lib/festive/season";
+import { FESTIVE_GOLD } from "@/lib/festive/colors";
+
+/** Festive card chips: solid cream with emerald text (overrides the tone colors). */
+const FESTIVE_CHIP = "bg-[#fbf3df]! text-[#0b3a22]! border-0";
 import { getTimeGreeting } from "@/lib/utils/greeting";
 import { projectMonthSpend } from "@/lib/sms/insightStats";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
@@ -161,9 +164,8 @@ export default function DashboardPage({ data }: DashboardProps) {
           <Link
             href="/profile"
             aria-label="Profile"
-            className="relative flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
+            className="flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
           >
-            <SantaHat className="-top-[15px] -right-[10px] rotate-[22deg]" />
             <span className="material-symbols-outlined text-[18px]">person</span>
           </Link>
         </div>
@@ -189,11 +191,12 @@ export default function DashboardPage({ data }: DashboardProps) {
             }
           >
             <Snowfall />
-            {/* Wreath flush right (its cut edge hides at the card edge); a founding
-                member's crown lands inside the ring. */}
+            {/* Wreath flush right (its cut edge hides at the card edge), ring tucked
+                under the top edge, bow between the figures and the button. The
+                "of total" moves left (below) so the right column stays clear. */}
             {festiveCard && (
               <>
-                <FestiveCardArt kind="wreath" className="-right-[2px] -top-[18px] h-[228px]" />
+                <FestiveCardArt kind="wreath" className="-right-[2px] -top-[24px] h-[196px]" />
                 <FestiveCardShade />
               </>
             )}
@@ -204,11 +207,11 @@ export default function DashboardPage({ data }: DashboardProps) {
               <div className="flex flex-col items-end gap-1.5">
                 <div className="flex items-center gap-1.5">
                   {month !== null && (
-                    <Chip tone="neutral" className={`${festiveCard ? "bg-white/85" : "bg-white/40"} border-0`}>
+                    <Chip tone="neutral" className={festiveCard ? FESTIVE_CHIP : "bg-white/40 border-0"}>
                       {daysLeftLabel(month.daysLeft)}
                     </Chip>
                   )}
-                  <Chip tone={statusChip.tone} className={`${festiveCard ? "bg-white/90" : "bg-white/60"} border-0`}>
+                  <Chip tone={statusChip.tone} className={festiveCard ? FESTIVE_CHIP : "bg-white/60 border-0"}>
                     {statusChip.label}
                   </Chip>
                 </div>
@@ -227,14 +230,20 @@ export default function DashboardPage({ data }: DashboardProps) {
                 className="h-full rounded-full"
                 style={{
                   width: `${budgetLeft?.leftPct ?? 0}%`,
-                  background: budgetLeft?.low ? "var(--warn)" : "var(--accent-ink)",
+                  background: budgetLeft?.low ? "var(--warn)" : festiveCard ? FESTIVE_GOLD : "var(--accent-ink)",
                 }}
               />
             </div>
-            <div className="flex justify-between mt-2 text-[11px] font-semibold">
-              <span><CurrencyText value={data.budget.spent} /> spent</span>
-              <span>of <CurrencyText value={data.budget.totalBudget} /></span>
-            </div>
+            {festiveCard ? (
+              <div className="mt-2 text-[11px] font-semibold">
+                <CurrencyText value={data.budget.spent} /> spent of <CurrencyText value={data.budget.totalBudget} />
+              </div>
+            ) : (
+              <div className="flex justify-between mt-2 text-[11px] font-semibold">
+                <span><CurrencyText value={data.budget.spent} /> spent</span>
+                <span>of <CurrencyText value={data.budget.totalBudget} /></span>
+              </div>
+            )}
             {/* Pace: projected month-end spend at the current daily rate. */}
             {projected !== null && (
               <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold opacity-90">

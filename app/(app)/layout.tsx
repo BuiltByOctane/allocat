@@ -18,7 +18,6 @@ import { CarryController } from "@/components/budget/CarryController";
 import { BudgetReminderController } from "@/components/budget/BudgetReminderController";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { PagerGate } from "@/components/pager/PagerGate";
-import { FestiveBackdrop } from "@/components/festive/FestiveBackdrop";
 
 export default async function AppLayout({
   children,
@@ -31,10 +30,9 @@ export default async function AppLayout({
     <CurrencyProvider>
     <QuickActionProvider>
       <div
-        className="relative isolate flex flex-col min-h-[100dvh] w-full max-w-[480px] mx-auto md:max-w-full md:flex-row bg-background overflow-x-hidden md:overflow-x-visible"
+        className="relative flex flex-col min-h-[100dvh] w-full max-w-[480px] mx-auto md:max-w-full md:flex-row bg-background overflow-x-hidden md:overflow-x-visible"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <FestiveBackdrop />
         <SidebarNav />
         {/* Mobile scrolls at the document level (not an inner overflow container)
             so the fixed glass dock's backdrop-filter can actually sample the

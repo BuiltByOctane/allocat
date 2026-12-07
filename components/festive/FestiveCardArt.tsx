@@ -1,12 +1,10 @@
 import type { CSSProperties } from "react";
 
 /**
- * Velvet art for the festive accent cards (assets in public/festive/, cleaned
+ * Velvet art for the festive budget card (assets in public/festive/, cleaned
  * and cropped from the source renders):
  *   - "wreath": half wreath with a red bow, hard-cropped on its RIGHT edge —
  *     place flush right so the cut hides at the card edge.
- *   - "tree":   star → lower tiers, hard-cropped on its LEFT edge — faded out
- *     with a mask; the bottom bleeds off the card.
  *
  * Both sit at -z-10 behind the card's content, so the card must be `isolate`
  * and `overflow-hidden`. `FestiveCardShade` goes right after the art to keep
@@ -14,7 +12,6 @@ import type { CSSProperties } from "react";
  */
 const ART = {
   wreath: { src: "/festive/wreath.webp", mask: undefined },
-  tree: { src: "/festive/tree.webp", mask: "linear-gradient(to right, transparent 0%, #000 38%)" },
 } as const;
 
 export function FestiveCardArt({

@@ -14,7 +14,7 @@ export function FestivePillSnow() {
 
   return (
     <span aria-hidden className="festive-fade pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-      <span className="festive-pill-snow absolute inset-x-0 top-0 h-[12px]" />
+      <span className="festive-pill-snow absolute inset-x-0 top-0 h-[9px]" />
     </span>
   );
 }

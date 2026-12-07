@@ -12,7 +12,6 @@ import AvatarPickerSheet from "@/components/profile/AvatarPickerSheet";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { FestiveToggle } from "@/components/festive/FestiveToggle";
-import { FestiveCardArt, FestiveCardShade } from "@/components/festive/FestiveCardArt";
 import { useFestive } from "@/lib/hooks/useFestive";
 import AccentSelector from "@/components/profile/AccentSelector";
 import SupportCard from "@/components/profile/SupportCard";
@@ -118,21 +117,10 @@ export default function ProfilePage() {
       {/* Lime identity card */}
       <div
         className={`relative overflow-hidden rounded-card p-[18px] flex items-center gap-3.5 text-[var(--accent-ink)] ${
-          festive.on ? "festive-card isolate" : "wordmark-watermark bg-accent"
+          festive.on ? "festive-card" : "wordmark-watermark bg-accent"
         }`}
         style={festive.on ? ({ "--accent-ink": "#fbf3df" } as CSSProperties) : undefined}
       >
-        {festive.on && (
-          <>
-            {/* Star + top tiers peek in from the right; the crown gets room. */}
-            <FestiveCardArt
-              kind="tree"
-              className="-top-[6px] h-[210px]"
-              style={{ right: isFoundingMember ? 34 : -14 }}
-            />
-            <FestiveCardShade />
-          </>
-        )}
         <button
           type="button"
           onClick={() => setAvatarOpen(true)}
@@ -147,7 +135,7 @@ export default function ProfilePage() {
           </span>
         </button>
         <div className="flex-1 min-w-0">
-          <Chip tone="good" className={`border-0 ${festive.on ? "bg-white/90 text-[#0b3a22]" : "bg-white/60 text-[var(--accent-ink)]"}`}>
+          <Chip tone="good" className={`border-0 ${festive.on ? "bg-[#fbf3df]! text-[#0b3a22]!" : "bg-white/60 text-[var(--accent-ink)]"}`}>
             ✓ Verified
           </Chip>
           <div className="mt-1.5">

@@ -4,6 +4,7 @@ import DashboardPage from "@/components/dashboard/DashboardPage";
 import ProfilePage from "@/components/profile/ProfilePage";
 import BottomNav from "@/components/BottomNav";
 import SidebarNav from "@/components/SidebarNav";
+import QuickActionDock from "@/components/QuickActionDock";
 import { HollySprig } from "@/components/festive/HollySprig";
 import { FestiveBackdrop } from "@/components/festive/FestiveBackdrop";
 import { CurrencyProvider } from "@/lib/providers/CurrencyProvider";
@@ -36,8 +37,9 @@ export function FestivePreview({ view }: { view: "dashboard" | "profile" }) {
           )}
         </div>
         {/* BottomNav directly (BottomDock is md:hidden) so the nav pill shows at any width. */}
-        <div className="fixed left-1/2 -translate-x-1/2 z-50" style={{ bottom: 14 }}>
+        <div className="fixed left-1/2 -translate-x-1/2 z-50 flex items-center gap-2" style={{ bottom: 14 }}>
           <BottomNav />
+          <QuickActionDock />
         </div>
       </QuickActionProvider>
     </CurrencyProvider>

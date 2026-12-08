@@ -180,6 +180,13 @@
   .light[data-accent="blue"] { --accent: #3b82f6; --accent-strong: #2563eb; --accent-ink: #eef5ff; }
   .dark[data-accent="blue"]  { --accent: #3b82f6; --accent-strong: #60a5fa; --accent-ink: #eef5ff;
     --navpill: #3b82f6; --navpill-foreground: #eef5ff; }
+
+  /* Festive gold — wins over any accent preset while the Christmas theme is on
+     (html[data-festive], set before paint in app/layout.tsx, kept in sync by
+     FestiveAccentSync). Emerald + gold + red is the season's palette. */
+  html.light[data-festive] { --accent: #e2b84c; --accent-strong: #8f6c0e; --accent-ink: #2b2006; }
+  html.dark[data-festive]  { --accent: #e2b84c; --accent-strong: #f0cb6a; --accent-ink: #2b2006;
+    --navpill: #e2b84c; --navpill-foreground: #2b2006; }
 }
 
 html {
@@ -461,4 +468,52 @@ input[type="date"] {
   outline: 2px solid var(--accent-strong) !important;
   outline-offset: 3px !important;
   border-radius: 14px !important;
+}
+
+/* ── Festive decorations (components/festive/*) ─────────────────────────────
+   Transform/opacity only, so they stay on the compositor. All motion is
+   opt-in via prefers-reduced-motion; snowfall is hidden outright without it. */
+@keyframes festive-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes festive-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.festive-sway { transform-origin: 30% 90%; }
+@keyframes festive-snow {
+  from { transform: translate3d(0, -12px, 0); }
+  to { transform: translate3d(0, 300px, 0); }
+}
+@keyframes festive-drift {
+  0%, 100% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .festive-fade { animation: festive-fade-in 0.6s ease-out both; }
+  .festive-sway { animation: festive-sway 3.2s ease-in-out infinite; }
+  .festive-snow { animation-name: festive-snow; animation-timing-function: linear; animation-iteration-count: infinite; }
+  .festive-drift { animation: festive-drift 4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .festive-snowfall { display: none; }
+}
+
+/* Festive budget card: deep emerald with a soft top-right glow and faint sparkles. */
+.festive-card {
+  background-color: #0b3a22;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23fff3d6'%3E%3Ccircle cx='14' cy='22' r='0.9' opacity='.35'/%3E%3Ccircle cx='70' cy='12' r='0.7' opacity='.25'/%3E%3Ccircle cx='102' cy='54' r='1' opacity='.3'/%3E%3Ccircle cx='40' cy='76' r='0.7' opacity='.22'/%3E%3Ccircle cx='86' cy='100' r='0.9' opacity='.3'/%3E%3Ccircle cx='8' cy='108' r='0.6' opacity='.2'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 88% 0%, #17633a 0%, #0d4227 45%, #072a18 100%);
+  background-size: 120px 120px, 100% 100%;
+}
+
+/* Snow cap on the active nav pill (FestivePillSnow): a pure-white band with
+   two soft rounded drips per 44px tile; a hairline shadow keeps the edge crisp
+   on the red pill. */
+.festive-pill-snow {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='12'%3E%3Cpath fill='%23ffffff' d='M0 0H44V4.6C41 4.6 39.6 5 39.2 7.6C38.8 10.4 35.4 10.4 35 7.6C34.6 5 33 4.6 28 4.6H20C16 4.6 15.2 5 14.9 6.6C14.6 8.4 12 8.4 11.7 6.6C11.4 5 10 4.6 6 4.6H0Z'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 44px 9px;
+  background-position: 6px 0;
+  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.2));
 }

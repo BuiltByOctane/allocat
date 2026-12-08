@@ -35,6 +35,10 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "Wrapped 2026 open",
     hint: "On shows the Wrapped card/row (Dec 4 – Jan 15 only) and opens /wrapped to everyone. Admins can always preview.",
   },
+  festive_enabled: {
+    label: "Festive decorations",
+    hint: "Christmas theme: gold accent, emerald card + wreath, emerald dock with snow-capped red pill, card snow, Santa hat. No date window — turn off here when the season ends. Users can also turn them off in Profile.",
+  },
 };
 
 export function ConfigForm({

@@ -3,6 +3,8 @@
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useQuickAction } from "@/lib/providers/QuickActionProvider";
+import { useFestive } from "@/lib/hooks/useFestive";
+import { FESTIVE_DOCK_VARS, FESTIVE_INK } from "@/lib/festive/colors";
 
 // The paw SVG is a flat black shape — render it as a CSS mask so it picks up
 // currentColor and stays visible against the glass dock in both light and dark.
@@ -22,6 +24,7 @@ const spring: Transition = { type: "spring", stiffness: 520, damping: 42, mass: 
 export default function QuickActionDock() {
   const { action } = useQuickAction();
   const haptic = useHaptic();
+  const festive = useFestive();
 
   const Icon = action && action.icon !== "paw" ? action.icon : null;
 
@@ -44,6 +47,8 @@ export default function QuickActionDock() {
           whileTap={{ scale: 0.92 }}
           transition={spring}
           className="md:hidden flex items-center justify-center size-14 rounded-full glass-dock backdrop-filter backdrop-blur-sm bg-opacity-0 text-foreground"
+          // Festive: same pine-green as the nav, cream icon.
+          style={festive.on ? { ...FESTIVE_DOCK_VARS, color: FESTIVE_INK } : undefined}
         >
           {action.icon === "paw" ? (
             <span aria-hidden className="size-7 bg-current" style={PAW_MASK} />

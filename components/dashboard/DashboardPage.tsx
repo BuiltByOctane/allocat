@@ -18,6 +18,15 @@ import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
 import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
+import { Snowfall } from "@/components/festive/Snowfall";
+import { SantaHat } from "@/components/festive/SantaHat";
+import { FestiveCardArt, FestiveCardShade } from "@/components/festive/FestiveCardArt";
+import { useFestive } from "@/lib/hooks/useFestive";
+import { festiveSubline } from "@/lib/festive/season";
+import { FESTIVE_GOLD } from "@/lib/festive/colors";
+
+/** Festive card chips: solid cream with emerald text (overrides the tone colors). */
+const FESTIVE_CHIP = "bg-[#fbf3df]! text-[#0b3a22]! border-0";
 import { getTimeGreeting } from "@/lib/utils/greeting";
 import { projectMonthSpend } from "@/lib/sms/insightStats";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
@@ -74,6 +83,8 @@ export default function DashboardPage({ data }: DashboardProps) {
   const { data: profile } = useProfile();
   const isFoundingMember = useIsFoundingMember();
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? "";
+  const festive = useFestive();
+  const subline = festiveSubline(festive.day) ?? "Here's your money at a glance";
 
   // Server (and first client render) get null to match SSR markup; after
   // hydration useSyncExternalStore re-renders with the cached values. No
@@ -128,6 +139,7 @@ export default function DashboardPage({ data }: DashboardProps) {
       : { tone: "good" as const, label: "On track" };
 
   const canLogSpend = !!data.budget && data.categories.length > 0;
+  const festiveCard = festive.on && !overBudget;
 
   const topGoal = data.goals[0];
   const topGoalPct = topGoal
@@ -146,17 +158,16 @@ export default function DashboardPage({ data }: DashboardProps) {
                 ? `Hi, ${firstName}`
                 : "Dashboard"}
           </h1>
-          <p className="text-[11px] font-medium text-muted-foreground mt-1">
-            Here&apos;s your money at a glance
-          </p>
+          <p className="text-[11px] font-medium text-muted-foreground mt-1">{subline}</p>
         </div>
         <div className="flex items-center gap-2">
           <NotificationBell />
           <Link
             href="/profile"
             aria-label="Profile"
-            className="flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
+            className="relative flex size-[38px] items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
           >
+            <SantaHat className="-top-[15px] -right-[10px] rotate-[22deg]" />
             <span className="material-symbols-outlined text-[18px]">person</span>
           </Link>
         </div>
@@ -168,10 +179,29 @@ export default function DashboardPage({ data }: DashboardProps) {
       <div id="dashboard-budget-summary">
         {data.budget ? (
           <div
-            className="relative overflow-hidden rounded-card bg-accent wordmark-watermark p-[18px] text-[var(--accent-ink)]"
+            className={`relative overflow-hidden rounded-card p-[18px] text-[var(--accent-ink)] ${
+              festiveCard ? "festive-card isolate" : "bg-accent wordmark-watermark"
+            }`}
             // Overspent: the whole card goes red; re-pointing --accent-ink recolors every child.
-            style={overBudget ? ({ background: "var(--neg)", "--accent-ink": "#fff" } as CSSProperties) : undefined}
+            // Festive (decorations on, on track): pine-green card with cream ink.
+            style={
+              overBudget
+                ? ({ background: "var(--neg)", "--accent-ink": "#fff" } as CSSProperties)
+                : festiveCard
+                  ? ({ "--accent-ink": "#fbf3df" } as CSSProperties)
+                  : undefined
+            }
           >
+            <Snowfall />
+            {/* Wreath flush right (its cut edge hides at the card edge), ring tucked
+                under the top edge, bow between the figures and the button. The
+                "of total" moves left (below) so the right column stays clear. */}
+            {festiveCard && (
+              <>
+                <FestiveCardArt kind="wreath" className="-right-[2px] -top-[24px] h-[196px]" />
+                <FestiveCardShade />
+              </>
+            )}
             <div className="flex items-start justify-between">
               <span className="text-[11.5px] font-semibold">
                 {overBudget ? "Over budget · this month" : "Left to spend · this month"}
@@ -179,11 +209,11 @@ export default function DashboardPage({ data }: DashboardProps) {
               <div className="flex flex-col items-end gap-1.5">
                 <div className="flex items-center gap-1.5">
                   {month !== null && (
-                    <Chip tone="neutral" className="bg-white/40 border-0">
+                    <Chip tone="neutral" className={festiveCard ? FESTIVE_CHIP : "bg-white/40 border-0"}>
                       {daysLeftLabel(month.daysLeft)}
                     </Chip>
                   )}
-                  <Chip tone={statusChip.tone} className="bg-white/60 border-0">
+                  <Chip tone={statusChip.tone} className={festiveCard ? FESTIVE_CHIP : "bg-white/60 border-0"}>
                     {statusChip.label}
                   </Chip>
                 </div>
@@ -202,14 +232,20 @@ export default function DashboardPage({ data }: DashboardProps) {
                 className="h-full rounded-full"
                 style={{
                   width: `${budgetLeft?.leftPct ?? 0}%`,
-                  background: budgetLeft?.low ? "var(--warn)" : "var(--accent-ink)",
+                  background: budgetLeft?.low ? "var(--warn)" : festiveCard ? FESTIVE_GOLD : "var(--accent-ink)",
                 }}
               />
             </div>
-            <div className="flex justify-between mt-2 text-[11px] font-semibold">
-              <span><CurrencyText value={data.budget.spent} /> spent</span>
-              <span>of <CurrencyText value={data.budget.totalBudget} /></span>
-            </div>
+            {festiveCard ? (
+              <div className="mt-2 text-[11px] font-semibold">
+                <CurrencyText value={data.budget.spent} /> spent of <CurrencyText value={data.budget.totalBudget} />
+              </div>
+            ) : (
+              <div className="flex justify-between mt-2 text-[11px] font-semibold">
+                <span><CurrencyText value={data.budget.spent} /> spent</span>
+                <span>of <CurrencyText value={data.budget.totalBudget} /></span>
+              </div>
+            )}
             {/* Pace: projected month-end spend at the current daily rate. */}
             {projected !== null && (
               <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold opacity-90">
@@ -234,7 +270,9 @@ export default function DashboardPage({ data }: DashboardProps) {
               href="/budget"
               onClick={() => haptic.light()}
               className={`mt-3.5 flex h-[46px] items-center justify-center gap-2 rounded-pill text-sm font-bold active:scale-[0.98] transition-transform ${
-                canLogSpend
+                festiveCard
+                  ? "bg-white/12 text-[var(--accent-ink)] ring-1 ring-inset ring-white/20"
+                  : canLogSpend
                   ? "bg-white/45 text-[var(--accent-ink)]"
                   : "bg-[var(--pill)] text-[var(--pill-foreground)]"
               }`}

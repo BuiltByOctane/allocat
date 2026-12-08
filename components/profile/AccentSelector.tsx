@@ -6,10 +6,12 @@ import { useAccent } from "@/lib/providers/AccentProvider";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { ACCENTS, accentLabel } from "@/lib/theme/accents";
 import { track } from "@/lib/analytics/client";
+import { useFestive } from "@/lib/hooks/useFestive";
 
 export default function AccentSelector() {
   const { accent, setAccent, hydrated } = useAccent();
   const haptic = useHaptic();
+  const festive = useFestive();
 
   return (
     <Card className="flex flex-col gap-3.5">
@@ -21,6 +23,7 @@ export default function AccentSelector() {
           <p className="text-[13.5px] font-bold text-foreground leading-none">Accent</p>
           <p className="text-[10.5px] font-medium text-muted-foreground mt-1" suppressHydrationWarning>
             {hydrated ? accentLabel(accent) : "Theme color"}
+            {festive.on && " · gold for the festive theme"}
           </p>
         </div>
       </div>

@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, type Transition } from "motion/react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { navItems, hrefForPath } from "@/lib/nav/navItems";
+import { FestivePillSnow } from "@/components/festive/FestivePillSnow";
+import { useFestive } from "@/lib/hooks/useFestive";
+import { FESTIVE_DOCK_VARS } from "@/lib/festive/colors";
 
 // Horizontal drift (px) before a press turns into a scrub-slide. Small so it
 // feels instant, but large enough that a plain tap never engages. The gesture
@@ -21,6 +24,7 @@ export default function BottomNav() {
   const haptic = useHaptic();
   const router = useRouter();
   const reduce = useReducedMotion();
+  const festive = useFestive();
 
   // Optimistic active tab: flips the instant you tap (before the route commits),
   // so the pill slides immediately instead of waiting on navigation.
@@ -143,7 +147,9 @@ export default function BottomNav() {
       onPointerCancel={endGesture}
       animate={reduce ? undefined : { scale: scrubbing ? 1.04 : 1 }}
       className="flex min-h-14 items-center gap-[5px] p-1.5 rounded-nav glass-dock backdrop-filter backdrop-blur-sm bg-opacity-0"
-      style={{ touchAction: "none" }}
+      // Festive: pine-green dock with a Christmas-red active pill (re-pointing
+      // the dock/pill tokens recolors bar, circles, icons and label together).
+      style={festive.on ? { touchAction: "none", ...FESTIVE_DOCK_VARS } : { touchAction: "none" }}
     >
       {navItems.map((item) => {
         const isActive = active === item.href;
@@ -180,7 +186,9 @@ export default function BottomNav() {
                   className="absolute inset-0 z-0 rounded-[22px] bg-[var(--navpill)]"
                   transition={spring}
                   style={{ willChange: "transform" }}
-                />
+                >
+                  <FestivePillSnow />
+                </motion.span>
               )}
               {!isActive && (
                 <span className="absolute inset-0 z-0 rounded-full bg-[var(--nav-circle)] shadow-[0_2px_6px_rgba(0,0,0,0.08)]" />

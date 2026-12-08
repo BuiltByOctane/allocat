@@ -10,6 +10,8 @@ import { NativeShell } from "@/components/pwa/NativeShell";
 import { AndroidWebGate } from "@/components/pwa/AndroidWebGate";
 import { ForceUpdateGate } from "@/components/pwa/ForceUpdateGate";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
+import { FestiveAccentSync } from "@/components/festive/FestiveAccentSync";
+import { FESTIVE_ATTR, FESTIVE_PREF_KEY } from "@/lib/festive/constants";
 
 const hankenGrotesque = Hanken_Grotesk({
   subsets: ["latin"],
@@ -198,6 +200,15 @@ export default function RootLayout({
             )};if(v&&v!=="lime"&&ids.indexOf(v)>-1){document.documentElement.dataset.accent=v;}}catch(e){}})();`,
           }}
         />
+        {/* Festive gold accent before first paint (unless the user opted out on
+            this device). FestiveAccentSync removes it if the admin flag is off. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem(${JSON.stringify(
+              FESTIVE_PREF_KEY
+            )})!=="1"){document.documentElement.dataset.${FESTIVE_ATTR}="";}}catch(e){}})();`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -215,6 +226,7 @@ export default function RootLayout({
           <AccentProvider>
             <QueryProvider>
               <AnalyticsProvider />
+              <FestiveAccentSync />
               {children}
             </QueryProvider>
           </AccentProvider>

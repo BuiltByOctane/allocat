@@ -5,6 +5,7 @@ import ProfilePage from "@/components/profile/ProfilePage";
 import BottomNav from "@/components/BottomNav";
 import SidebarNav from "@/components/SidebarNav";
 import QuickActionDock from "@/components/QuickActionDock";
+import { FestiveBackdrop } from "@/components/festive/FestiveBackdrop";
 import { CurrencyProvider } from "@/lib/providers/CurrencyProvider";
 import { QuickActionProvider } from "@/lib/providers/QuickActionProvider";
 import { mockDashboardData } from "@/lib/tour/mockData";
@@ -14,7 +15,8 @@ export function FestivePreview({ view }: { view: "dashboard" | "profile" }) {
   return (
     <CurrencyProvider>
       <QuickActionProvider>
-        <div className="relative mx-auto max-w-[480px] min-h-dvh bg-background pb-32">
+        <div className="relative isolate mx-auto max-w-[480px] min-h-dvh bg-background pb-32">
+          <FestiveBackdrop />
           {/* Desktop only (md+): the sidebar nav. */}
           <div className="hidden md:block fixed left-0 top-0 h-full">
             <SidebarNav />

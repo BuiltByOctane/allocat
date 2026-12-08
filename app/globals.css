@@ -498,19 +498,13 @@ input[type="date"] {
   .festive-snowfall { display: none; }
 }
 
-/* Festive app backdrop (FestiveBackdrop): mask tile over bg-foreground. */
+/* Festive app backdrop (FestiveBackdrop): mask + opacity are inline in the
+   component (so a missing stylesheet can never paint a solid sheet); this is
+   only the slow drift. */
 @keyframes festive-backdrop-drift {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(0, 160px, 0); }
 }
-.festive-backdrop {
-  opacity: 0.05;
-  -webkit-mask-image: url("/festive/pattern.svg");
-  mask-image: url("/festive/pattern.svg");
-  -webkit-mask-size: 160px 160px;
-  mask-size: 160px 160px;
-}
-.dark .festive-backdrop { opacity: 0.045; }
 @media (prefers-reduced-motion: no-preference) {
   .festive-backdrop { animation: festive-backdrop-drift 60s linear infinite; will-change: transform; }
 }

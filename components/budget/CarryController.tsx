@@ -10,6 +10,7 @@ import {
   useDismissCarryBanner,
 } from "@/lib/hooks/useBudgetCarry";
 import { useHaptic } from "@/lib/hooks/useHaptic";
+import { Icon } from "@/components/ui/Icon";
 import { getStartDayChoiceIDB, resolvePeriodIDB } from "@/lib/budget/periodIDB";
 
 /**
@@ -80,54 +81,48 @@ export function CarryController() {
   if (!showBanner) return null;
 
   return (
-    <div
-      className="md:hidden fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-[448px]"
-      style={{ bottom: "calc(86px + env(safe-area-inset-bottom))" }}
-    >
-      <div className="flex items-center gap-2 rounded-2xl bg-card border border-border shadow-lg px-3.5 py-2.5">
-        <span className="material-symbols-outlined text-primary text-[20px] shrink-0">
-          content_copy
-        </span>
-        <p className="flex-1 text-xs font-medium text-foreground leading-snug">
-          {undoBlocked
-            ? "Spends already logged - edit instead"
-            : `Budget copied from ${marker.data?.sourceLabel ?? "last month"}`}
-        </p>
+    <div className="carry-banner" role="status">
+      <Icon name="solar:copy-linear" />
+      <p className="carry-banner-text">
+        {undoBlocked
+          ? "Spends already logged. Edit the budget instead."
+          : `Budget copied from ${marker.data?.sourceLabel ?? "last month"}`}
+      </p>
+      <button
+        type="button"
+        className="btn btn--plain btn--sm"
+        onClick={() => {
+          haptic.light();
+          dismiss.mutate(period);
+          router.push("/budget");
+        }}
+      >
+        Edit
+      </button>
+      {!undoBlocked && (
         <button
           type="button"
-          className="text-xs font-semibold text-primary px-2 py-1 rounded-lg active:opacity-70"
-          onClick={() => {
+          className="btn btn--plain btn--sm"
+          aria-busy={undo.isPending}
+          disabled={undo.isPending}
+          onClick={async () => {
             haptic.light();
-            dismiss.mutate(period);
-            router.push("/budget");
+            const res = await undo.mutateAsync(period);
+            if (res.blocked) setUndoBlocked(true);
+            else haptic.success();
           }}
         >
-          Edit
+          Undo
         </button>
-        {!undoBlocked && (
-          <button
-            type="button"
-            className="text-xs font-semibold text-muted-foreground px-2 py-1 rounded-lg active:opacity-70 disabled:opacity-50"
-            disabled={undo.isPending}
-            onClick={async () => {
-              haptic.light();
-              const res = await undo.mutateAsync(period);
-              if (res.blocked) setUndoBlocked(true);
-              else haptic.success();
-            }}
-          >
-            Undo
-          </button>
-        )}
-        <button
-          type="button"
-          aria-label="Dismiss"
-          className="text-muted-foreground p-1 rounded-lg active:opacity-70"
-          onClick={() => dismiss.mutate(period)}
-        >
-          <span className="material-symbols-outlined text-[16px]">close</span>
-        </button>
-      </div>
+      )}
+      <button
+        type="button"
+        className="icon-btn icon-btn--sm icon-btn--plain"
+        aria-label="Dismiss"
+        onClick={() => dismiss.mutate(period)}
+      >
+        <Icon name="solar:close-linear" />
+      </button>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
+import { Empty, Page } from "@/components/kit";
 import { useRouter, useSearchParams } from "next/navigation";
 import BudgetPage, { type BudgetCreateIntent } from "@/components/budget/BudgetPage";
 import { useStartDayGate } from "@/components/budget/useStartDayGate";
@@ -15,41 +16,32 @@ import { findCoveringBudget, rangeForLabel } from "@/lib/budget/period";
 
 function BudgetSkeleton() {
   return (
-    <div className="animate-pulse px-4 py-8 space-y-6">
-      <div className="flex items-center justify-between px-2 mb-6">
-        <div className="space-y-1">
-          <div className="h-6 bg-muted rounded w-20" />
-          <div className="h-3 bg-muted rounded w-32" />
-        </div>
-        <div className="size-10 bg-muted rounded-full" />
+    <Page tabbed className="budget budget-skeleton">
+      <div className="budget-topbar" aria-hidden>
+        <span className="skel" style={{ width: 150, height: 36, borderRadius: 18 }} />
+        <span className="skel" style={{ width: 44, height: 24 }} />
       </div>
-      <div className="h-14 bg-card rounded-xl border border-border w-full" />
-      <div className="grid grid-cols-3 border border-border rounded-xl overflow-hidden">
-        <div className="p-4 border-r border-border space-y-2">
-          <div className="h-2 bg-muted rounded w-3/4" />
-          <div className="h-4 bg-muted rounded w-full" />
-        </div>
-        <div className="p-4 border-r border-border space-y-2">
-          <div className="h-2 bg-muted rounded w-3/4" />
-          <div className="h-4 bg-muted rounded w-full" />
-        </div>
-        <div className="p-4 space-y-2">
-          <div className="h-2 bg-muted rounded w-3/4" />
-          <div className="h-4 bg-muted rounded w-full" />
-        </div>
-      </div>
-      <div className="space-y-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="space-y-2">
-            <div className="flex justify-between">
-              <div className="h-4 bg-muted rounded w-20" />
-              <div className="h-4 bg-muted rounded w-16" />
-            </div>
-            <div className="h-1.5 bg-muted rounded-full w-full" />
+      <section className="section budget-plan-section" aria-busy="true" aria-label="Loading">
+        <div className="card budget-plan-card">
+          <div className="flex justify-between">
+            <span className="skel" style={{ width: 120, height: 48 }} />
+            <span className="skel" style={{ width: 90, height: 48 }} />
           </div>
-        ))}
-      </div>
-    </div>
+          <span className="skel" style={{ height: 6, marginTop: 14 }} />
+          <span className="skel" style={{ width: 180, height: 16, marginTop: 10 }} />
+        </div>
+      </section>
+      <section className="section">
+        <div className="cat-cards">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="skel" style={{ flex: "0 0 150px", height: 168, borderRadius: 24 }} />
+          ))}
+        </div>
+      </section>
+      <section className="section">
+        <span className="skel" style={{ height: 220, borderRadius: 20 }} />
+      </section>
+    </Page>
   );
 }
 
@@ -95,7 +87,7 @@ function BudgetContent() {
   }, [hasParams, isHydrated, selectedMonth, selectedYear, router]);
 
   const waitForPeriod = !hasParams && periodLoading;
-  const { data, isLoading, isError } = useBudgetData(selectedMonth, selectedYear, {
+  const { data, isLoading, isError, refetch } = useBudgetData(selectedMonth, selectedYear, {
     enabled: !waitForPeriod,
   });
 
@@ -106,10 +98,17 @@ function BudgetContent() {
 
   if (isError || (!data && !tourActive)) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-4 px-6">
-        <p className="text-sm text-muted-foreground">Failed to load budget</p>
+      <Page tabbed className="budget">
+        <section className="section">
+          <Empty
+            icon="solar:wallet-bold"
+            title="Couldn't load your budget"
+            text="Check your connection and try again."
+            action={{ label: "Try again", onClick: () => void refetch() }}
+          />
+        </section>
         {startDayGate.sheet}
-      </div>
+      </Page>
     );
   }
 
@@ -124,6 +123,7 @@ function BudgetContent() {
         defaultMonth={selectedMonth}
         defaultYear={selectedYear}
         startDayGate={startDayGate}
+        demo={tourActive}
       />
       {startDayGate.sheet}
     </>

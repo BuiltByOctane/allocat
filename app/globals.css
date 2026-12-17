@@ -5,6 +5,7 @@
 @import "./kit/ui.css";
 @import "./kit/paw-watermark.css";
 @import "./kit/screens/home.css";
+@import "./kit/screens/budget.css";
 
 @theme inline {
   --color-background: var(--background);

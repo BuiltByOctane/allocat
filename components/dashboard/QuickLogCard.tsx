@@ -4,16 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
-import type { RowTone } from "@/components/kit";
+import { CategoryRing, categoryTone } from "@/components/budget/CategoryRing";
 import { ManualSpendSheet } from "@/components/dashboard/ManualSpendSheet";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { parseSpend } from "@/lib/ai/parseSpend";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
 import type { DashboardCategory, DashboardItem } from "@/lib/hooks/useDashboard";
-
-/** Tile colours by category position (kit tone palette). */
-const TONES: RowTone[] = ["blue", "pink", "green", "orange", "purple", "teal", "indigo", "mint", "yellow", "red"];
 
 interface Seed {
   amount: number | null;
@@ -92,11 +89,10 @@ export default function QuickLogCard({
             const spent = catItems.reduce((s, i) => s + i.actual, 0);
             const left = planned - spent;
             const isOver = planned > 0 && left < 0;
-            const leftPct = planned > 0 ? Math.min(100, Math.max(0, (left / planned) * 100)) : 0;
-            const offset = isOver ? 0 : Math.round((100 - leftPct) * 10) / 10;
+            const leftShare = planned > 0 ? left / planned : 0;
             const leftText =
               planned === 0 ? "No budget" : isOver ? `${fmt(-left)} over` : `${fmt(left)} left`;
-            const tone = TONES[index % TONES.length];
+            const tone = categoryTone(index);
             return (
               <button
                 key={cat.id}
@@ -105,27 +101,11 @@ export default function QuickLogCard({
                 aria-label={`Log a spend in ${cat.name}, ${leftText}`}
                 onClick={() => openSheet(cat.id)}
               >
-                <span className="cat-ring">
-                  <svg className="cat-ring-svg" viewBox="0 0 60 60" aria-hidden="true">
-                    <rect className="cat-ring-track" x="2.5" y="2.5" width="55" height="55" rx="19" pathLength="100" />
-                    {(isOver || leftPct > 0) && (
-                      <rect
-                        className="cat-ring-fill"
-                        x="2.5"
-                        y="2.5"
-                        width="55"
-                        height="55"
-                        rx="19"
-                        pathLength="100"
-                        strokeDasharray="100"
-                        strokeDashoffset={offset}
-                      />
-                    )}
-                  </svg>
+                <CategoryRing leftShare={leftShare} over={isOver}>
                   <span className="quick-cat-tile row-icon">
                     <Icon name={categoryIcon(cat.icon, cat.name)} />
                   </span>
-                </span>
+                </CategoryRing>
                 <span className="quick-cat-label">{cat.name}</span>
                 <span className="quick-cat-left">{leftText}</span>
               </button>

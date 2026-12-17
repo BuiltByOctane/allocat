@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { Drawer } from "vaul";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -332,14 +333,12 @@ export function BudgetQuickSetup({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/50 z-40" />
+        <Drawer.Overlay className="sheet-backdrop" />
         <Drawer.Content
           aria-describedby="quick-setup-description"
-          className="fixed bottom-0 left-0 right-0 z-50 flex flex-col rounded-t-sheet bg-card focus:outline-none sheet-3q"
+          className="sheet budget-setup-sheet"
         >
-          <div className="flex justify-center pt-3 pb-1 shrink-0">
-            <div className="mx-auto w-9 h-1 bg-border rounded-full" />
-          </div>
+          <div className="sheet-handle" aria-hidden />
 
           {step === 1 ? (
             <>
@@ -421,9 +420,7 @@ export function BudgetQuickSetup({
                   className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground -ml-1 mt-0.5"
                   aria-label="Back"
                 >
-                  <span className="material-symbols-outlined text-lg">
-                    chevron_left
-                  </span>
+                  <Icon name="solar:alt-arrow-left-linear" className="text-lg" />
                 </button>
                 <div>
                   <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground">
@@ -494,9 +491,7 @@ export function BudgetQuickSetup({
                             className="text-muted-foreground shrink-0 p-0.5"
                             aria-label={`Remove ${cat.name}`}
                           >
-                            <span className="material-symbols-outlined text-[18px]">
-                              close
-                            </span>
+                            <Icon name="solar:close-linear" className="text-[18px]" />
                           </button>
                         </div>
                         <p className="mt-1 ml-[44px] text-[11.5px] text-muted-foreground">
@@ -552,9 +547,7 @@ export function BudgetQuickSetup({
                       className="text-muted-foreground disabled:opacity-30 transition-colors shrink-0"
                       aria-label="Add category"
                     >
-                      <span className="material-symbols-outlined text-lg">
-                        add_circle
-                      </span>
+                      <Icon name="solar:add-circle-linear" className="text-lg" />
                     </button>
                   </div>
 
@@ -614,13 +607,7 @@ export function BudgetQuickSetup({
                     className="flex w-full items-center justify-center gap-1 py-2 text-xs font-semibold text-muted-foreground"
                   >
                     More ways to split
-                    <span
-                      className={`material-symbols-outlined text-base transition-transform ${
-                        showMoreWays ? "rotate-180" : ""
-                      }`}
-                    >
-                      expand_more
-                    </span>
+                    <Icon name="solar:alt-arrow-down-linear" className={`text-base transition-transform ${showMoreWays ? "rotate-180" : ""}`} />
                   </button>
 
                   {showMoreWays && (
@@ -682,9 +669,7 @@ export function BudgetQuickSetup({
                                     className="text-muted-foreground shrink-0 p-1"
                                     aria-label={`Edit template ${t.name}`}
                                   >
-                                    <span className="material-symbols-outlined text-base">
-                                      edit
-                                    </span>
+                                    <Icon name="solar:pen-linear" className="text-base" />
                                   </button>
                                 )}
                                 <button
@@ -693,9 +678,7 @@ export function BudgetQuickSetup({
                                   className="text-muted-foreground shrink-0 p-1"
                                   aria-label={`Delete template ${t.name}`}
                                 >
-                                  <span className="material-symbols-outlined text-base">
-                                    delete
-                                  </span>
+                                  <Icon name="solar:trash-bin-trash-linear" className="text-base" />
                                 </button>
                               </div>
                             ))}

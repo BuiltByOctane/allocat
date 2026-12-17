@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { Drawer } from "vaul";
 import { useEffect, useRef, useState } from "react";
 import { CurrencyText } from "@/components/ui/CurrencyText";
@@ -986,14 +987,12 @@ export function BudgetSetupSheet({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/50 z-40" />
+        <Drawer.Overlay className="sheet-backdrop" />
         <Drawer.Content
           aria-describedby="setup-description"
-          className="fixed bottom-0 left-0 right-0 z-50 flex flex-col rounded-t-sheet bg-card focus:outline-none sheet-3q"
+          className="sheet budget-setup-sheet"
         >
-          <div className="flex justify-center pt-3 pb-1 shrink-0">
-            <div className="mx-auto w-9 h-1 bg-border rounded-full" />
-          </div>
+          <div className="sheet-handle" aria-hidden />
 
           {/* ── Step 1: Template picker ──────────────────────── */}
           {step === 1 && (
@@ -1013,9 +1012,7 @@ export function BudgetSetupSheet({
                   onClick={() => setCycleOpen(true)}
                   className="mt-3 flex w-full items-center gap-2 rounded-xl bg-tile px-3 py-2.5 text-left text-[12px] font-semibold text-foreground active:scale-[0.99] transition-transform"
                 >
-                  <span className="material-symbols-outlined text-[16px] text-muted-foreground">
-                    calendar_month
-                  </span>
+                  <Icon name="solar:calendar-linear" className="text-[16px] text-muted-foreground" />
                   <span className="flex-1 min-w-0">
                     Budget cycle: {startDayChosen ? cycleRangeText(startDay) : "Not set"} ·{" "}
                     <span className="underline underline-offset-2">
@@ -1098,9 +1095,7 @@ export function BudgetSetupSheet({
                             className="text-muted-foreground hover:text-accent-strong transition-colors shrink-0"
                             aria-label="Edit template"
                           >
-                            <span className="material-symbols-outlined text-base">
-                              edit
-                            </span>
+                            <Icon name="solar:pen-linear" className="text-base" />
                           </button>
                           <button
                             type="button"
@@ -1108,9 +1103,7 @@ export function BudgetSetupSheet({
                             className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
                             aria-label="Delete template"
                           >
-                            <span className="material-symbols-outlined text-base">
-                              delete
-                            </span>
+                            <Icon name="solar:trash-bin-trash-linear" className="text-base" />
                           </button>
                         </div>
                       ))}
@@ -1145,9 +1138,7 @@ export function BudgetSetupSheet({
                   }}
                   className="flex items-center justify-center size-9 rounded-full bg-tile active:bg-muted transition-colors shrink-0"
                 >
-                  <span className="material-symbols-outlined text-base">
-                    arrow_back
-                  </span>
+                  <Icon name="solar:arrow-left-linear" className="text-base" />
                 </button>
                 <div>
                   <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground">
@@ -1269,9 +1260,7 @@ export function BudgetSetupSheet({
                       disabled={!newCatName.trim()}
                       className="text-muted-foreground hover:text-accent-strong disabled:opacity-30 transition-colors"
                     >
-                      <span className="material-symbols-outlined text-lg">
-                        add_circle
-                      </span>
+                      <Icon name="solar:add-circle-linear" className="text-lg" />
                     </button>
                   </div>
                 </div>
@@ -1312,20 +1301,11 @@ export function BudgetSetupSheet({
                             : "bg-tile"
                         }`}
                       >
-                        <span
-                          className={`material-symbols-outlined text-xl ${
-                            overwriteAmounts
-                              ? "text-[var(--accent-ink)]"
-                              : "text-muted-foreground"
-                          }`}
-                          style={{
-                            fontVariationSettings: overwriteAmounts
-                              ? "'FILL' 1"
-                              : "'FILL' 0",
-                          }}
-                        >
-                          {overwriteAmounts ? "check_box" : "check_box_outline_blank"}
-                        </span>
+                        {overwriteAmounts ? (
+                          <Icon name="solar:check-square-bold" className="text-xl text-[var(--accent-ink)]" />
+                        ) : (
+                          <Icon name="solar:stop-linear" className="text-xl text-muted-foreground" />
+                        )}
                         <span
                           className={`text-sm font-semibold text-left ${
                             overwriteAmounts
@@ -1352,20 +1332,11 @@ export function BudgetSetupSheet({
                           : "bg-tile"
                       }`}
                     >
-                      <span
-                        className={`material-symbols-outlined text-xl ${
-                          saveAsTemplate
-                            ? "text-[var(--accent-ink)]"
-                            : "text-muted-foreground"
-                        }`}
-                        style={{
-                          fontVariationSettings: saveAsTemplate
-                            ? "'FILL' 1"
-                            : "'FILL' 0",
-                        }}
-                      >
-                        bookmark
-                      </span>
+                      {saveAsTemplate ? (
+                        <Icon name="solar:bookmark-bold" className="text-xl text-[var(--accent-ink)]" />
+                      ) : (
+                        <Icon name="solar:bookmark-linear" className="text-xl text-muted-foreground" />
+                      )}
                       <span
                         className={`text-sm font-semibold ${
                           saveAsTemplate ? "text-[var(--accent-ink)]" : "text-foreground"
@@ -1491,7 +1462,7 @@ function CategoryCard({
           onClick={onRemove}
           className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
         >
-          <span className="material-symbols-outlined text-base">close</span>
+          <Icon name="solar:close-linear" className="text-base" />
         </button>
       </div>
 
@@ -1511,13 +1482,7 @@ function CategoryCard({
                 className="flex-1 min-w-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
               />
               {item.linkType ? (
-                <span
-                  className="material-symbols-outlined text-[13px] text-muted-foreground shrink-0"
-                  title={`Linked to ${item.linkType}`}
-                  aria-label={`Linked to ${item.linkType}`}
-                >
-                  link
-                </span>
+                <Icon name="solar:link-round-linear" className="text-[13px] text-muted-foreground" label={`Linked to ${item.linkType}`} />
               ) : null}
               <div className="flex items-center gap-1 shrink-0">
                 <CurrencySymbol className="currency-symbol text-[11px] text-muted-foreground" />
@@ -1538,9 +1503,7 @@ function CategoryCard({
                 onClick={() => onRemoveItem(item.id)}
                 className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
               >
-                <span className="material-symbols-outlined text-[14px]">
-                  close
-                </span>
+                <Icon name="solar:close-linear" className="text-base" />
               </button>
             </div>
           ))}
@@ -1592,7 +1555,7 @@ function CategoryCard({
           disabled={!newItemName.trim()}
           className="text-muted-foreground hover:text-accent-strong disabled:opacity-30 transition-colors shrink-0"
         >
-          <span className="material-symbols-outlined text-base">add</span>
+          <Icon name="solar:add-circle-linear" className="text-base" />
         </button>
       </div>
     </div>

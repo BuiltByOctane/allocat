@@ -59,9 +59,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#budget-hero-section",
       popover: {
-        title: "Budget Left",
+        title: "Your Plan",
         description:
-          "How much of your monthly budget is still left to spend. Tap the smaller number on the right to edit your total budget.",
+          "Your budget for this cycle and how much of it is not assigned to an item yet. Tap the budget amount to change it.",
         side: "bottom",
         align: "start",
       },
@@ -69,9 +69,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#budget-spend-meter",
       popover: {
-        title: "Spend Meter",
+        title: "Assigned",
         description:
-          "Shows how much of your total budget you've spent. The tick ruler fills as you log expenses - taller ticks mark 25% milestones.",
+          "Fills as you give your budget to items. Red means you have assigned more than your budget.",
         side: "top",
         align: "start",
       },
@@ -79,9 +79,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#budget-categories-header",
       popover: {
-        title: "Budget Categories",
+        title: "Categories",
         description:
-          "Divide your budget into categories - Needs, Wants, Investments. Each category holds line items (rent, groceries, Netflix, etc.). Tap a category to manage its items.",
+          "Swipe through your categories. The ring shows how much is left. Tap a card to see its items (rent, groceries, Netflix) below.",
         side: "bottom",
         align: "start",
       },
@@ -89,9 +89,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#budget-category-row-0",
       popover: {
-        title: "Category Row",
+        title: "Category Card",
         description:
-          "Shows the category name, how much you've spent vs how much was allocated, and a 20-segment progress bar. Red means over budget. Tap to drill in.",
+          "What you've spent in this category and what's left. Red means over budget. Tap an item below to see its spends.",
         side: "bottom",
         align: "start",
       },
@@ -99,9 +99,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#add-category-inline",
       popover: {
-        title: "Add Category",
+        title: "Edit",
         description:
-          "Create a new budget category. Start with a name - you can set the icon, allocation amount, and individual items inside the category after.",
+          "Plan the cycle: change item amounts, add or remove items, add categories, or tap a category name to rename it. Tap Done when you're finished.",
         side: "bottom",
         align: "end",
       },

@@ -1,94 +1,77 @@
 "use client";
 
-import { CurrencyText } from "@/components/ui/CurrencyText";
+import type { CSSProperties } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useItemTransactions } from "@/lib/hooks/useSmsTransactions";
 import type { SmsTransactionRow } from "@/lib/db";
-
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  return (
-    d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) +
-    " · " +
-    d.toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    })
-  );
-}
 
 /** When a transaction happened — its own time, falling back to capture time. */
 function whenOf(txn: SmsTransactionRow): string {
   return txn.occurred_at ?? txn.created_at;
 }
 
+/**
+ * Per-item transaction history as a kit list (`ul.list > li.row`). Used on the
+ * budget item page and inside ItemDetailSheet (SMS / quick-log flows).
+ */
 export function ItemTransactionList({
   itemId,
   itemEmoji,
-  categoryIcon,
+  showHeading = true,
+  tint,
 }: {
   itemId: string;
-  /** Item's own display emoji (preferred glyph). */
+  /** Item's own display emoji (shown in the row tile when set). */
   itemEmoji?: string | null;
-  /** Category icon — fallback glyph when the item has no emoji. */
+  /** Kept for callers that still pass it; the tile falls back to a receipt glyph. */
   categoryIcon?: string | null;
+  /** Show the "Transactions" caption above the list (off on the item page). */
+  showHeading?: boolean;
+  /** Tile colour (CSS colour); defaults to the brand colour. */
+  tint?: string;
 }) {
   const { data, isLoading } = useItemTransactions(itemId);
-
+  const fmt = useFormatCurrency();
+  const { def } = useCurrency();
   const txns = data ?? [];
-  // Item emoji first, category icon fallback. No first-letter fallback here —
-  // these rows lead with a glyph only when one is configured.
-  const glyph = itemEmoji || categoryIcon || null;
+
+  const when = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.toLocaleDateString(def.locale, { day: "numeric", month: "short" })} · ${d.toLocaleTimeString(def.locale, {
+      hour: "numeric",
+      minute: "2-digit",
+    })}`;
+  };
+
+  const tileStyle = { "--row-color": tint ?? "var(--brand)" } as CSSProperties;
 
   return (
-    <div className="space-y-2">
-      <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground block">
-        Transactions
-      </label>
-
-      {isLoading && txns.length === 0 ? (
-        <div className="rounded-tile bg-tile px-4 py-6 text-center text-[11px] font-medium text-muted-foreground">
-          Loading…
-        </div>
-      ) : txns.length === 0 ? (
-        <div className="rounded-tile bg-tile px-4 py-6 text-center text-[11px] font-medium text-muted-foreground">
-          No transactions yet.
-        </div>
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          {txns.map((txn) => {
-            const title = txn.label || txn.merchant_raw || "Transaction";
-            return (
-              <div
-                key={txn.id}
-                className="w-full flex items-center gap-3 rounded-tile bg-tile px-3.5 py-2.5 text-left"
-              >
-                {glyph && (
-                  <span className="shrink-0 text-base leading-none">{glyph}</span>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-[12.5px] font-semibold text-foreground leading-snug truncate">
-                      {title}
-                    </p>
-                    <span className="shrink-0 rounded-full bg-card px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-muted-foreground">
-                      {txn.source === "manual" ? "Manual" : "SMS"}
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-medium text-muted-foreground tabular-nums mt-0.5">
-                    {formatDateTime(whenOf(txn))}
-                  </p>
-                </div>
-                {typeof txn.amount === "number" ? (
-                  <span className="figure text-[12.5px] shrink-0">
-                    <CurrencyText value={txn.amount} />
-                  </span>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      )}
+    <div>
+      {showHeading && <h2 className="section-caption">Transactions</h2>}
+      <ul className="list">
+        {isLoading && txns.length === 0 ? (
+          <li className="row row--center muted">Loading…</li>
+        ) : txns.length === 0 ? (
+          <li className="row row--center muted">No transactions yet.</li>
+        ) : (
+          txns.map((txn) => (
+            <li className="row" key={txn.id}>
+              <span className="row-icon row-icon--tint" style={tileStyle}>
+                {itemEmoji ? <span className="budget-emoji">{itemEmoji}</span> : <Icon name="solar:bill-list-bold" />}
+              </span>
+              <span className="row-body">
+                <span className="row-title">{txn.label || txn.merchant_raw || "Transaction"}</span>
+                <span className="row-subtitle">
+                  {when(whenOf(txn))} · {txn.source === "manual" ? "Manual" : "SMS"}
+                </span>
+              </span>
+              {typeof txn.amount === "number" ? <span className="row-amount">{fmt(txn.amount)}</span> : null}
+            </li>
+          ))
+        )}
+      </ul>
     </div>
   );
 }

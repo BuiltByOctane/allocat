@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { liveQuery } from "dexie";
 import { Drawer as DrawerPrimitive } from "vaul";
@@ -267,7 +268,7 @@ function CycleSheetBody({
               key={`${l.year}-${l.month}`}
               className="flex items-start gap-1.5 text-[12px] font-semibold leading-snug text-neg"
             >
-              <span className="material-symbols-outlined text-[16px] leading-[18px]">warning</span>
+              <Icon name="solar:danger-triangle-linear" className="text-[16px] mt-px" />
               {absorbedWarning(l, cur)}
             </p>
           ))}

@@ -304,6 +304,10 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     periodOptions.find((o) => o.value === periodValue)?.label ?? `${MONTHS[defaultMonth - 1]} ${defaultYear}`;
   const [monthSheetOpen, setMonthSheetOpen] = useState(false);
 
+  // The month a cycle is labelled by ("January"), for headings; the range label
+  // (periodLabel) stays for the details, since cycles may not be calendar months.
+  const cycleMonth = MONTHS[defaultMonth - 1];
+
   function pushPeriod(month: number, year: number) {
     router.push(`?month=${month}&year=${year}`);
   }
@@ -755,13 +759,13 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                   <Icon name="solar:calendar-add-bold" />
                 </span>
                 <p className="empty-title">
-                  {timing === "future" ? `Plan ${periodLabel} ahead` : `No budget for ${periodLabel}`}
+                  {timing === "future" ? `Plan ${cycleMonth} ahead` : `No budget for ${cycleMonth}`}
                 </p>
                 <p className="empty-text">
                   {timing === "past"
                     ? `You didn't set a budget for ${periodLabel}.`
                     : source
-                      ? `Start from ${source.label}'s plan or set ${periodLabel} up from scratch.`
+                      ? `Start from ${source.label}'s plan or set ${cycleMonth} up from scratch.`
                       : `Set the total, then add items to Needs, Wants, Savings and Other.`}
                 </p>
                 {timing !== "past" && (

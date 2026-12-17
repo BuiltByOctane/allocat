@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s · AlloCat",
   },
   description:
-    "AlloCat is a minimalist, offline-first personal finance PWA. Track budgets, debts, goals, and net worth with AI-powered insights. Free forever — no subscription, no ads, no in-app purchases.",
+    "AlloCat is a minimalist, offline-first personal finance PWA. Track budgets, debts, goals, and net worth with AI-powered insights. Free to start, no ads.",
   applicationName: "AlloCat",
   keywords: [
     "allocat",
@@ -137,7 +137,7 @@ const jsonLd = {
         price: "0",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
-        description: "Free forever. No subscription and no in-app purchases.",
+        description: "Free plan available.",
       },
     },
   ],

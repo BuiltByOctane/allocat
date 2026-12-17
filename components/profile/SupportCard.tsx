@@ -6,8 +6,8 @@ import { CrownBadge } from "@/components/ui/CrownBadge";
 import { useIsFoundingMember } from "@/lib/hooks/useFoundingMember";
 
 /**
- * Profile → Support row to the support page. Deliberately quiet — AlloCat is
- * free, so this is a doorway to an explanation, not a sales pitch. Renders an `<li>`.
+ * Profile → Support row to the support page (help, feedback, founding-member
+ * pricing). Renders an `<li>`.
  */
 export default function FoundingRow() {
   const isMember = useIsFoundingMember();
@@ -25,9 +25,9 @@ export default function FoundingRow() {
           </span>
         )}
         <span className="row-body">
-          <span className="row-title">{isMember ? "You're a founding member" : "Why AlloCat is free"}</span>
+          <span className="row-title">{isMember ? "You're a founding member" : "Support"}</span>
           <span className="row-subtitle">
-            {isMember ? "Founding pricing locked for Premium" : "Free today, and what's coming next"}
+            {isMember ? "Founding pricing locked for Premium" : "Help, feedback and Premium"}
           </span>
         </span>
         <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />

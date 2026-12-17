@@ -121,7 +121,7 @@ AlloCat is **free for everyone** — no tiers, no trial, no caps, no paywall, no
 - `founding_members` table (user_id, email snapshot, source `app`|`kofi`, platform, claimed_at) — service-role only, zero RLS policies. This is the list honoured at Premium launch. Past Ko-fi donors were back-filled (`source='kofi'`); `supporters` / `profiles.is_supporter` are kept as historical data, unread by the app.
 - `profiles.founding_member_since` mirrors membership so the offline-first app knows it from the hydrated profile. `useIsFoundingMember()` (`lib/hooks/useFoundingMember.ts`) — **cosmetic only** (the `CrownBadge`). Never gate a feature on it.
 - `claimFoundingSpot()` (`lib/actions/founding.ts`) — called directly, **not** via the sync queue (a queued claim could land after the offer closed); enforces `founding_offer_open` server-side; idempotent.
-- UI: `components/founding/FoundingBanner.tsx` (slim, dismissible dashboard row) + the offer section in `components/support/SupportPage.tsx` ("Why AlloCat is free").
+- UI: `components/founding/FoundingBanner.tsx` (slim, dismissible dashboard row) + the offer section in `components/support/SupportPage.tsx` (Support page; the old "Why AlloCat is free" story was removed because a paid version ships from v2).
 - Admin: two runtime flags in `/admin/config` (`founding_offer_open`, `founding_banner_visible`), the list at `/admin/support?tab=founding`, and a `founding` broadcast segment.
 
 Migration: `supabase/migrations/20261005000000_founding_members.sql`.

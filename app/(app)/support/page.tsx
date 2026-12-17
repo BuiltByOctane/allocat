@@ -1,7 +1,7 @@
 import SupportPage from "@/components/support/SupportPage";
 
 export const metadata = {
-  title: "Why AlloCat is free",
+  title: "Support",
 };
 
 export default function Page() {

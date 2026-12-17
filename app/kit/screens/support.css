@@ -1,27 +1,7 @@
-/* Support (/support, "Why AlloCat is free") — ported from
-   allocat-design/support.css: story hero, honest-free card, running costs,
-   founding-member offer / claimed state, contact rows. The feedback sheet's
+/* Support (/support) — ported from allocat-design/support.css: founding-member
+   offer / claimed state, contact rows. The feedback sheet's
    styles live in profile.css (shared with Profile). */
 @layer components {
-.support-intro .card + .card {
-  margin-top: 12px;
-}
-
-.support-story-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  font-size: 24px;
-}
-
-.support-story-title {
-  margin-top: 14px;
-}
-
-.support-story .card-text {
-  margin-top: 8px;
-}
-
 .support-card-row {
   display: flex;
   align-items: flex-start;
@@ -40,24 +20,7 @@
   color: var(--muted);
 }
 
-.support-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  margin-bottom: -12px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--link);
-  text-decoration: none;
-}
-
-.support-link .ic {
-  font-size: 15px;
-}
-
-/* Cost and contact rows carry a one-line explanation that may wrap. */
-.support-costs .row-subtitle,
+/* Contact rows carry a one-line explanation that may wrap. */
 .support-contact .row-subtitle {
   white-space: normal;
 }

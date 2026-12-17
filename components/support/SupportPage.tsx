@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Caption, NavBar, Page, PageHead, Row } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { APP_VERSION, FeedbackSheet } from "@/components/feedback/FeedbackSheet";
@@ -40,68 +39,7 @@ export default function SupportPage() {
   return (
     <Page className="support">
       <NavBar backHref="/profile" />
-      <PageHead title="Why AlloCat is free" subtitle="The whole story, honestly" />
-
-      <section className="section support-intro">
-        <article className="card card--hero paw-watermark support-story" aria-labelledby="story-title">
-          <span className="row-icon tone-pink support-story-icon" aria-hidden="true">
-            <Icon name="solar:heart-bold" />
-          </span>
-          <h2 className="section-title support-story-title" id="story-title">
-            Everything in AlloCat is free today. All of it.
-          </h2>
-          <p className="card-text">
-            No locked features, no &ldquo;upgrade to continue&rdquo;. I built AlloCat because I wanted a money app
-            that didn&apos;t nag me. What you use now stays free — Premium, when it comes, adds new things on top
-            instead of taking anything away.
-          </p>
-        </article>
-
-        <article className="card support-card" aria-labelledby="honest-title">
-          <div className="support-card-row">
-            <span className="row-icon tone-green" aria-hidden="true">
-              <Icon name="solar:shield-check-bold" />
-            </span>
-            <div className="support-card-body">
-              <h2 className="card-title" id="honest-title">
-                And it stays free the honest way
-              </h2>
-              <p className="card-text">
-                No ads. Your data is never sold or shared. Bank SMS is read on your device and only the extracted
-                amount and merchant ever leave it. There is no version of AlloCat where that changes.
-              </p>
-              <Link className="support-link" href="/legal/privacy-policy">
-                Read the privacy policy
-                <Icon name="solar:alt-arrow-right-linear" />
-              </Link>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      <section className="section">
-        <Caption>What it costs to run</Caption>
-        <ul className="list support-costs">
-          <Row
-            icon="solar:server-square-bold"
-            tone="gray"
-            title="Servers & database"
-            subtitle="Hosting, sync and backups for every account."
-          />
-          <Row
-            icon="solar:magic-stick-3-bold"
-            tone="purple"
-            title="AlloCat AI"
-            subtitle="Every chat message costs real money to run."
-          />
-          <Row
-            icon="solar:shop-2-bold"
-            tone="green"
-            title="Play Store & domain"
-            subtitle="Developer account, signing, the allocat.xyz name."
-          />
-        </ul>
-      </section>
+      <PageHead title="Support" subtitle="Help, feedback and Premium" />
 
       <section className="section">
         <Caption>Premium is coming</Caption>
@@ -130,9 +68,8 @@ export default function SupportPage() {
                   Exclusive founding-member pricing
                 </h2>
                 <p className="card-text">
-                  Keeping AlloCat running costs real money, so a Premium tier will arrive eventually. Early users get
-                  exclusive founding-member pricing on it. Claiming is free, costs nothing now and changes nothing in
-                  your app — we&apos;ll just tell you when it&apos;s live.
+                  Early users get exclusive founding-member pricing on Premium. Claiming costs nothing now and changes
+                  nothing in your app — we&apos;ll tell you when your pricing is ready.
                 </p>
               </div>
             </div>

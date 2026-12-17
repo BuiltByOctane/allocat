@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
+import { Icon } from "@/components/ui/Icon";
 import { QuizQuestionShell } from "../QuizQuestionShell";
 import { QuizOptionCard } from "../QuizOptionCard";
 import type { QuizAction, QuizAnswersState } from "../useQuizAnswers";
@@ -15,22 +16,31 @@ export interface Q0PaydayProps {
 }
 
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+const TITLE = "When does your salary arrive?";
+
+type Choice = "first" | "pick" | "none";
 
 export function Q0Payday({ answers, dispatch, deckNav }: Q0PaydayProps) {
   const haptic = useHaptic();
   // Nothing is pre-selected: a new account must say which day (the 1st too).
-  const [picking, setPicking] = useState(answers.payday !== null && answers.payday !== 1);
+  // "No fixed salary" stores 1 like "1st of the month"; this only tracks which
+  // row shows the checkmark.
+  const [choice, setChoice] = useState<Choice | null>(() =>
+    answers.payday === null ? null : answers.payday === 1 ? "first" : "pick"
+  );
+  const picking = choice === "pick";
 
-  function choose(payday: number) {
+  function choose(payday: number, delay: number) {
     haptic.selection();
     dispatch({ type: "SET_PAYDAY", payday });
-    deckNav.next();
+    // Let the selection land before the step slides away.
+    setTimeout(() => deckNav.next(), delay);
   }
 
   return (
     <QuizQuestionShell
       eyebrow="One last thing"
-      title="When does your salary arrive?"
+      title={TITLE}
       reassurance="📅 Your budget month will start on this day."
       onSkip={() => {
         haptic.selection();
@@ -38,49 +48,67 @@ export function Q0Payday({ answers, dispatch, deckNav }: Q0PaydayProps) {
         deckNav.next();
       }}
     >
-      <div className="flex flex-col gap-3">
+      <div
+        className={`list ob-options ob-options--icons${picking ? " ob-options--picking" : ""}`}
+        role="radiogroup"
+        aria-label={TITLE}
+      >
         <QuizOptionCard
           label="1st of the month"
-          active={!picking && answers.payday === 1}
-          onSelect={() => choose(1)}
+          leading={
+            <span className="row-icon tone-red" aria-hidden="true">
+              <Icon name="solar:calendar-mark-bold" />
+            </span>
+          }
+          active={choice === "first" && answers.payday === 1}
+          onSelect={() => {
+            setChoice("first");
+            choose(1, 220);
+          }}
         />
         <QuizOptionCard
           label="Pick a date"
+          leading={
+            <span className="row-icon tone-blue" aria-hidden="true">
+              <Icon name="solar:calendar-search-bold" />
+            </span>
+          }
           active={picking}
           onSelect={() => {
             haptic.selection();
-            setPicking(true);
+            setChoice("pick");
           }}
         />
         <QuizOptionCard
           label="No fixed salary"
-          active={false}
+          leading={
+            <span className="row-icon tone-indigo" aria-hidden="true">
+              <Icon name="solar:shuffle-bold" />
+            </span>
+          }
+          active={choice === "none" && answers.payday === 1}
           onSelect={() => {
-            haptic.selection();
-            dispatch({ type: "SET_PAYDAY", payday: 1 });
-            deckNav.next();
+            setChoice("none");
+            choose(1, 220);
           }}
         />
-        {picking ? (
-          <div className="grid grid-cols-7 gap-2" role="group" aria-label="Salary day">
-            {DAYS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-label={ordinal(d)}
-                onClick={() => choose(d)}
-                className={`rounded-xl py-2.5 text-[13px] font-bold tabular-nums transition-colors ${
-                  answers.payday === d && !answers.paydaySkipped
-                    ? "bg-accent text-[var(--accent-ink)]"
-                    : "bg-white/[0.08] text-white active:bg-white/[0.14]"
-                }`}
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
+      {picking ? (
+        <div className="ob-days" role="group" aria-label="Salary day">
+          {DAYS.map((d) => (
+            <button
+              key={d}
+              className="ob-day"
+              type="button"
+              aria-label={ordinal(d)}
+              aria-pressed={answers.payday === d && !answers.paydaySkipped}
+              onClick={() => choose(d, 180)}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </QuizQuestionShell>
   );
 }

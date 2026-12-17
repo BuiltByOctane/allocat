@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
-import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { QuizQuestionShell } from "../QuizQuestionShell";
 import type { QuizAction, QuizAnswersState } from "../useQuizAnswers";
 import type { OnboardingDeckHandle } from "../../OnboardingDeck";
@@ -18,6 +18,7 @@ export interface Q5AmountProps {
 export function Q5Amount({ answers, dispatch, deckNav }: Q5AmountProps) {
   const haptic = useHaptic();
   const fmt = useFormatCurrency();
+  const { def } = useCurrency();
   const [value, setValue] = useState(
     answers.amountSkipped ? "" : String(answers.amount || "")
   );
@@ -42,44 +43,50 @@ export function Q5Amount({ answers, dispatch, deckNav }: Q5AmountProps) {
       }}
       footer={
         <button
+          className="btn btn--primary"
           type="button"
           onClick={commitAndAdvance}
           disabled={totalNum <= 0}
-          className="w-full rounded-pill bg-accent py-4 text-sm font-bold text-[var(--accent-ink)] transition active:scale-[0.98] disabled:opacity-30"
         >
           Build my budget ✨
         </button>
       }
     >
-      <div className="flex flex-col gap-3">
-        <div className="relative">
+      <div className="ob-amount-block">
+        <label
+          className="field-amount ob-amount"
+          style={{ "--sym-len": def.symbol.length } as CSSProperties}
+        >
+          <span className="field-amount-symbol" aria-hidden="true">
+            {def.symbol}
+          </span>
           <input
+            className="field-input"
             type="number"
             inputMode="decimal"
+            min="0"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && totalNum > 0) commitAndAdvance();
             }}
             placeholder="e.g. 45000"
-            min="0"
-            className="w-full rounded-[16px] border-2 border-[var(--accent-strong)] bg-white/[0.03] pl-11 pr-4 py-5 text-[28px] font-bold text-white outline-none tabular-nums"
+            aria-label={`Monthly spending amount in ${def.code}`}
+            autoComplete="off"
           />
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[24px] font-bold text-white/40">
-            <CurrencySymbol />
-          </span>
-        </div>
+        </label>
 
-        <div className="flex gap-2">
+        <div className="ob-anchors" role="group" aria-label="Suggested amounts">
           {QUIZ_AMOUNT_ANCHORS.map((amt) => (
             <button
               key={amt}
+              className="chip-filter"
               type="button"
+              aria-pressed={totalNum === amt}
               onClick={() => {
                 haptic.selection();
                 setValue(String(amt));
               }}
-              className="shrink-0 rounded-full bg-white/[0.08] px-3.5 py-2 text-[12.5px] font-bold text-white"
             >
               {fmt(amt)}
             </button>

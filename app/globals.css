@@ -20,6 +20,7 @@
 @import "./kit/screens/guide.css";
 @import "./kit/screens/wrapped.css";
 @import "./kit/screens/auth.css";
+@import "./kit/screens/onboarding.css";
 
 @theme inline {
   --color-background: var(--background);

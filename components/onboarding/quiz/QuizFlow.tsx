@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { OnboardingDeck, type DeckSlide, type OnboardingDeckHandle } from "../OnboardingDeck";
 import { useQuizAnswers } from "./useQuizAnswers";
 import { Q1Habit } from "./screens/Q1Habit";
@@ -108,19 +108,27 @@ export function QuizFlow({ onDone }: QuizFlowProps) {
     onDone();
   }
 
+  const q = (key: string, label: string, content: ReactNode): DeckSlide => ({
+    key,
+    label,
+    className: "ob-q",
+    content,
+  });
+
   const slides: DeckSlide[] = [
-    { key: "q1", hideNext: true, content: <Q1Habit answers={answers} dispatch={dispatch} deckNav={deckNav} /> },
-    { key: "q2", hideNext: true, content: <Q2Life answers={answers} dispatch={dispatch} deckNav={deckNav} /> },
-    { key: "q3", hideNext: true, content: <Q3Dream answers={answers} dispatch={dispatch} deckNav={deckNav} /> },
-    { key: "q4", hideNext: true, content: <Q4Treat answers={answers} dispatch={dispatch} deckNav={deckNav} /> },
-    { key: "q5", hideNext: true, content: <Q5Amount answers={answers} dispatch={dispatch} deckNav={deckNav} /> },
-    { key: "q0", hideNext: true, content: <Q0Payday answers={answers} dispatch={dispatch} deckNav={deckNav} /> },
+    q("q1", "Question 1 of 5", <Q1Habit answers={answers} dispatch={dispatch} deckNav={deckNav} />),
+    q("q2", "Question 2 of 5", <Q2Life answers={answers} dispatch={dispatch} deckNav={deckNav} />),
+    q("q3", "Question 3 of 5", <Q3Dream answers={answers} dispatch={dispatch} deckNav={deckNav} />),
+    q("q4", "Question 4 of 5", <Q4Treat answers={answers} dispatch={dispatch} deckNav={deckNav} />),
+    q("q5", "Question 5 of 5", <Q5Amount answers={answers} dispatch={dispatch} deckNav={deckNav} />),
+    q("q0", "One last thing", <Q0Payday answers={answers} dispatch={dispatch} deckNav={deckNav} />),
     {
       key: "reveal",
-      hideNext: true,
+      label: "Your budget is ready",
+      className: "ob-q ob-reveal",
       content: <RevealScreen answers={answers} onSave={handleSave} onDiscard={handleDiscard} />,
     },
   ];
 
-  return <OnboardingDeck ref={deckRef} slides={slides} showSkipToEnd={false} />;
+  return <OnboardingDeck ref={deckRef} variant="quiz" slides={slides} />;
 }

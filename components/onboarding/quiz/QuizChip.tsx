@@ -1,24 +1,20 @@
 "use client";
 
+import { splitEmojiLabel } from "./emojiLabel";
+
 export interface QuizChipProps {
   label: string;
   active: boolean;
   onToggle: () => void;
 }
 
-/** Multi-select chip (Q2 Life, Q4 Treat). */
+/** Multi-select chip (Q2 Life, Q4 Treat): kit .chip-filter at touch height. */
 export function QuizChip({ label, active, onToggle }: QuizChipProps) {
+  const { emoji, text } = splitEmojiLabel(label);
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-        active
-          ? "bg-accent text-[var(--accent-ink)]"
-          : "border border-white/12 bg-white/[0.06] text-white/70"
-      }`}
-    >
-      {label}
+    <button className="chip-filter" type="button" aria-pressed={active} onClick={onToggle}>
+      {emoji ? <span aria-hidden="true">{emoji}</span> : null}
+      {text}
     </button>
   );
 }

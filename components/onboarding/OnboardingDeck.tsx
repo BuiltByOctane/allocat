@@ -2,18 +2,25 @@
 
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
+import { Icon } from "@/components/ui/Icon";
 
 export interface DeckSlide {
   key: string;
+  /** Accessible name for the slide region. */
+  label: string;
+  /** Slide layout class: "ob-teach" (tour) or "ob-q" (quiz step). */
+  className: string;
   content: ReactNode;
-  /** Hide the built-in Next button (the final action slide renders its own CTAs). */
-  hideNext?: boolean;
+  /** Tour only: replaces the footer's Next/Skip (the final invite slide). */
+  actions?: ReactNode;
 }
 
 /** Imperative navigation, for callers (e.g. the quiz) that need to advance a
@@ -26,157 +33,165 @@ export interface OnboardingDeckHandle {
 
 export interface OnboardingDeckProps {
   slides: DeckSlide[];
-  /** Show the top-right "Skip to last slide" button. Default true. Quiz
-   *  screens set this false and render their own per-question Skip link,
-   *  since quiz-skip semantics (default value, advance one step) differ from
-   *  the tour's skip-to-last-slide behavior. */
-  showSkipToEnd?: boolean;
+  /** "tour": page dots + Next/Skip anchored at the bottom, swipeable.
+   *  "quiz": a segmented progress track in the top bar; each step renders its
+   *  own actions and advances by answering. */
+  variant: "tour" | "quiz";
 }
 
+const EXIT_MS = 320;
+
 /**
- * Swipeable onboarding deck. Drag horizontally or use the Next/Back buttons and
- * progress dots. Honors prefers-reduced-motion (cross-fades, no drag/parallax).
+ * v2 onboarding deck (allocat-design/onboarding.html): back button + quiz
+ * progress on top, a stage whose slides slide/fade in by direction, and the
+ * tour footer. Honors prefers-reduced-motion (no slide/exit animation).
  */
 export const OnboardingDeck = forwardRef<OnboardingDeckHandle, OnboardingDeckProps>(
-  function OnboardingDeck({ slides, showSkipToEnd = true }, ref) {
-  const reduce = useReducedMotion();
-  const haptic = useHaptic();
-  const [[page, dir], setPage] = useState<[number, number]>([0, 0]);
+  function OnboardingDeck({ slides, variant }, ref) {
+    const reduce = useReducedMotion();
+    const haptic = useHaptic();
+    const [state, setState] = useState<{ page: number; dir: number; first: boolean }>({
+      page: 0,
+      dir: 1,
+      first: true,
+    });
+    const [exiting, setExiting] = useState<{ page: number; dir: number } | null>(null);
+    const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const last = slides.length - 1;
-  const current = Math.max(0, Math.min(page, last));
-  const slide = slides[current];
+    const last = slides.length - 1;
+    const current = Math.max(0, Math.min(state.page, last));
+    const slide = slides[current];
+    const tour = variant === "tour";
 
-  const paginate = (delta: number) => {
-    const next = current + delta;
-    if (next < 0 || next > last) return;
-    haptic.selection();
-    setPage([next, delta]);
-  };
-  const goTo = (i: number) => {
-    if (i === current) return;
-    haptic.selection();
-    setPage([i, i > current ? 1 : -1]);
-  };
+    const goTo = (i: number, dir = i >= current ? 1 : -1) => {
+      if (i < 0 || i > last || i === current) return;
+      haptic.selection();
+      if (!reduce) {
+        if (exitTimer.current) clearTimeout(exitTimer.current);
+        setExiting({ page: current, dir });
+        exitTimer.current = setTimeout(() => setExiting(null), EXIT_MS);
+      }
+      setState({ page: i, dir, first: false });
+    };
+    const paginate = (delta: number) => goTo(current + delta, delta);
 
-  useImperativeHandle(ref, () => ({
-    next: () => paginate(1),
-    back: () => paginate(-1),
-    goTo,
-  }));
+    useEffect(() => () => {
+      if (exitTimer.current) clearTimeout(exitTimer.current);
+    }, []);
 
-  const variants = {
-    enter: (d: number) => ({ x: reduce ? 0 : d > 0 ? "100%" : "-100%", opacity: 0 }),
-    center: { x: 0, opacity: 1 },
-    exit: (d: number) => ({ x: reduce ? 0 : d > 0 ? "-100%" : "100%", opacity: 0 }),
-  };
+    useImperativeHandle(ref, () => ({
+      next: () => paginate(1),
+      back: () => paginate(-1),
+      goTo: (i: number) => goTo(i),
+    }));
 
-  return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#0a0a0a] text-white">
-      {/* Ambient lime glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-[-12%] h-[55%] w-[130%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(182,232,74,0.14),transparent_70%)]"
-      />
+    // Arrow keys: forward only through the tour (quiz steps advance by answering).
+    const navRef = useRef({ paginate, canSwipeNext: false });
+    useEffect(() => {
+      navRef.current = { paginate, canSwipeNext: tour && !slide.actions };
+    });
+    useEffect(() => {
+      const onKey = (e: KeyboardEvent) => {
+        const t = e.target as HTMLElement | null;
+        if (t?.closest("input, textarea")) return;
+        if (e.key === "ArrowRight" && navRef.current.canSwipeNext) navRef.current.paginate(1);
+        if (e.key === "ArrowLeft") navRef.current.paginate(-1);
+      };
+      document.addEventListener("keydown", onKey);
+      return () => document.removeEventListener("keydown", onKey);
+    }, []);
 
-      {/* Skip — jumps to the final slide (which has its own skip/CTAs). */}
-      <div className="relative z-10 flex justify-end px-7 pt-5">
-        {showSkipToEnd && (
+    // Swipe between tour slides.
+    const swipeStartX = useRef<number | null>(null);
+
+    const enterClass = state.first ? "is-first" : state.dir > 0 ? "is-enter-next" : "is-enter-prev";
+    const exitSlide = exiting && exiting.page !== current ? slides[exiting.page] : null;
+
+    const dots = slides.map((s, i) => (
+      <button
+        key={s.key}
+        type="button"
+        className={`ob-dot${i < current ? " is-done" : ""}`}
+        aria-label={`Go to step ${i + 1}`}
+        aria-current={i === current ? "step" : undefined}
+        onClick={() => goTo(i)}
+      >
+        <span />
+      </button>
+    ));
+
+    return (
+      <main className="ob">
+        <header className="nav ob-top">
           <button
+            className={`icon-btn${current === 0 ? " is-hidden" : ""}`}
             type="button"
-            onClick={() => goTo(last)}
-            className={`py-1 text-xs font-bold uppercase tracking-widest text-white/45 transition hover:text-white/80 ${
-              current === last ? "pointer-events-none opacity-0" : "opacity-100"
-            }`}
+            aria-label="Back"
+            tabIndex={current === 0 ? -1 : 0}
+            onClick={() => paginate(-1)}
           >
-            Skip
+            <Icon name="solar:alt-arrow-left-linear" />
           </button>
-        )}
-      </div>
+          {tour ? (
+            <span className="nav-spacer" />
+          ) : (
+            <nav className="ob-progress" aria-label="Quiz progress">
+              {dots}
+            </nav>
+          )}
+          <span className="ob-top-spacer" aria-hidden="true" />
+        </header>
 
-      {/* Card stage */}
-      <div className="relative flex-1 overflow-hidden">
-        <AnimatePresence custom={dir} initial={false}>
-          <motion.div
-            key={slide.key}
-            custom={dir}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={
-              reduce
-                ? { duration: 0.2 }
-                : {
-                    x: { type: "spring", stiffness: 320, damping: 34 },
-                    opacity: { duration: 0.25 },
-                  }
-            }
-            drag={reduce ? false : "x"}
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.16}
-            onDragEnd={(_e, info) => {
-              const power = info.offset.x + info.velocity.x * 0.25;
-              if (power < -90) paginate(1);
-              else if (power > 90) paginate(-1);
-            }}
-            className="absolute inset-0 flex touch-pan-y items-stretch"
-          >
-            {slide.content}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Controls */}
-      <div className="relative z-10 flex items-center justify-between gap-4 px-7 pb-10 pt-3">
-        <button
-          type="button"
-          onClick={() => paginate(-1)}
-          aria-label="Back"
-          className={`flex size-11 items-center justify-center rounded-full border border-white/15 text-white/70 transition active:scale-95 ${
-            current === 0 ? "pointer-events-none opacity-0" : "opacity-100"
-          }`}
+        <div
+          className="ob-stage"
+          aria-live="polite"
+          onPointerDown={(e) => {
+            swipeStartX.current = tour ? e.clientX : null;
+          }}
+          onPointerUp={(e) => {
+            if (swipeStartX.current === null) return;
+            const dx = e.clientX - swipeStartX.current;
+            swipeStartX.current = null;
+            if (dx < -70 && !slide.actions) paginate(1);
+            else if (dx > 70) paginate(-1);
+          }}
         >
-          <span className="material-symbols-outlined text-lg">arrow_back</span>
-        </button>
-
-        <div className="flex items-center gap-2">
-          {slides.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              aria-label={`Go to step ${i + 1}`}
-              onClick={() => goTo(i)}
-              className="py-2"
+          {/* The outgoing slide keeps its key, so it stays mounted (no restart)
+              while it animates out beside the incoming one. */}
+          {exitSlide ? (
+            <section
+              key={exitSlide.key}
+              className={`ob-slide ${exitSlide.className} ${exiting!.dir > 0 ? "is-exit-next" : "is-exit-prev"}`}
+              aria-hidden="true"
             >
-              <motion.span
-                className={`block h-[6px] rounded-full ${
-                  i === current ? "bg-accent-strong" : "bg-white"
-                }`}
-                animate={{
-                  width: i === current ? 24 : 6,
-                  opacity: i === current ? 1 : 0.3,
-                }}
-                transition={{ duration: 0.3 }}
-              />
-            </button>
-          ))}
+              {exitSlide.content}
+            </section>
+          ) : null}
+          <section key={slide.key} className={`ob-slide ${slide.className} ${enterClass}`} aria-label={slide.label}>
+            {slide.content}
+          </section>
         </div>
 
-        {slide.hideNext ? (
-          <span className="size-11" aria-hidden />
-        ) : (
-          <button
-            type="button"
-            onClick={() => paginate(1)}
-            aria-label="Next"
-            className="flex size-11 items-center justify-center rounded-full bg-accent text-[var(--accent-ink)] transition active:scale-95"
-          >
-            <span className="material-symbols-outlined text-lg">arrow_forward</span>
-          </button>
-        )}
-      </div>
-    </div>
-  );
+        {tour ? (
+          <footer className="ob-foot">
+            <nav className="ob-dots" aria-label="Onboarding progress">
+              {dots}
+            </nav>
+            <div className="btn-stack">
+              {slide.actions ?? (
+                <>
+                  <button className="btn btn--primary" type="button" onClick={() => paginate(1)}>
+                    Next
+                  </button>
+                  <button className="btn btn--plain" type="button" onClick={() => goTo(last)}>
+                    Skip
+                  </button>
+                </>
+              )}
+            </div>
+          </footer>
+        ) : null}
+      </main>
+    );
   }
 );

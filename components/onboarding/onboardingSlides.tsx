@@ -1,189 +1,156 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { OnboardingCard } from "./OnboardingCard";
 import { BrandMark } from "@/components/brand/Brand";
+import { Icon, type SolarIconName } from "@/components/ui/Icon";
+import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
+import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 
 export interface TeachingSlide {
   key: string;
+  /** Accessible name of the slide. */
+  label: string;
   eyebrow: string;
-  icon: string;
+  icon: SolarIconName;
   title: ReactNode;
   body: ReactNode;
   visual: ReactNode;
 }
 
-// ─── Mini feature previews ──────────────────────────────────────────────────
+// ─── Mini feature previews (sample figures, shown in the user's currency) ──
 
 function WelcomeVisual() {
-  const reduce = useReducedMotion();
   return (
-    <div className="relative flex items-center justify-center">
-      {!reduce && (
-        <motion.span
-          aria-hidden
-          className="absolute rounded-full border border-white/10"
-          initial={{ width: 96, height: 96, opacity: 0.5 }}
-          animate={{ width: 200, height: 200, opacity: 0 }}
-          transition={{ duration: 2.4, repeat: Infinity, ease: "easeOut" }}
-        />
-      )}
-      <span
-        aria-hidden
-        className="absolute size-[168px] rounded-full border border-white/[0.07]"
-      />
-      <div className="flex size-24 items-center justify-center rounded-[28px] bg-accent">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <BrandMark className="h-14 w-auto text-foreground" />
-      </div>
+    <div className="ob-welcome">
+      <span className="ob-ring ob-ring--pulse" aria-hidden="true" />
+      <span className="ob-ring ob-ring--outer" aria-hidden="true" />
+      <span className="ob-ring ob-ring--inner" aria-hidden="true" />
+      <span className="ob-welcome-tile">
+        <BrandMark />
+      </span>
     </div>
   );
 }
 
-function MiniFrame({ children }: { children: ReactNode }) {
-  return (
-    <div className="w-full max-w-[300px] rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      {children}
-    </div>
-  );
-}
+const SEGMENTS = 24;
+const FILLED = 16; // ~66% spent
 
 function BudgetVisual() {
-  const reduce = useReducedMotion();
-  const SEGMENTS = 24;
-  const FILLED = 16; // ~66% spent
+  const fmt = useFormatCurrency();
   return (
-    <MiniFrame>
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-white/40">
-          Budget left
-        </span>
-        <span className="text-[10px] font-medium text-white/30">June</span>
+    <div className="card ob-frame">
+      <div className="ob-frame-top">
+        <span className="card-label">Budget left</span>
+        <span className="card-label">June</span>
       </div>
-      <div className="mt-2 flex items-baseline gap-1">
-        <span className="text-base text-white/50">₹</span>
-        <AnimatedNumber
-          value={12400}
-          className="font-display text-4xl font-bold tracking-tight tabular-nums text-white"
-        />
-      </div>
-      <div className="mt-4 flex gap-[3px]">
-        {Array.from({ length: SEGMENTS }).map((_, i) => (
-          <motion.span
+      <p className="figure ob-figure">
+        <CurrencySymbol className="ob-figure-symbol" />
+        <AnimatedNumber value={12400} />
+      </p>
+      <div className="ob-segments" aria-hidden="true">
+        {Array.from({ length: SEGMENTS }, (_, i) => (
+          <span
             key={i}
-            className={`h-7 flex-1 rounded-[2px] ${
-              i < FILLED ? "bg-accent" : "bg-white/15"
-            }`}
-            initial={reduce ? false : { opacity: i < FILLED ? 0.15 : 0.15 }}
-            animate={{ opacity: i < FILLED ? 1 : 0.15 }}
-            transition={{ delay: reduce ? 0 : 0.35 + i * 0.022, duration: 0.18 }}
+            className={i < FILLED ? "is-filled" : undefined}
+            style={{ "--i": i } as CSSProperties}
           />
         ))}
       </div>
-      <div className="mt-2 flex justify-between text-[10px] font-medium text-white/35">
-        <span>₹24,600 spent</span>
-        <span>₹37,000 budget</span>
+      <div className="ob-frame-range">
+        <span>{fmt(24600)} spent</span>
+        <span>{fmt(37000)} budget</span>
       </div>
-    </MiniFrame>
+    </div>
   );
 }
 
 function GrowVisual() {
-  const reduce = useReducedMotion();
+  const gradientId = `ob-spark-fill-${useId().replace(/:/g, "")}`;
   return (
-    <MiniFrame>
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-white/40">
-          Net worth
+    <div className="card ob-frame">
+      <div className="ob-frame-top">
+        <span className="card-label">Net worth</span>
+        <span className="chip chip--positive">
+          <Icon name="solar:arrow-right-up-linear" />
+          +4.2%
         </span>
-        <span className="text-[10px] font-bold text-accent-strong">+4.2%</span>
       </div>
-      <div className="mt-2 flex items-baseline gap-1">
-        <span className="text-base text-white/50">₹</span>
-        <AnimatedNumber
-          value={320000}
-          className="font-display text-4xl font-bold tracking-tight tabular-nums text-white"
+      <p className="figure ob-figure">
+        <CurrencySymbol className="ob-figure-symbol" />
+        <AnimatedNumber value={320000} />
+      </p>
+      <svg className="ob-spark" viewBox="0 0 240 72" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--brand)" stopOpacity="0.28" />
+            <stop offset="1" stopColor="var(--brand)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path
+          className="ob-spark-area"
+          d="M4 60 L40 54 L76 56 L112 40 L148 45 L184 22 L236 8 L236 72 L4 72 Z"
+          fill={`url(#${gradientId})`}
         />
-      </div>
-      <svg viewBox="0 0 240 72" className="mt-3 h-16 w-full" fill="none">
-        <motion.path
+        <path
+          className="ob-spark-line"
           d="M4 60 L40 54 L76 56 L112 40 L148 45 L184 22 L236 8"
-          stroke="var(--accent-strong)"
-          strokeWidth={2}
+          pathLength={1}
+          stroke="var(--brand)"
+          strokeWidth={2.2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={reduce ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
         />
-        <motion.circle
-          cx={236}
-          cy={8}
-          r={3.5}
-          fill="var(--accent-strong)"
-          initial={reduce ? false : { opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: reduce ? 0 : 1.45, duration: 0.3 }}
-        />
+        <circle className="ob-spark-dot" cx={236} cy={8} r={3.5} fill="var(--brand)" />
       </svg>
-    </MiniFrame>
+    </div>
   );
 }
 
 function SmsVisual() {
-  const reduce = useReducedMotion();
+  const fmt = useFormatCurrency();
   return (
-    <div className="w-full max-w-[300px] space-y-2">
-      <div className="rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.04] px-4 py-3">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-white/35">
+    <div className="ob-sms">
+      <div className="ob-bubble">
+        <span className="ob-bubble-meta">
+          <Icon name="solar:chat-square-bold" />
           HDFC Bank · now
         </span>
-        <p className="mt-1 text-[12px] leading-relaxed text-white/70">
-          Rs.450.00 debited at <span className="text-white">SWIGGY</span> on
-          06-Jun. UPI Ref 4521…
+        <p>
+          Rs.450.00 debited at <strong>SWIGGY</strong> on 06-Jun. UPI Ref 4521…
         </p>
       </div>
-      <div className="flex justify-center">
-        <span className="material-symbols-outlined text-base text-white/30">
-          arrow_downward
-        </span>
+      <span className="ob-sms-arrow" aria-hidden="true">
+        <Icon name="solar:arrow-down-linear" />
+      </span>
+      <div className="list ob-logged">
+        <div className="row">
+          <span className="row-icon row-icon--tint" aria-hidden="true">
+            <Icon name="solar:donut-bold" />
+          </span>
+          <span className="row-body">
+            <span className="row-title row-title--strong">Dining Out · {fmt(450)}</span>
+            <span className="row-subtitle text-positive">Auto-logged</span>
+          </span>
+          <Icon name="solar:check-circle-bold" className="ob-logged-check" />
+        </div>
       </div>
-      <motion.div
-        className="flex items-center gap-2 rounded-2xl rounded-tl-sm bg-accent px-4 py-3 text-[var(--accent-ink)]"
-        initial={reduce ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: reduce ? 0 : 0.6, duration: 0.4 }}
-      >
-        <span className="text-base">🍽️</span>
-        <span className="text-[12px] font-semibold">Dining Out · ₹450</span>
-        <span className="ml-auto text-[9px] font-bold uppercase tracking-wide text-[var(--accent-ink)]/60">
-          auto-logged
-        </span>
-      </motion.div>
     </div>
   );
 }
 
 function AiVisual() {
-  const reduce = useReducedMotion();
+  const fmt = useFormatCurrency();
   return (
-    <div className="w-full max-w-[300px] space-y-2">
-      <div className="ml-auto max-w-[82%] rounded-2xl rounded-tr-sm bg-accent px-4 py-2 text-[12px] text-[var(--accent-ink)]">
-        Can I afford dinner out this week?
-      </div>
-      <motion.div
-        className="mr-auto flex max-w-[88%] items-end gap-1 rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.04] px-4 py-2 text-[12px] text-white/75"
-        initial={reduce ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: reduce ? 0 : 0.55, duration: 0.4 }}
-      >
-        <span>
-          You&apos;ve got ₹2,800 left in Wants - enjoy it.
+    <div className="ob-chat">
+      <p className="ob-chat-msg ob-chat-msg--me">Can I afford dinner out this week?</p>
+      <p className="ob-chat-msg ob-chat-msg--cat">
+        <span className="ob-chat-avatar" aria-hidden="true">
+          <BrandMark title="" />
         </span>
-        <span className="text-sm">🐾</span>
-      </motion.div>
+        <span>You&apos;ve got {fmt(2800)} left in Wants - enjoy it.</span>
+      </p>
     </div>
   );
 }
@@ -193,8 +160,9 @@ function AiVisual() {
 export const TEACHING_SLIDES: TeachingSlide[] = [
   {
     key: "welcome",
+    label: "Welcome",
     eyebrow: "AlloCat",
-    icon: "pets",
+    icon: "solar:cat-bold",
     title: (
       <>
         Money, the
@@ -207,8 +175,9 @@ export const TEACHING_SLIDES: TeachingSlide[] = [
   },
   {
     key: "budget",
-    eyebrow: "01 - Budget",
-    icon: "account_balance_wallet",
+    label: "Budget",
+    eyebrow: "Budget",
+    icon: "solar:wallet-bold",
     title: (
       <>
         One number to check,
@@ -221,8 +190,9 @@ export const TEACHING_SLIDES: TeachingSlide[] = [
   },
   {
     key: "grow",
-    eyebrow: "02 - Net worth · debt · goals",
-    icon: "trending_up",
+    label: "Net worth, debt and goals",
+    eyebrow: "Net worth · debt · goals",
+    icon: "solar:graph-up-bold",
     title: (
       <>
         Watch your
@@ -235,8 +205,9 @@ export const TEACHING_SLIDES: TeachingSlide[] = [
   },
   {
     key: "sms",
-    eyebrow: "03 - Auto-tracking · Android",
-    icon: "sms",
+    label: "Auto-tracking",
+    eyebrow: "Auto-tracking · Android",
+    icon: "solar:inbox-in-bold",
     title: (
       <>
         Spends log
@@ -249,8 +220,9 @@ export const TEACHING_SLIDES: TeachingSlide[] = [
   },
   {
     key: "ai",
-    eyebrow: "04 - Ask AlloCat",
-    icon: "auto_awesome",
+    label: "Ask AlloCat",
+    eyebrow: "Ask AlloCat",
+    icon: "solar:magic-stick-3-bold",
     title: (
       <>
         A cat that knows
@@ -263,26 +235,29 @@ export const TEACHING_SLIDES: TeachingSlide[] = [
   },
 ];
 
-// ─── Quiz invite slide (final tour slide, custom footer/CTAs) ──────────────
+// ─── Quiz invite slide (final tour slide) ──────────────────────────────────
 
-const QUIZ_INVITE_TAGS = ["No typing", "~60 sec", "Editable later"];
-
-/** Content for the tour's final slide: sells the upcoming quiz, then hands
- *  off to it (or lets the user skip straight to the dashboard). Not a plain
- *  TeachingSlide since it needs two custom CTAs instead of the deck's Next
- *  button - built by the caller (app/onboarding/page.tsx) with its own
- *  handlers wired to the tour/quiz mode switch. */
-export function QuizInviteCard({
-  onBuildBudget,
-  onSkip,
-}: {
-  onBuildBudget: () => void;
-  onSkip: () => void;
-}) {
+/** Content for the tour's final slide: sells the upcoming quiz. Its two CTAs
+ *  live in the deck footer (QuizInviteActions), wired by app/onboarding/page.tsx
+ *  to the tour/quiz mode switch. */
+export function QuizInviteCard() {
   return (
     <OnboardingCard
-      eyebrow="05 - Your budget"
-      icon="auto_awesome"
+      eyebrow="Your budget"
+      icon="solar:magic-stick-3-bold"
+      visual={
+        <div className="ob-fan" aria-hidden="true">
+          <span className="ob-fan-card">
+            <span className="ob-fan-emoji">🧾</span>Big bills first
+          </span>
+          <span className="ob-fan-card">
+            <span className="ob-fan-emoji">🛒</span>Groceries
+          </span>
+          <span className="ob-fan-card is-on">
+            <span className="ob-fan-emoji">✈️</span>A trip I&apos;ve been putting off
+          </span>
+        </div>
+      }
       title={
         <>
           Tell us about
@@ -292,35 +267,50 @@ export function QuizInviteCard({
       }
       body="A few quick taps about how you live and spend - we'll do the math and hand you a working budget."
       footer={
-        <>
-          <div className="flex flex-wrap gap-2">
-            {QUIZ_INVITE_TAGS.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border border-white/15 px-3 py-1.5 text-[11.5px] font-semibold text-white/55"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={onBuildBudget}
-              className="w-full rounded-pill bg-accent py-4 text-sm font-bold text-[var(--accent-ink)] transition active:scale-[0.98]"
-            >
-              Build my budget
-            </button>
-            <button
-              type="button"
-              onClick={onSkip}
-              className="w-full py-2 text-xs font-bold uppercase tracking-widest text-white/45 transition hover:text-white/80"
-            >
-              I&apos;ll explore first
-            </button>
-          </div>
-        </>
+        <ul className="ob-tags" aria-label="About the quiz">
+          <li className="chip">
+            <Icon name="solar:hand-shake-linear" />
+            No typing
+          </li>
+          <li className="chip">
+            <Icon name="solar:stopwatch-linear" />
+            ~60 sec
+          </li>
+          <li className="chip">
+            <Icon name="solar:pen-2-linear" />
+            Editable later
+          </li>
+        </ul>
       }
     />
+  );
+}
+
+export function QuizInviteActions({
+  onBuildBudget,
+  onSkip,
+  skipping,
+}: {
+  onBuildBudget: () => void;
+  onSkip: () => void;
+  /** True while "I'll explore first" is marking the profile onboarded. */
+  skipping: boolean;
+}) {
+  return (
+    <>
+      <button className="btn btn--primary" type="button" onClick={onBuildBudget} disabled={skipping}>
+        Build my budget
+      </button>
+      <button
+        className="btn btn--plain"
+        type="button"
+        onClick={onSkip}
+        disabled={skipping}
+        aria-busy={skipping}
+      >
+        <span className="spinner" aria-hidden="true" />
+        <span className="btn-hide-busy">I&apos;ll explore first</span>
+      </button>
+    </>
   );
 }

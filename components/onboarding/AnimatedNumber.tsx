@@ -8,12 +8,14 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
 
 interface AnimatedNumberProps {
   value: number;
   /** Seconds for the count-up. */
   duration?: number;
-  /** Format the interpolated value to a string. Defaults to en-IN grouping. */
+  /** Format the interpolated value to a string. Defaults to grouping in the
+   *  user's currency locale. */
   format?: (v: number) => string;
   className?: string;
 }
@@ -29,9 +31,10 @@ export function AnimatedNumber({
   className,
 }: AnimatedNumberProps) {
   const reduce = useReducedMotion();
+  const { def } = useCurrency();
   const mv = useMotionValue(0);
   const text = useTransform(mv, (v) =>
-    format ? format(v) : Math.round(v).toLocaleString("en-IN")
+    format ? format(v) : Math.round(v).toLocaleString(def.locale)
   );
 
   useEffect(() => {

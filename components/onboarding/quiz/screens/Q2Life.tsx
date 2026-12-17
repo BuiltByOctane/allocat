@@ -7,6 +7,8 @@ import type { QuizAction, QuizAnswersState } from "../useQuizAnswers";
 import type { OnboardingDeckHandle } from "../../OnboardingDeck";
 import { LIFE_CHIPS } from "@/lib/budget/quizMapping";
 
+const TITLE = "What do you pay for every month?";
+
 export interface Q2LifeProps {
   answers: QuizAnswersState;
   dispatch: (action: QuizAction) => void;
@@ -19,7 +21,7 @@ export function Q2Life({ answers, dispatch, deckNav }: Q2LifeProps) {
   return (
     <QuizQuestionShell
       eyebrow="Question 2 of 5"
-      title="What do you pay for every month?"
+      title={TITLE}
       reassurance="Tap everything that sounds like you"
       onSkip={() => {
         haptic.selection();
@@ -29,19 +31,19 @@ export function Q2Life({ answers, dispatch, deckNav }: Q2LifeProps) {
       footer={
         answers.life.length > 0 ? (
           <button
+            className="btn btn--primary"
             type="button"
             onClick={() => {
               haptic.selection();
               deckNav.next();
             }}
-            className="w-full rounded-pill bg-accent py-4 text-sm font-bold text-[var(--accent-ink)] transition active:scale-[0.98]"
           >
             Next
           </button>
         ) : null
       }
     >
-      <div className="flex flex-wrap gap-2">
+      <div className="ob-chips" role="group" aria-label={TITLE}>
         {LIFE_CHIPS.map((chip) => (
           <QuizChip
             key={chip.id}

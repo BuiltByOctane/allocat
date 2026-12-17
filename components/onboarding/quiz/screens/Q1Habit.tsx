@@ -7,11 +7,13 @@ import type { QuizAction, QuizAnswersState } from "../useQuizAnswers";
 import type { OnboardingDeckHandle } from "../../OnboardingDeck";
 import type { HabitId } from "@/lib/budget/quizMapping";
 
-const OPTIONS: { id: HabitId; label: string }[] = [
-  { id: "no-savings", label: "😅 It just… goes. Not sure where." },
-  { id: "bills-first", label: "🧾 Big bills first, the rest disappears" },
-  { id: "save-first", label: "🐿️ I put some aside before spending" },
+const OPTIONS: { id: HabitId; emoji: string; label: string }[] = [
+  { id: "no-savings", emoji: "😅", label: "It just… goes. Not sure where." },
+  { id: "bills-first", emoji: "🧾", label: "Big bills first, the rest disappears" },
+  { id: "save-first", emoji: "🐿️", label: "I put some aside before spending" },
 ];
+
+const TITLE = "Where does your money usually go?";
 
 export interface Q1HabitProps {
   answers: QuizAnswersState;
@@ -25,13 +27,14 @@ export function Q1Habit({ answers, dispatch, deckNav }: Q1HabitProps) {
   function select(id: HabitId) {
     haptic.selection();
     dispatch({ type: "SET_HABIT", habit: id });
-    deckNav.next();
+    // Let the checkmark land before the step slides away.
+    setTimeout(() => deckNav.next(), 220);
   }
 
   return (
     <QuizQuestionShell
       eyebrow="Question 1 of 5"
-      title="Where does your money usually go?"
+      title={TITLE}
       reassurance="Be honest — no one's judging 🐱"
       onSkip={() => {
         haptic.selection();
@@ -39,14 +42,17 @@ export function Q1Habit({ answers, dispatch, deckNav }: Q1HabitProps) {
         deckNav.next();
       }}
     >
-      {OPTIONS.map((o) => (
-        <QuizOptionCard
-          key={o.id}
-          label={o.label}
-          active={!answers.habitSkipped && answers.habit === o.id}
-          onSelect={() => select(o.id)}
-        />
-      ))}
+      <div className="list ob-options" role="radiogroup" aria-label={TITLE}>
+        {OPTIONS.map((o) => (
+          <QuizOptionCard
+            key={o.id}
+            emoji={o.emoji}
+            label={o.label}
+            active={!answers.habitSkipped && answers.habit === o.id}
+            onSelect={() => select(o.id)}
+          />
+        ))}
+      </div>
     </QuizQuestionShell>
   );
 }

@@ -8,7 +8,11 @@ import {
   type DeckSlide,
 } from "@/components/onboarding/OnboardingDeck";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
-import { QuizInviteCard, TEACHING_SLIDES } from "@/components/onboarding/onboardingSlides";
+import {
+  QuizInviteActions,
+  QuizInviteCard,
+  TEACHING_SLIDES,
+} from "@/components/onboarding/onboardingSlides";
 import { QuizFlow } from "@/components/onboarding/quiz/QuizFlow";
 import { markUserAsOnboarded } from "@/lib/actions/profile";
 import { track } from "@/lib/analytics/client";
@@ -19,6 +23,7 @@ export default function OnboardingFlow() {
   const router = useRouter();
   const qc = useQueryClient();
   const [mode, setMode] = useState<"tour" | "quiz">("tour");
+  const [skipping, setSkipping] = useState(false);
 
   // Warm the dashboard route + data so landing after onboarding has no skeleton.
   useEffect(() => {
@@ -32,6 +37,8 @@ export default function OnboardingFlow() {
   }, [router, qc]);
 
   async function skipToExplore() {
+    if (skipping) return;
+    setSkipping(true);
     track("onboarding_completed", { path: "explore" });
     try {
       await markUserAsOnboarded();
@@ -53,6 +60,8 @@ export default function OnboardingFlow() {
   const slides: DeckSlide[] = [
     ...TEACHING_SLIDES.map((s) => ({
       key: s.key,
+      label: s.label,
+      className: "ob-teach",
       content: (
         <OnboardingCard
           eyebrow={s.eyebrow}
@@ -65,12 +74,18 @@ export default function OnboardingFlow() {
     })),
     {
       key: "invite",
-      hideNext: true,
-      content: (
-        <QuizInviteCard onBuildBudget={() => setMode("quiz")} onSkip={skipToExplore} />
+      label: "Your budget",
+      className: "ob-teach",
+      content: <QuizInviteCard />,
+      actions: (
+        <QuizInviteActions
+          onBuildBudget={() => setMode("quiz")}
+          onSkip={skipToExplore}
+          skipping={skipping}
+        />
       ),
     },
   ];
 
-  return <OnboardingDeck slides={slides} />;
+  return <OnboardingDeck variant="tour" slides={slides} />;
 }

@@ -5,7 +5,8 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #111113;
+  /* Outside the 480px story frame: the app background (wrapped.html). */
+  background: var(--screen-bg), var(--phone-bg);
   display: flex;
   justify-content: center;
   color: #111113;
@@ -66,15 +67,13 @@
   align-items: center;
   z-index: 30;
 }
+/* Kit .icon-btn, pinned to light glass: the story frame is always light graph paper. */
 .close {
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
   color: #111113;
-  background: transparent;
-  border: 0;
+  background-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(17, 17, 19, 0.12),
+    0 4px 14px -8px rgba(17, 17, 19, 0.35);
 }
 
 .tapPrev, .tapNext { position: absolute; top: 0; bottom: 0; z-index: 20; }

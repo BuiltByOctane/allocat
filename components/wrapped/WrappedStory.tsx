@@ -1,9 +1,9 @@
 "use client";
 
-import { Volume2, VolumeX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { track } from "@/lib/analytics/client";
+import { Icon, type SolarIconName } from "@/components/ui/Icon";
 import { useWrapped } from "@/lib/hooks/useWrapped";
 import type { WrappedPayload } from "@/lib/wrapped/payload";
 import type { SlideId } from "@/lib/wrapped/slides";
@@ -33,11 +33,10 @@ const HOLD_MS = 180;
 /** Dev preview only (app/dev/wrapped): render a fixed payload, no fetch. */
 export function WrappedPreview({ data }: { data: WrappedPayload }) {
   const router = useRouter();
-  const zoom = useTextZoom();
   return (
-    <div className={`${s.root} ${wrappedFontVars}`} style={{ ["--tz" as string]: String(1 / zoom) }}>
+    <StoryRoot>
       <Player data={data} onExit={() => router.refresh()} />
-    </div>
+    </StoryRoot>
   );
 }
 
@@ -45,68 +44,78 @@ export function WrappedPreview({ data }: { data: WrappedPayload }) {
 export default function WrappedStory() {
   const router = useRouter();
   const { data: res, isPending, refetch, isFetching } = useWrapped();
-  const exit = useCallback(() => router.push("/dashboard"), [router]);
+  // Close returns to where Wrapped was opened from (dashboard banner, Profile, What's new).
+  const exit = useCallback(() => {
+    if (window.history.length > 1) router.back();
+    else router.push("/dashboard");
+  }, [router]);
 
   const failReason = res && !res.ok ? res.reason : null;
   useEffect(() => {
     if (failReason) track("wrapped_load_failed", { reason: failReason });
   }, [failReason]);
 
-  let body;
-  if (res?.ok) {
-    body = <Player data={res.data} onExit={exit} />;
-  } else if (isPending) {
-    body = <Message title="opening your envelope…" onExit={exit} />;
-  } else if (res && !res.ok && res.reason === "closed") {
-    const early = new Date() < new Date(2026, 11, 4);
-    body = early ? (
-      <Message title="not yet!" text="Your 2026 Wrapped opens on December 4." onExit={exit} />
-    ) : (
-      <Message title="closed for now" text="Wrapped isn't available right now. Check back soon." onExit={exit} />
-    );
-  } else {
-    body = (
-      <Message
-        title="couldn't open it"
-        text="Check your connection and try again."
-        onExit={exit}
-        action={{ label: isFetching ? "Trying…" : "Try again", onClick: () => void refetch() }}
-      />
-    );
+  if (!res?.ok) {
+    let state: StateProps;
+    if (isPending) {
+      state = { icon: "solar:gift-bold", title: "Opening your envelope…", busy: true };
+    } else if (res && !res.ok && res.reason === "closed") {
+      const early = new Date() < new Date(2026, 11, 4);
+      state = early
+        ? { icon: "solar:calendar-bold", title: "Not yet!", text: "Your 2026 Wrapped opens on December 4." }
+        : { icon: "solar:gift-bold", title: "Closed for now", text: "Wrapped isn't available right now. Check back soon." };
+    } else {
+      state = {
+        icon: "solar:cloud-cross-bold",
+        title: "Couldn't open it",
+        text: "Check your connection and try again.",
+        action: { label: isFetching ? "Trying…" : "Try again", onClick: () => void refetch() },
+      };
+    }
+    return <WrappedState {...state} onExit={exit} />;
   }
 
+  return <StoryRoot><Player data={res.data} onExit={exit} /></StoryRoot>;
+}
+
+/** Fixed full-screen root; --tz cancels Android's system font scaling on every Wrapped font size. */
+function StoryRoot({ children }: { children: React.ReactNode }) {
   const zoom = useTextZoom();
-  // --tz cancels Android's system font scaling on every Wrapped font size.
   return (
     <div className={`${s.root} ${wrappedFontVars}`} style={{ ["--tz" as string]: String(1 / zoom) }}>
-      {body}
+      {children}
     </div>
   );
 }
 
-function Message({ title, text, onExit, action }: {
+type StateProps = {
+  icon: SolarIconName;
   title: string;
   text?: string;
-  onExit?: () => void;
+  busy?: boolean;
   action?: { label: string; onClick: () => void };
-}) {
+};
+
+/** Loading / closed / error: kit empty state on the app background (wrapped.html chrome). */
+function WrappedState({ icon, title, text, busy, action, onExit }: StateProps & { onExit: () => void }) {
   return (
-    <div className={s.frame}>
-      {onExit && (
-        <div className={s.top} style={{ justifyContent: "flex-end" }}>
-          <button type="button" aria-label="Close" className={s.close} onClick={onExit}><X size={22} /></button>
-        </div>
-      )}
-      <div className={s.slide}>
-        <div className={s.center}>
-          <span className={`${s.serif} ${s.up}`} style={{ fontSize: 54 }}>{title}</span>
-          {text && <span className={s.ui} style={{ fontWeight: 600, fontSize: 15 }}>{text}</span>}
-          {action && (
-            <button type="button" className={`${s.btn} ${s.btnPrimary}`} style={{ flex: "none", padding: "0 26px" }} onClick={action.onClick}>
-              {action.label}
-            </button>
-          )}
-        </div>
+    <div className="wrapped-state" aria-busy={busy || undefined}>
+      <div className="wrapped-state-top">
+        <button type="button" className="icon-btn" aria-label="Close Wrapped" onClick={onExit}>
+          <Icon name="solar:close-linear" />
+        </button>
+      </div>
+      <div className="empty wrapped-state-body" role="status">
+        <span className={`empty-icon${busy ? " wrapped-state-pulse" : ""}`}>
+          <Icon name={icon} />
+        </span>
+        <p className="empty-title">{title}</p>
+        {text ? <p className="empty-text">{text}</p> : null}
+        {action ? (
+          <button type="button" className="btn btn--tinted btn--sm" onClick={action.onClick}>
+            {action.label}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -180,13 +189,15 @@ function Player({ data, onExit }: { data: WrappedPayload; onExit: () => void }) 
       <div className={s.top}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/wrapped/logo.svg" alt="AlloCat" style={{ height: 22, opacity: isReveal ? 0 : 1 }} />
-        <div style={{ display: "flex" }}>
+        <div style={{ display: "flex", gap: 8 }}>
           {music.available && (
-            <button type="button" aria-label={music.muted ? "Play music" : "Mute music"} className={s.close} onClick={music.toggleMute}>
-              {music.muted ? <VolumeX size={21} /> : <Volume2 size={21} />}
+            <button type="button" aria-label={music.muted ? "Play music" : "Mute music"} className={`icon-btn ${s.close}`} onClick={music.toggleMute}>
+              {music.muted ? <Icon name="solar:volume-cross-linear" /> : <Icon name="solar:volume-loud-linear" />}
             </button>
           )}
-          <button type="button" aria-label="Close" className={s.close} onClick={onExit}><X size={22} /></button>
+          <button type="button" aria-label="Close Wrapped" className={`icon-btn ${s.close}`} onClick={onExit}>
+            <Icon name="solar:close-linear" />
+          </button>
         </div>
       </div>
 

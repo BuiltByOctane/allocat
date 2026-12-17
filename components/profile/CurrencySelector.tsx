@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Wallet, ChevronDown, ChevronUp, Check } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { Row, Sheet } from "@/components/kit";
+import { Icon } from "@/components/ui/Icon";
 import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency/catalog";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useUpdateCurrency } from "@/lib/hooks/useUpdateCurrency";
 
-export default function CurrencySelector() {
+/** Preferences row: display currency, chosen from a sheet. Renders an `<li>`. */
+export default function CurrencyRow() {
   const { code } = useCurrency();
   const update = useUpdateCurrency();
   const [open, setOpen] = useState(false);
@@ -16,61 +17,48 @@ export default function CurrencySelector() {
   const activeDef = CURRENCIES.find((c) => c.code === active) ?? CURRENCIES[0];
 
   return (
-    <Card compact className="p-0 overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-3 p-3.5 text-left"
-      >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-tile text-muted-foreground">
-          <Wallet size={18} strokeWidth={1.7} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[13.5px] font-bold text-foreground">Currency</div>
-          <div className="text-[10.5px] font-medium text-muted-foreground mt-0.5">
-            Display preference · {activeDef.code} {activeDef.symbol}
-          </div>
-        </div>
-        {open ? (
-          <ChevronUp size={18} strokeWidth={1.7} className="text-muted-foreground" />
-        ) : (
-          <ChevronDown size={18} strokeWidth={1.7} className="text-muted-foreground" />
-        )}
-      </button>
-
-      {open && (
-        <div className="border-t border-border max-h-72 overflow-y-auto">
+    <>
+      <Row
+        icon="solar:dollar-bold"
+        tone="green"
+        title="Currency"
+        value={`${activeDef.code} ${activeDef.symbol}`}
+        onClick={() => setOpen(true)}
+        chevron
+      />
+      <Sheet open={open} onOpenChange={setOpen} title="Currency">
+        <ul className="list me-options">
           {CURRENCIES.map((c) => {
             const selected = c.code === active;
             return (
-              <button
-                key={c.code}
-                type="button"
-                disabled={update.isPending}
-                onClick={() => update.mutate(c.code)}
-                className={`w-full flex justify-between items-center px-3.5 py-3 border-b border-border last:border-0 transition-colors ${
-                  selected ? "bg-muted" : "hover:bg-muted/50"
-                } disabled:opacity-50`}
-              >
-                <div className="flex items-center gap-3 text-left">
-                  <span className="figure text-sm w-12 text-foreground">{c.code}</span>
-                  <span className="text-sm font-medium text-foreground">{c.label}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="figure text-xs text-muted-foreground">{c.symbol}</span>
-                  {selected && <Check size={18} strokeWidth={2} className="text-foreground" />}
-                </div>
-              </button>
+              <li key={c.code}>
+                <button
+                  type="button"
+                  className="row me-option"
+                  aria-pressed={selected}
+                  disabled={update.isPending}
+                  onClick={() => {
+                    if (!selected) update.mutate(c.code);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="me-option-code">{c.code}</span>
+                  <span className="row-body">
+                    <span className="row-title">{c.label}</span>
+                  </span>
+                  <span className="row-value">{c.symbol}</span>
+                  {selected && <Icon name="solar:check-circle-bold" className="me-option-check" />}
+                </button>
+              </li>
             );
           })}
-        </div>
-      )}
-
-      {update.isError && (
-        <div className="px-3.5 py-2 text-[11px] text-neg border-t border-border">
-          {(update.error as Error).message}
-        </div>
-      )}
-    </Card>
+        </ul>
+        {update.isError && (
+          <p className="sheet-error" role="alert">
+            {(update.error as Error).message}
+          </p>
+        )}
+      </Sheet>
+    </>
   );
 }

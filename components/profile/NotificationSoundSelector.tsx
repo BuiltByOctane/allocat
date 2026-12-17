@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
-import { Card } from "@/components/ui/Card";
+import { Row, Sheet } from "@/components/kit";
+import { Icon } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import {
   NOTIF_SOUNDS,
@@ -12,20 +12,20 @@ import {
   nativeSoundKey,
   type NotifSoundId,
 } from "@/lib/native/notifSounds";
-import {
-  notifSound,
-  setNotifSound,
-  confirmAutoAllocate,
-} from "@/lib/sms/notifPrefs";
+import { notifSound, setNotifSound, confirmAutoAllocate } from "@/lib/sms/notifPrefs";
 import { SmsReader } from "@/lib/native/SmsReader";
 
-export default function NotificationSoundSelector() {
+/** Notifications row: the alert tone (native only), chosen in a sheet with tap-to-preview. Renders an `<li>`. */
+export default function NotificationSoundRow() {
   const haptic = useHaptic();
   const [sound, setSound] = useState<NotifSoundId>(DEFAULT_NOTIF_SOUND);
   const [hydrated, setHydrated] = useState(false);
+  const [open, setOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    // The stored sound lives in localStorage (client-only).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSound(notifSound());
     setHydrated(true);
   }, []);
@@ -58,43 +58,40 @@ export default function NotificationSoundSelector() {
   }
 
   return (
-    <Card className="flex flex-col gap-3.5">
-      <div className="flex items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-tile text-muted-foreground">
-          <Bell size={18} strokeWidth={1.7} />
+    <>
+      <Row
+        icon="solar:music-note-bold"
+        tone="pink"
+        title="Notification sound"
+        value={hydrated ? notifSoundLabel(sound) : undefined}
+        onClick={() => setOpen(true)}
+        chevron
+      />
+      <Sheet open={open} onOpenChange={setOpen} title="Notification sound" description="Tap a sound to hear it.">
+        <ul className="list me-options">
+          {NOTIF_SOUNDS.map((s) => {
+            const selected = hydrated && sound === s.id;
+            return (
+              <li key={s.id}>
+                <button type="button" className="row me-option" aria-pressed={selected} onClick={() => select(s.id)}>
+                  <span className="row-icon tone-pink">
+                    <Icon name="solar:music-note-bold" />
+                  </span>
+                  <span className="row-body">
+                    <span className="row-title">{s.label}</span>
+                  </span>
+                  {selected && <Icon name="solar:check-circle-bold" className="me-option-check" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="sheet-actions">
+          <button type="button" className="btn btn--primary" onClick={() => setOpen(false)}>
+            Done
+          </button>
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[13.5px] font-bold text-foreground leading-none">
-            Notification sound
-          </p>
-          <p
-            className="text-[10.5px] font-medium text-muted-foreground mt-1"
-            suppressHydrationWarning
-          >
-            {hydrated ? notifSoundLabel(sound) : "Alert tone"}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 pl-12">
-        {NOTIF_SOUNDS.map((s) => {
-          const active = hydrated && sound === s.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => select(s.id)}
-              aria-pressed={active}
-              className={`px-3 h-8 rounded-pill text-[11.5px] font-bold transition-transform active:scale-95 ${
-                active
-                  ? "bg-foreground text-card"
-                  : "bg-tile text-muted-foreground"
-              }`}
-            >
-              {s.label}
-            </button>
-          );
-        })}
-      </div>
-    </Card>
+      </Sheet>
+    </>
   );
 }

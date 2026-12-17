@@ -8,6 +8,7 @@
 @import "./kit/screens/budget.css";
 @import "./kit/screens/chat.css";
 @import "./kit/screens/wealth.css";
+@import "./kit/screens/profile.css";
 
 @theme inline {
   --color-background: var(--background);

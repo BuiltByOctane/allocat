@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "./kit/tokens.css";
-@import "./kit/shell.css";
 @import "./kit/ui.css";
 @import "./kit/paw-watermark.css";
+/* After ui.css: its page-frame and sheet rules adapt the kit's phone-mock
+   versions to the real document and must win (same layer, later wins). */
+@import "./kit/shell.css";
 @import "./kit/screens/home.css";
 @import "./kit/screens/budget.css";
 @import "./kit/screens/chat.css";
@@ -20,7 +22,6 @@
 @import "./kit/screens/wrapped.css";
 @import "./kit/screens/auth.css";
 @import "./kit/screens/onboarding.css";
-@import "./kit/screens/budget-setup.css";
 @import "./kit/screens/system.css";
 
 @theme inline {

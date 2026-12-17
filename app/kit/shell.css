@@ -50,7 +50,7 @@ a {
     flex: none;
     width: 100%;
     overflow: visible;
-    padding: 8px var(--gutter) 40px;
+    padding: 16px var(--gutter) 40px;
     animation: screen-in 0.32s var(--ease-out) backwards;
   }
 

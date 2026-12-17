@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getDB } from "@/lib/db";
 import { getBudgetFromIDB } from "@/lib/hooks/useBudget";
@@ -11,9 +10,12 @@ import { generateMonthlySummary } from "@/lib/actions/monthly-summary";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useTourDriver } from "@/lib/tour/useTourDriver";
-import { Card } from "@/components/ui/Card";
-import { CurrencyText } from "@/components/ui/CurrencyText";
-import { Progress } from "@/components/ui/Progress";
+import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
+import { Empty, IconBtn, NavBar, Page, PageHead } from "@/components/kit";
+import { Icon } from "@/components/ui/Icon";
+import { categoryIcon } from "@/lib/icons/categoryIcon";
+import { catVar, type CatKey } from "@/lib/theme/dataViz";
+import { categoryTone } from "@/components/budget/CategoryRing";
 import { rangeForLabelIDB } from "@/lib/budget/periodIDB";
 import {
   formatPeriodLabel,
@@ -27,6 +29,10 @@ interface CategorySummary {
   id: string;
   name: string;
   icon: string | null;
+  /** Category palette key, when the user picked one. */
+  color: string | null;
+  /** Position in the budget (drives the fallback kit tone, as on Budget). */
+  index: number;
   allocated: number;
   spent: number;
 }
@@ -90,11 +96,16 @@ async function computeSummary(month: number, year: number, range: PeriodRange): 
 
   const db = getDB();
 
+  // Colours aren't on the budget view; read them from the IDB category rows.
+  const colorRows = budget ? await db.categories.bulkGet(budget.categories.map((c) => c.id)) : [];
+
   const categories: CategorySummary[] = budget
-    ? budget.categories.map((c) => ({
+    ? budget.categories.map((c, index) => ({
         id: c.id,
         name: c.name,
         icon: c.icon ?? null,
+        color: colorRows[index]?.color ?? null,
+        index,
         allocated: Number(c.allocated),
         spent: Number(c.spent),
       }))
@@ -162,9 +173,70 @@ async function computeSummary(month: number, year: number, range: PeriodRange): 
   };
 }
 
+/** "Current / Finished / Upcoming cycle" under the month name. */
+function cycleState(range: PeriodRange): { label: string; live: boolean } {
+  const today = toISODate(new Date());
+  if (range.end < today) return { label: "Finished cycle", live: false };
+  if (range.start > today) return { label: "Upcoming cycle", live: false };
+  return { label: "Current cycle", live: true };
+}
+
+/** `--row-color` for a category: its chosen colour, else the kit tone by position (Budget agrees). */
+function categoryPaint(c: CategorySummary): { className?: string; style?: CSSProperties } {
+  if (c.color) return { style: { "--row-color": catVar(c.color as CatKey) } as CSSProperties };
+  return { className: `tone-${categoryTone(c.index)}` };
+}
+
+const DONUT_R = 48;
+const DONUT_STROKE = 10;
+const DONUT_C = 2 * Math.PI * DONUT_R;
+
+function Donut({ categories, totalSpent, label }: { categories: CategorySummary[]; totalSpent: number; label: string }) {
+  // Round caps add stroke/2 at each end, so trim that plus a small gap per slice.
+  const trim = categories.length > 1 ? DONUT_STROKE + 4 : 0;
+  let offset = 0;
+  const description = categories
+    .map((c) => `${c.name} ${totalSpent > 0 ? Math.round((c.spent / totalSpent) * 100) : 0}%`)
+    .join(", ");
+  return (
+    <svg className="report-donut" viewBox="0 0 120 120" role="img" aria-label={`Share of spending by category: ${description}`}>
+      <circle className="donut-track" cx="60" cy="60" r={DONUT_R} strokeWidth={DONUT_STROKE} />
+      {totalSpent > 0 &&
+        categories.map((c) => {
+          const length = (c.spent / totalSpent) * DONUT_C;
+          const start = offset;
+          offset += length;
+          if (c.spent <= 0) return null;
+          const visible = Math.max(0.01, length - trim);
+          const paint = categoryPaint(c);
+          return (
+            <circle
+              key={c.id}
+              className={paint.className ? `donut-slice ${paint.className}` : "donut-slice"}
+              style={paint.style}
+              cx="60"
+              cy="60"
+              r={DONUT_R}
+              strokeWidth={DONUT_STROKE}
+              strokeDasharray={`${visible.toFixed(2)} ${(DONUT_C - visible).toFixed(2)}`}
+              strokeDashoffset={(-(start + trim / 2)).toFixed(2)}
+              transform="rotate(-90 60 60)"
+            />
+          );
+        })}
+      <text className="donut-value" x="60" y="61" textAnchor="middle" textLength={label.length > 9 ? 84 : undefined} lengthAdjust="spacingAndGlyphs">
+        {label}
+      </text>
+      <text className="donut-caption" x="60" y="76" textAnchor="middle">
+        spent
+      </text>
+    </svg>
+  );
+}
+
 export default function ReportsPage() {
-  const router = useRouter();
   const haptic = useHaptic();
+  const fmt = useFormatCurrency();
   const { code: currencyCode } = useCurrency();
   useTourDriver("reports");
 
@@ -198,7 +270,7 @@ export default function ReportsPage() {
   const [genError, setGenError] = useState(false);
 
   // Grow the notes editor to fit its content (no inner scroll). CSS
-  // `field-sizing-content` handles this natively on Chromium (the Android
+  // `field-sizing: content` handles this natively on Chromium (the Android
   // WebView); the JS below is the fallback for browsers without it and keeps
   // the height correct on mount, month switch, and AI-generated fills.
   const notesRef = useRef<HTMLTextAreaElement | null>(null);
@@ -206,8 +278,7 @@ export default function ReportsPage() {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }
-  // Callback ref: fires when the textarea actually mounts (it renders only
-  // after the loading gate opens), so the first sizing isn't missed.
+  // Callback ref: fires when the textarea actually mounts, so the first sizing isn't missed.
   const setNotesRef = useCallback((el: HTMLTextAreaElement | null) => {
     notesRef.current = el;
     if (el) autosize(el);
@@ -236,6 +307,7 @@ export default function ReportsPage() {
     () => (range ? formatPeriodLabel(range, startDay) : ""),
     [range, startDay],
   );
+  const state = range ? cycleState(range) : null;
 
   // Step by DATE through budget cycles, so absorbed labels are skipped.
   async function shiftMonth(delta: 1 | -1) {
@@ -299,228 +371,261 @@ export default function ReportsPage() {
   const canGenerate =
     !!summary?.budgetId && !!range && isPastPeriod(range) && notes.trim().length === 0;
 
-  const maxCatValue = Math.max(
-    1,
-    ...(summary?.categories.map((c) => Math.max(c.allocated, c.spent)) ?? [1]),
-  );
-
-  const remaining = (summary?.totalBudget ?? 0) - (summary?.totalSpent ?? 0);
+  const hasBudget = !!summary?.budgetId && summary.categories.length > 0;
+  const categories = summary?.categories ?? [];
+  const maxCatValue = Math.max(1, ...categories.map((c) => Math.max(c.allocated, c.spent)));
+  const totalSpent = summary?.totalSpent ?? 0;
+  const totalBudget = summary?.totalBudget ?? 0;
+  const remaining = totalBudget - totalSpent;
+  const used = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
+  const topMerchants = summary?.topMerchants ?? [];
+  const biggest = topMerchants[0]?.amount || 1;
 
   return (
-    <div className="px-4 pt-4 flex flex-col gap-3">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-1 pt-1">
-        <button
-          onClick={() => { haptic.light(); router.back(); }}
-          aria-label="Back"
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-        >
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-        </button>
-        <div>
-          <h1 className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] text-foreground">
-            Monthly report
-          </h1>
-          <p className="text-[11px] font-medium text-muted-foreground mt-1">
-            Spending recap &amp; notes
-          </p>
-        </div>
-      </div>
+    <Page className="reports">
+      <NavBar backHref="/profile" />
+      <PageHead title="Monthly report" subtitle="Spending recap & notes" />
 
-      {/* Month picker */}
-      <div id="reports-month" className="flex items-center justify-between rounded-card border border-border bg-card px-2 py-2">
-        <button
-          onClick={() => void shiftMonth(-1)}
-          aria-label="Previous month"
-          className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-        >
-          <span className="material-symbols-outlined text-[20px]">chevron_left</span>
-        </button>
-        <span className="font-display text-[15px] font-bold text-foreground">
-          {monthLabel}
-        </span>
-        <button
-          onClick={() => void shiftMonth(1)}
-          aria-label="Next month"
-          className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-        >
-          <span className="material-symbols-outlined text-[20px]">chevron_right</span>
-        </button>
-      </div>
+      <nav id="reports-month" className="section report-month glass" aria-label="Report month">
+        <IconBtn icon="solar:alt-arrow-left-linear" label="Previous month" plain onClick={() => void shiftMonth(-1)} />
+        <div className="report-month-label" aria-live="polite">
+          <strong>{monthLabel || " "}</strong>
+          <span className={state?.live ? "is-live" : undefined}>{state?.label ?? " "}</span>
+        </div>
+        <IconBtn icon="solar:alt-arrow-right-linear" label="Next month" plain onClick={() => void shiftMonth(1)} />
+      </nav>
 
       {isLoading ? (
-        <Card>
-          <p className="py-6 text-center text-[12px] font-medium text-muted-foreground">
-            Loading…
-          </p>
-        </Card>
+        <div className="section skel-stack report-skeleton" aria-busy="true" aria-label="Loading">
+          <span className="skel" style={{ height: 176, borderRadius: 24 }} />
+          <span className="skel" style={{ height: 96, borderRadius: 20 }} />
+          <span className="skel" style={{ height: 18, width: 140 }} />
+          <span className="skel" style={{ height: 200, borderRadius: 20 }} />
+        </div>
+      ) : !hasBudget ? (
+        <section className="section report-empty">
+          <Empty
+            icon="solar:document-text-bold"
+            title="No budget this month"
+            text="Reports summarise how you spent against your budget. Set up a budget this month to see yours."
+            action={{ label: "Set up your budget", href: "/budget" }}
+          />
+        </section>
       ) : (
-        <>
-          {/* Top stats */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <Card compact>
-              <div className="t-label text-muted-foreground">Spent</div>
-              <div className="figure text-[22px] mt-1 text-foreground">
-                <CurrencyText value={summary?.totalSpent ?? 0} />
-              </div>
-            </Card>
-            <Card compact>
-              <div className="t-label text-muted-foreground">Budget</div>
-              <div className="figure text-[22px] mt-1 text-foreground">
-                <CurrencyText value={summary?.totalBudget ?? 0} />
-              </div>
-            </Card>
-            <Card compact>
-              <div className="t-label text-muted-foreground">Allocated</div>
-              <div className="figure text-[18px] mt-1 text-foreground">
-                <CurrencyText value={summary?.totalAllocated ?? 0} />
-              </div>
-            </Card>
-            <Card compact>
-              <div className="t-label text-muted-foreground">
-                {remaining >= 0 ? "Left" : "Over"}
-              </div>
-              <div className={`figure text-[18px] mt-1 ${remaining >= 0 ? "text-foreground" : "text-neg"}`}>
-                <CurrencyText value={Math.abs(remaining)} />
-              </div>
-            </Card>
-          </div>
-
-          {/* By category */}
-          <div id="reports-summary" className="px-1 mt-1">
-            <span className="font-display text-[15px] font-bold text-foreground">
-              By category · {summary?.categories.length ?? 0}
-            </span>
-          </div>
-          {(summary?.categories.length ?? 0) === 0 ? (
-            <Card compact>
-              <div className="flex flex-col items-center gap-3 py-5 text-center">
-                <p className="max-w-[260px] text-[12px] font-medium text-muted-foreground">
-                  Reports summarise how you spent against your budget. Set up a
-                  budget this month to see yours.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => { haptic.light(); router.push("/budget"); }}
-                  className="text-[13px] font-bold text-foreground"
-                >
-                  Set up your budget →
-                </button>
-              </div>
-            </Card>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {summary!.categories.map((c) => {
-                const pct = c.allocated > 0 ? (c.spent / c.allocated) * 100 : 0;
-                return (
-                  <Card key={c.id} compact>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {c.icon && <span className="text-sm leading-none">{c.icon}</span>}
-                        <span className="text-[13.5px] font-bold text-foreground truncate">
-                          {c.name}
-                        </span>
-                      </div>
-                      <div className="figure text-[13px] inline-flex items-baseline gap-1 shrink-0">
-                        <CurrencyText value={c.spent} className="text-foreground" />
-                        <span className="text-muted-foreground text-[11px] inline-flex items-baseline gap-0.5">
-                          / <CurrencyText value={c.allocated} className="text-muted-foreground" />
-                        </span>
-                      </div>
-                    </div>
-                    {/* Allocation vs spend bar (relative to the largest of the two). */}
-                    <div className="mt-2 flex flex-col gap-1">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-tile">
-                        <div
-                          className="h-full rounded-full bg-border"
-                          style={{ width: `${Math.min(100, (c.allocated / maxCatValue) * 100)}%` }}
-                        />
-                      </div>
-                      <Progress
-                        className="h-1.5"
-                        value={Math.min(100, pct)}
-                        color={pct > 100 ? "var(--neg)" : undefined}
-                      />
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Top spends */}
-          {(summary?.topMerchants.length ?? 0) > 0 && (
-            <>
-              <div className="px-1 mt-1">
-                <span className="font-display text-[15px] font-bold text-foreground">
-                  Top spends
+        <div className="report-body">
+          <section className="section">
+            <div className={`card card--hero paw-watermark report-hero${remaining < 0 ? " is-over" : ""}`} aria-label="Spent this month">
+              <div className="report-hero-top">
+                <span className="card-label">Spent</span>
+                <span className={`chip ${remaining >= 0 ? "chip--positive" : "chip--danger"}`}>
+                  {remaining >= 0 ? `${fmt(remaining)} left` : `${fmt(-remaining)} over`}
                 </span>
               </div>
-              <Card compact>
-                <div className="flex flex-col divide-y divide-border">
-                  {summary!.topMerchants.map((m) => (
-                    <div key={m.label} className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
-                      <span className="text-[13px] font-semibold text-foreground truncate">
-                        {m.label}
-                      </span>
-                      <span className="figure text-[13px] text-foreground shrink-0">
-                        <CurrencyText value={m.amount} />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </>
-          )}
+              <p className="figure">{fmt(totalSpent)}</p>
+              <div
+                className="meter meter--lg"
+                role="meter"
+                aria-label="Budget used"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(Math.min(100, used))}
+              >
+                <span style={{ width: `${Math.min(100, used)}%` }} />
+              </div>
+              <p className="report-hero-note">
+                {Math.round(used)}% of your {fmt(totalBudget)} budget
+              </p>
+            </div>
 
-          {/* Notes */}
-          <div className="px-1 mt-1">
-            <span className="font-display text-[15px] font-bold text-foreground">Notes</span>
+            <ul className="stat-tiles report-stats">
+              <li className="stat-tile">
+                <span className="row-icon tone-blue">
+                  <Icon name="solar:wallet-bold" />
+                </span>
+                <span className="stat-label">Budget</span>
+                <strong className="stat-value">{fmt(totalBudget)}</strong>
+              </li>
+              <li className="stat-tile">
+                <span className="row-icon tone-indigo">
+                  <Icon name="solar:pie-chart-2-bold" />
+                </span>
+                <span className="stat-label">Allocated</span>
+                <strong className="stat-value">{fmt(summary!.totalAllocated)}</strong>
+              </li>
+            </ul>
+          </section>
+
+          <section className="section" aria-labelledby="report-category-head">
+            <div className="section-head" id="reports-summary">
+              <h2 className="section-title" id="report-category-head">
+                By category · {categories.length}
+              </h2>
+              <span className="report-key" aria-hidden="true">
+                <i className="report-key-planned" />
+                Allocated
+                <i className="report-key-spent" />
+                Spent
+              </span>
+            </div>
+            <div className="card report-split">
+              <Donut categories={categories} totalSpent={totalSpent} label={fmt(totalSpent)} />
+              <ul className="report-legend">
+                {categories.map((c) => {
+                  const paint = categoryPaint(c);
+                  return (
+                    <li key={c.id} className={paint.className} style={paint.style}>
+                      <span className="legend-swatch" />
+                      <span className="legend-name">{c.name}</span>
+                      <span className="legend-share">
+                        {totalSpent > 0 ? Math.round((c.spent / totalSpent) * 100) : 0}%
+                      </span>
+                      <span className="legend-amount">{fmt(c.spent)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <ul className="list report-categories">
+              {categories.map((c) => {
+                const pct = c.allocated > 0 ? (c.spent / c.allocated) * 100 : 0;
+                const over = pct > 100;
+                const difference = c.allocated - c.spent;
+                const paint = categoryPaint(c);
+                return (
+                  <li key={c.id}>
+                    <div className={`row report-category${over ? " is-over" : ""}${paint.className ? ` ${paint.className}` : ""}`} style={paint.style}>
+                      <span className={`row-icon row-icon--tint${paint.className ? ` ${paint.className}` : ""}`} style={paint.style}>
+                        <Icon name={categoryIcon(c.icon, c.name)} />
+                      </span>
+                      <div className="row-body">
+                        <div className="report-line">
+                          <strong className="row-title row-title--strong">{c.name}</strong>
+                          <span className="row-amount">
+                            {fmt(c.spent)}
+                            <span className="of"> / {fmt(c.allocated)}</span>
+                          </span>
+                        </div>
+                        <div className="report-bars">
+                          <span className="report-bar report-bar--planned" role="img" aria-label={`Allocated ${fmt(c.allocated)}`}>
+                            <span style={{ width: `${Math.min(100, (c.allocated / maxCatValue) * 100)}%` }} />
+                          </span>
+                          <span
+                            className="report-bar report-bar--spent"
+                            role="meter"
+                            aria-label={`${c.name} spent`}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round(Math.min(100, pct))}
+                          >
+                            <span style={{ width: `${Math.min(100, pct)}%` }} />
+                          </span>
+                        </div>
+                        <p className="row-subtitle report-note">
+                          <b>{difference >= 0 ? `${fmt(difference)} left` : `${fmt(-difference)} over`}</b>
+                          {` · ${Math.round(pct)}% of allocation used`}
+                        </p>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          {topMerchants.length > 0 && (
+            <section className="section">
+              <div className="section-head">
+                <h2 className="section-title">Top spends</h2>
+                <span className="report-count">
+                  {summary!.txnCount} {summary!.txnCount === 1 ? "spend" : "spends"}
+                </span>
+              </div>
+              <ol className="list report-top">
+                {topMerchants.map((m, index) => (
+                  <li key={m.label}>
+                    <div className="row">
+                      <span className="report-rank" aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <div className="row-body">
+                        <div className="report-line">
+                          <strong className="row-title">{m.label}</strong>
+                          <span className="row-amount">{fmt(m.amount)}</span>
+                        </div>
+                        <div className="meter" aria-hidden="true">
+                          <span style={{ width: `${(m.amount / biggest) * 100}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
+      )}
+
+      {!isLoading && (
+        <section className="section" aria-labelledby="report-notes-head">
+          <div className="section-head">
+            <h2 className="section-title" id="report-notes-head">
+              Notes
+            </h2>
           </div>
-          <Card>
+          <div className="card report-notes">
             {canGenerate && (
               <button
                 type="button"
+                className="btn btn--tinted btn--sm report-generate"
                 onClick={handleGenerate}
                 disabled={generating}
-                className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-pill border border-border bg-tile px-4 h-[40px] text-[13px] font-bold text-foreground disabled:opacity-50 active:scale-[0.98] transition-all"
+                aria-busy={generating || undefined}
               >
-                <span className="material-symbols-outlined text-[18px]">
-                  {generating ? "hourglass_empty" : "auto_awesome"}
-                </span>
-                {generating ? "Generating…" : "Generate AI summary"}
+                {generating ? <Icon name="solar:refresh-linear" /> : <Icon name="solar:magic-stick-3-bold" />}
+                <span>{generating ? "Generating…" : "Generate AI summary"}</span>
               </button>
             )}
             {genError && (
-              <p className="mb-2 text-[11px] font-medium text-neg">
+              <p className="report-error" role="alert">
                 Couldn&apos;t generate a summary. Try again.
               </p>
             )}
+            <label className="visually-hidden" htmlFor="report-notes">
+              Notes for this month
+            </label>
             <textarea
+              id="report-notes"
               ref={setNotesRef}
               value={notes}
-              onChange={(e) => { setNotes(e.target.value); autosize(e.target); }}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                autosize(e.target);
+              }}
               placeholder="How did this month go? Anything to remember…"
               rows={4}
-              className="w-full resize-none overflow-hidden bg-transparent text-[13.5px] font-medium text-foreground placeholder:text-muted-foreground outline-none field-sizing-content min-h-[6rem]"
             />
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {savedHint ? "Saved ✓" : ""}
+            <div className="report-notes-footer">
+              <span className="report-saved" aria-live="polite">
+                {savedHint ? (
+                  <>
+                    <Icon name="solar:check-circle-bold" />
+                    Saved
+                  </>
+                ) : null}
               </span>
               <button
+                type="button"
+                className="btn btn--primary btn--sm"
                 onClick={handleSave}
                 disabled={!summary?.budgetId || saveNotes.isPending}
-                className="rounded-pill bg-[var(--pill)] px-5 h-[40px] text-[13px] font-bold text-[var(--pill-foreground)] disabled:opacity-40 active:scale-[0.98] transition-all"
+                aria-busy={saveNotes.isPending || undefined}
               >
                 {saveNotes.isPending ? "Saving…" : "Save notes"}
               </button>
             </div>
-          </Card>
-        </>
+          </div>
+        </section>
       )}
-
-      <div className="h-28 md:h-12" />
-    </div>
+    </Page>
   );
 }

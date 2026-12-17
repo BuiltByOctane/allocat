@@ -1,0 +1,388 @@
+/* Monthly report (/reports) — ported from allocat-design/reports.css: month
+   stepper, hero, donut + legend, planned/spent bars, ranked top spends and
+   notes. Category colour comes from --row-color (kit tone or category colour)
+   instead of the mock's data-item-color. */
+@layer components {
+/* Month stepper */
+.report-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 6px;
+  border-radius: 100px;
+}
+
+.report-month .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.report-month-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.report-month-label strong {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.report-month-label span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.report-month-label span.is-live {
+  color: var(--positive-text);
+}
+
+.report-body > .section:first-child,
+.report-month + .report-empty,
+.report-month + .report-skeleton {
+  margin-top: 16px;
+}
+
+/* Hero */
+.report-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-hero-top .chip {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.report-hero .figure {
+  margin-top: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  /* Large amounts (₹1,00,00,000+) shrink instead of overflowing the card. */
+  font-size: clamp(30px, 10.5vw, 44px);
+  line-height: 1.14;
+}
+
+.report-hero .meter {
+  margin-top: 14px;
+}
+
+.report-hero-note {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.report-hero.is-over .meter {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+
+.report-hero.is-over .meter span {
+  background: var(--danger);
+}
+
+.report-stats .stat-tile {
+  gap: 2px;
+  min-width: 0;
+}
+
+.report-stats .row-icon {
+  margin-bottom: 8px;
+}
+
+.report-stats .stat-value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Section-head trailing text */
+.report-key,
+.report-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.report-key i {
+  width: 12px;
+  height: 4px;
+  border-radius: 4px;
+}
+
+.report-key-planned {
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+.report-key-spent {
+  margin-left: 6px;
+  background: var(--brand);
+}
+
+/* Donut + legend */
+.report-split {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.report-donut {
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.report-donut .donut-track {
+  fill: none;
+  stroke: var(--fill-subtle);
+}
+
+.report-donut .donut-slice {
+  fill: none;
+  stroke: var(--row-color, var(--brand));
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.5s var(--ease-out);
+}
+
+.report-donut .donut-value {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.report-donut .donut-caption {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.report-legend {
+  flex: 1;
+  min-width: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-legend li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--row-color, var(--brand));
+}
+
+.legend-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-share {
+  font-weight: 600;
+}
+
+.legend-amount {
+  grid-column: 2 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* Category rows: planned vs spent */
+.report-categories {
+  margin-top: 12px;
+}
+
+.report-categories .row,
+.report-top .row {
+  align-items: flex-start;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.report-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.report-line .row-title {
+  min-width: 0;
+}
+
+.report-line .row-amount {
+  flex-shrink: 1;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.report-line .of {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.report-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.report-bar {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--row-color, var(--brand)) 14%, transparent);
+}
+
+.report-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.report-bar--planned span {
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+.report-bar--spent span {
+  background: var(--row-color, var(--brand));
+}
+
+.report-category.is-over .report-bar--spent span {
+  background: var(--danger);
+}
+
+.report-note {
+  margin-top: 8px;
+  white-space: normal;
+}
+
+.report-note b {
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.report-category.is-over .report-note b {
+  color: var(--danger);
+}
+
+/* Top spends */
+.report-top .row {
+  align-items: center;
+}
+
+.report-rank {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-tile);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.report-top .meter {
+  height: 4px;
+  margin-top: 8px;
+}
+
+/* Notes */
+.report-generate {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.report-generate[aria-busy="true"] .ic {
+  animation: report-spin 1s linear infinite;
+}
+
+@keyframes report-spin {
+  to { transform: rotate(360deg); }
+}
+
+.report-error {
+  margin: -6px 0 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--danger);
+}
+
+.report-notes textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--text);
+  field-sizing: content;
+}
+
+.report-notes textarea::placeholder {
+  color: var(--placeholder);
+}
+
+.report-notes-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.report-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--positive-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-generate[aria-busy="true"] .ic {
+    animation: none;
+  }
+}
+}

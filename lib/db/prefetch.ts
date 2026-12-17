@@ -48,7 +48,7 @@ export async function prefetchAllQueries(qc: QueryClient): Promise<void> {
         if (local) return local;
         const view = (await isHydrated("budgets")) ? null : await getBudgetView(month, year);
         if (view) return view;
-        return { id: "", month, year, totalBudget: 0, templateId: null, categories: [] };
+        return { id: "", month, year, totalBudget: 0, categories: [] };
       },
     }),
 

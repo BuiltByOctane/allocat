@@ -3,7 +3,13 @@ import { categoryIcon } from "./categoryIcon";
 import subset from "./solar-subset.json";
 
 describe("categoryIcon", () => {
-  it("maps template emoji", () => {
+  it("uses the fixed category glyph for Needs, Wants, Savings and Other", () => {
+    expect(categoryIcon("🎉", "Needs")).toBe("solar:home-2-bold");
+    expect(categoryIcon(null, "wants")).toBe("solar:bag-heart-bold");
+    expect(categoryIcon("📦", "Savings")).toBe("solar:safe-2-bold");
+    expect(categoryIcon("📦", "Other")).toBe("solar:widget-bold");
+  });
+  it("maps stored emoji", () => {
     expect(categoryIcon("🏠")).toBe("solar:home-2-bold");
     expect(categoryIcon("💰")).toBe("solar:safe-2-bold");
     expect(categoryIcon("🍽️")).toBe("solar:chef-hat-bold");

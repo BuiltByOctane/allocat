@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import type { RowTone } from "@/components/kit";
+import { fixedCategory } from "@/lib/budget/fixedCategories";
 
 /** Tile colours by category position (kit tone palette) — Home and Budget agree. */
 export const CATEGORY_TONES: RowTone[] = ["blue", "pink", "green", "orange", "purple", "teal", "indigo", "mint", "yellow", "red"];
 
-export function categoryTone(index: number): RowTone {
-  return CATEGORY_TONES[index % CATEGORY_TONES.length];
+/** A fixed category's own tone; other (legacy) categories by position. */
+export function categoryTone(index: number, name?: string | null): RowTone {
+  return fixedCategory(name)?.tone ?? CATEGORY_TONES[index % CATEGORY_TONES.length];
 }
 
 /**

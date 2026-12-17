@@ -14,16 +14,12 @@ import {
   updateBudgetItem,
   deleteBudgetItem,
   quickLogSpend,
-  setupBudgetFromTemplate,
+  setupBudgetPlan,
   carryBudgetForward,
   undoCarriedBudget,
   ensureBudgetRow,
 } from "@/lib/actions/budget";
 import { carryMarkerKey, type CarryPayload } from "@/lib/budget/carry";
-import {
-  stampBudgetTemplateIdentity,
-  type StampTemplateInput,
-} from "@/lib/actions/budget-templates";
 
 type BulkSetupCategoryInput = {
   tempId: string;
@@ -303,14 +299,12 @@ export class SyncEngine {
       UPDATE: (p) =>
         updateBudgetTotal(p.budgetId as string, p.totalAmount as number),
       BULK_SETUP: (p) =>
-        setupBudgetFromTemplate(
+        setupBudgetPlan(
           p.budgetId as string,
           p.totalBudget as number,
           p.categories as BulkSetupCategoryInput[],
           (p.templateId as string | null) ?? null
         ),
-      STAMP_TEMPLATE: (p) =>
-        stampBudgetTemplateIdentity(p as unknown as StampTemplateInput),
       CARRY_SETUP: (p) => carryBudgetForward(p as unknown as CarryPayload),
       UNDO_CARRY: (p) => undoCarriedBudget(p.budgetId as string),
     },
@@ -347,8 +341,7 @@ export class SyncEngine {
           p.name as string,
           (p.planned as number) ?? 0,
           (p.link as { link_type: "asset" | "debt"; link_id: string } | null) ?? null,
-          (p.emoji as string | null) ?? null,
-          (p.template as { template_id: string | null; template_item_id: string | null } | null) ?? null
+          (p.emoji as string | null) ?? null
         ),
       UPDATE: (p) =>
         updateBudgetItem(

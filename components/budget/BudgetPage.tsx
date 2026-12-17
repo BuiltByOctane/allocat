@@ -8,50 +8,48 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { Caption, IconBtn, NavAction, Page, Sheet } from "@/components/kit";
+import { Caption, NavAction, Page } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
-import { BottomSheetSelect } from "@/components/ui/BottomSheetSelect";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useSync } from "@/lib/hooks/useSync";
 import {
-  useAddBudgetCategory,
   useAddBudgetItem,
   useDeleteBudgetItem,
   useUpdateBudgetItem,
   useUpdateBudgetTotal,
-  useBudgetTemplateHeader,
   useEnsureBudgetRow,
+  useSetupBudget,
   budgetKey,
-  TEMPLATES_KEY,
 } from "@/lib/hooks/useBudget";
 import { categoryDataKey, getCategoryFromIDB } from "@/lib/hooks/useCategoryData";
 import { getCategoryData } from "@/lib/actions/budget";
-import type { BudgetTemplate } from "@/lib/budget-templates";
 import { DASHBOARD_KEY } from "@/lib/hooks/useDashboard";
-import { useCarryBudget, useCarrySource } from "@/lib/hooks/useBudgetCarry";
-import { stepPeriod } from "@/lib/budget/carry";
+import { useCarrySource } from "@/lib/hooks/useBudgetCarry";
+import { comparePeriods, stepPeriod } from "@/lib/budget/carry";
 import { formatPeriodLabel, type ResolvedPeriod } from "@/lib/budget/period";
 import { useCurrentPeriod, usePeriodNavigator } from "@/lib/hooks/useCurrentPeriod";
 import { categoryTotals, notAssigned } from "@/lib/budget/assign";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
+import { FIXED_CATEGORIES, fixedCategory, fixedOrder, isFixedSet } from "@/lib/budget/fixedCategories";
+import { GUIDE_GROUPS, guideFor, guideNote, guideNoteText, type GuideEntry } from "@/lib/budget/guide";
+import { draftToSetupCategories } from "@/lib/budget/quizMapping";
+import { clearDraftPlan, readDraftPlan, type QuizDraft } from "@/lib/budget/quizDraft";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
 import { catVar, type CatKey } from "@/lib/theme/dataViz";
 import { fitFontSize } from "@/lib/utils/fitText";
-import BudgetEmptyState from "@/components/budget/BudgetEmptyState";
-import { BudgetSetupSheet } from "@/components/budget/BudgetSetupSheet";
-import { BudgetQuickSetup } from "@/components/budget/BudgetQuickSetup";
 import { CategoryRing, categoryTone } from "@/components/budget/CategoryRing";
 import { BudgetHero } from "@/components/budget/BudgetHero";
-import { CategorySheet, type CategorySheetTarget } from "@/components/budget/CategorySheet";
+import { BudgetMonthSheet } from "@/components/budget/BudgetMonthSheet";
 import { useSyncCategoryAllocation } from "@/components/budget/useBudgetEdits";
-import { readDraftPlan, type QuizDraft } from "@/lib/budget/quizDraft";
+import { useCopyPlan } from "@/components/budget/useCopyPlan";
 import type { StartDayGate } from "@/components/budget/useStartDayGate";
 
 const MONTHS = [
@@ -147,7 +145,6 @@ interface BudgetData {
   month: number;
   year: number;
   totalBudget: number;
-  templateId: string | null;
   categories: CategoryData[];
 }
 
@@ -170,7 +167,8 @@ interface DraftItem {
 
 /** A budget-creating action held while a new account picks its start day. */
 export type BudgetCreateIntent =
-  | { kind: "setup" }
+  | { kind: "scratch" }
+  | { kind: "quiz" }
   | { kind: "carry" }
   | { kind: "total"; amount: number };
 
@@ -182,10 +180,45 @@ interface BudgetPageProps {
   startDayGate: StartDayGate<BudgetCreateIntent>;
 }
 
-/** `--row-color` for a category: its chosen colour, else the kit tone by position. */
-function categoryPaint(color: string | null | undefined, index: number): { className: string; style?: CSSProperties } {
-  if (color) return { className: "", style: { "--row-color": catVar(color as CatKey) } as CSSProperties };
-  return { className: `tone-${categoryTone(index)}` };
+/** `--row-color` for a category: a fixed category's tone, else its chosen colour, else the kit tone by position. */
+function categoryPaint(
+  name: string,
+  color: string | null | undefined,
+  index: number,
+): { className: string; style?: CSSProperties } {
+  if (color && !fixedCategory(name)) return { className: "", style: { "--row-color": catVar(color as CatKey) } as CSSProperties };
+  return { className: `tone-${categoryTone(index, name)}` };
+}
+
+// ─── 50/30/20 guide: minimised flag (localStorage, shared across mounts) ─────
+
+const GUIDE_MINIMISED_KEY = "budgetGuideMinimised";
+const guideListeners = new Set<() => void>();
+
+function subscribeGuide(listener: () => void) {
+  guideListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    guideListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+function readGuideMinimised(): boolean {
+  try {
+    return localStorage.getItem(GUIDE_MINIMISED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function setGuideMinimised(value: boolean) {
+  try {
+    localStorage.setItem(GUIDE_MINIMISED_KEY, String(value));
+  } catch {
+    /* private mode: the toggle still works for this render */
+  }
+  guideListeners.forEach((l) => l());
 }
 
 export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGate }: BudgetPageProps) {
@@ -198,37 +231,33 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const locale = def.locale;
   const qc = useQueryClient();
   const { isHydrated } = useSync();
-  const addCategoryMutation = useAddBudgetCategory();
   const updateBudgetTotalMutation = useUpdateBudgetTotal();
   const addItemMutation = useAddBudgetItem();
   const updateItemMutation = useUpdateBudgetItem();
   const deleteItemMutation = useDeleteBudgetItem();
+  const setupMutation = useSetupBudget();
   const syncAllocation = useSyncCategoryAllocation();
-  const [isSetupOpen, setIsSetupOpen] = useState(false);
-  const [isQuickSetupOpen, setIsQuickSetupOpen] = useState(false);
-  const [setupMode, setSetupMode] = useState<
-    "saveTemplate" | "editTemplate" | "editLinkedTemplate" | "updateTemplate"
-  >("saveTemplate");
-  const [setupTemplate, setSetupTemplate] = useState<BudgetTemplate | null>(null);
+  const copyPlan = useCopyPlan();
   // When no budget row exists yet, data.id is "" (a virtual empty budget). The
   // real row is created on the first write; resolvedId holds it for this session
   // until the refetched data.id catches up. Always prefer data.id when present.
   const [resolvedId, setResolvedId] = useState("");
   // Why the budget row could not be created (e.g. the period overlaps another
   // budget). Shown next to whichever action triggered it.
-  const [ensureError, setEnsureError] = useState<{ at: "total" | "category"; message: string } | null>(null);
+  const [ensureError, setEnsureError] = useState<{ at: "total" | "create"; message: string } | null>(null);
   const effectiveBudgetId = data.id || resolvedId;
   // No budget row yet ⇒ the next action creates one: a never-chosen account
   // picks its start day first (startDayGate), then the action resumes.
   const needsRow = !effectiveBudgetId;
+  const hasCategories = data.categories.length > 0;
 
   // A budget plan the onboarding quiz built but the user deferred ("Not now
-  // — keep it for later"). Only relevant while no budget row exists yet.
+  // — keep it for later"). Offered while this cycle has no categories yet.
   const [quizDraft, setQuizDraft] = useState<QuizDraft | null>(null);
   useEffect(() => {
-     
-    if (!data.id) setQuizDraft(readDraftPlan());
-  }, [data.id]);
+    // localStorage is client-only, so the draft is read after mount.
+    setQuizDraft(hasCategories ? null : readDraftPlan());
+  }, [hasCategories]);
 
   const ensureRow = useEnsureBudgetRow();
   const ensureBudgetId = useCallback(async (): Promise<string> => {
@@ -242,81 +271,15 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     return id;
   }, [data.id, resolvedId, ensureRow, defaultMonth, defaultYear, qc]);
 
-  // Categories-first quick setup — no server round trip to open, works offline
-  // (the row is ensured lazily on save).
-  const openSetup = useCallback(() => {
-    haptic.light();
-    void (async () => {
-      if (needsRow && !(await startDayGate.request({ kind: "setup" }))) return;
-      setIsQuickSetupOpen(true);
-    })();
-  }, [haptic, needsRow, startDayGate]);
-
-  // Edit a custom template from the quick-setup picker.
-  const openEditTemplateFromPicker = useCallback(
-    (template: BudgetTemplate) => {
-      haptic.light();
-      setIsQuickSetupOpen(false);
-      setSetupTemplate(template);
-      setSetupMode("editTemplate");
-      setIsSetupOpen(true);
-    },
-    [haptic]
-  );
-
-  // Capture the current cycle's budget as a new reusable template.
-  const openSaveTemplate = useCallback(() => {
-    haptic.light();
-    setSetupTemplate(null);
-    setSetupMode("saveTemplate");
-    setIsSetupOpen(true);
-  }, [haptic]);
-
-  // Edit the linked template (template → budget: also syncs into this cycle).
-  const openEditTemplate = useCallback(
-    (template: BudgetTemplate) => {
-      haptic.light();
-      setSetupTemplate(template);
-      setSetupMode("editLinkedTemplate");
-      setIsSetupOpen(true);
-    },
-    [haptic]
-  );
-
-  // Push the (drifted) current budget into the existing template (budget → template).
-  const openUpdateTemplate = useCallback(
-    (template: BudgetTemplate) => {
-      haptic.light();
-      setSetupTemplate(template);
-      setSetupMode("updateTemplate");
-      setIsSetupOpen(true);
-    },
-    [haptic]
-  );
-
-  // One-tap carry for an empty cycle being viewed (auto-carry only ever runs
-  // for the CURRENT cycle, in CarryController — peeked cycles need this tap).
-  const carryMutation = useCarryBudget();
-  const carrySource = useCarrySource(defaultMonth, defaultYear);
-  const isEmpty = data.categories.length === 0 && data.totalBudget === 0;
-  const runCarry = useCallback(() => {
-    carryMutation.mutate(
-      { month: defaultMonth, year: defaultYear, auto: false },
-      { onSuccess: (r) => (r.carried ? haptic.success() : haptic.error()) }
-    );
-  }, [haptic, carryMutation, defaultMonth, defaultYear]);
-  const handleCarry = useCallback(() => {
-    haptic.light();
-    void (async () => {
-      if (needsRow && !(await startDayGate.request({ kind: "carry" }))) return;
-      runCarry();
-    })();
-  }, [haptic, needsRow, startDayGate, runCarry]);
-
-  // ─── Cycle picker ──────────────────────────────────────────────────────────
+  // ─── Cycle timing + month sheet ────────────────────────────────────────────
 
   const { period: currentPeriod, startDay, isLoading: periodLoading } = useCurrentPeriod();
   const nav = usePeriodNavigator();
+  const viewedOrder = periodLoading
+    ? 0
+    : comparePeriods({ month: defaultMonth, year: defaultYear }, currentPeriod);
+  const timing: "past" | "current" | "future" = viewedOrder < 0 ? "past" : viewedOrder > 0 ? "future" : "current";
+
   const [cycleOpts, setCycleOpts] = useState<{ key: string; options: PeriodOption[] } | null>(null);
   const optionsKey = `${currentPeriod.year}-${currentPeriod.month}:${currentPeriod.start}:${startDay}:${defaultYear}-${defaultMonth}`;
   useEffect(() => {
@@ -336,20 +299,126 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
       ? cycleOpts.options
       : calendarMonthOptions(defaultMonth, defaultYear);
   const periodValue = `${defaultYear}-${defaultMonth}`;
+  const currentValue = `${currentPeriod.year}-${currentPeriod.month}`;
   const periodLabel =
     periodOptions.find((o) => o.value === periodValue)?.label ?? `${MONTHS[defaultMonth - 1]} ${defaultYear}`;
+  const [monthSheetOpen, setMonthSheetOpen] = useState(false);
 
   function pushPeriod(month: number, year: number) {
     router.push(`?month=${month}&year=${year}`);
   }
 
-  // Prev/next walk budget cycles by DATE (never label arithmetic), so a label
-  // absorbed into a stretched budget is skipped.
-  async function stepMonth(delta: 1 | -1) {
-    haptic.selection();
-    const viewed = await nav.rangeFor({ month: defaultMonth, year: defaultYear });
-    const next = await nav.step(viewed, delta);
-    pushPeriod(next.month, next.year);
+  // ─── Creating a plan for an empty cycle ────────────────────────────────────
+
+  const carrySource = useCarrySource(defaultMonth, defaultYear);
+  const [creating, setCreating] = useState<"copy" | "scratch" | "quiz" | null>(null);
+  // Set by "Start from scratch": enter Edit mode once the new categories render.
+  const [editAfterCreate, setEditAfterCreate] = useState(false);
+
+  const fail = (err: unknown, fallback: string) => {
+    haptic.error();
+    setEnsureError({ at: "create", message: err instanceof Error ? err.message : fallback });
+  };
+
+  async function runCopyFrom() {
+    setCreating("copy");
+    setEnsureError(null);
+    try {
+      const copied = await copyPlan({ month: defaultMonth, year: defaultYear }, carrySource.data?.id);
+      if (copied) haptic.success();
+      else fail(null, "There's no earlier plan to copy.");
+    } catch (err) {
+      fail(err, "Couldn't copy the plan.");
+    } finally {
+      setCreating(null);
+    }
+  }
+
+  // "Start from scratch": the budget row + the four fixed categories, then Edit
+  // mode so the total and items get set there.
+  async function runStartFresh() {
+    if (hasCategories) {
+      startEditing();
+      return;
+    }
+    setCreating("scratch");
+    setEnsureError(null);
+    try {
+      const budgetId = await ensureBudgetId();
+      await setupMutation.mutateAsync({
+        budgetId,
+        month: defaultMonth,
+        year: defaultYear,
+        totalBudget: 0,
+        templateId: null,
+        categories: FIXED_CATEGORIES.map((c) => ({
+          id: crypto.randomUUID(),
+          name: c.name,
+          icon: c.emoji,
+          allocation: 0,
+          allocationPct: null,
+          items: [],
+        })),
+      });
+      setEditAfterCreate(true);
+    } catch (err) {
+      fail(err, "Couldn't create the budget.");
+    } finally {
+      setCreating(null);
+    }
+  }
+
+  // "Use your quiz plan": the saved onboarding plan on the fixed categories.
+  async function runQuizPlan() {
+    const draft = quizDraft ?? readDraftPlan();
+    if (!draft || hasCategories) return;
+    setCreating("quiz");
+    setEnsureError(null);
+    try {
+      const budgetId = await ensureBudgetId();
+      await setupMutation.mutateAsync({
+        budgetId,
+        month: defaultMonth,
+        year: defaultYear,
+        totalBudget: draft.total,
+        templateId: null,
+        categories: draftToSetupCategories(draft, () => crypto.randomUUID()),
+      });
+      clearDraftPlan();
+      setQuizDraft(null);
+      haptic.success();
+    } catch (err) {
+      fail(err, "Couldn't create the budget.");
+    } finally {
+      setCreating(null);
+    }
+  }
+
+  function gated(intent: BudgetCreateIntent, run: () => Promise<void>) {
+    haptic.light();
+    void (async () => {
+      if (needsRow && !(await startDayGate.request(intent))) return;
+      await run();
+    })();
+  }
+
+  // "Copy to this month" from a past cycle: its plan into the current cycle.
+  const [copyingToCurrent, setCopyingToCurrent] = useState(false);
+  async function copyToCurrent() {
+    if (copyingToCurrent || !data.id) return;
+    haptic.light();
+    setCopyingToCurrent(true);
+    try {
+      const copied = await copyPlan({ month: currentPeriod.month, year: currentPeriod.year }, data.id);
+      if (copied) {
+        haptic.success();
+        pushPeriod(currentPeriod.month, currentPeriod.year);
+      } else haptic.error();
+    } catch {
+      haptic.error();
+    } finally {
+      setCopyingToCurrent(false);
+    }
   }
 
   // ─── Budget total ──────────────────────────────────────────────────────────
@@ -385,8 +454,9 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   // that carries the re-resolved period, so it targets the cycle under the
   // chosen day (this page may have re-mounted in between).
   const replayCreate = useEffectEvent((intent: BudgetCreateIntent) => {
-    if (intent.kind === "setup") setIsQuickSetupOpen(true);
-    else if (intent.kind === "carry") runCarry();
+    if (intent.kind === "scratch") void runStartFresh();
+    else if (intent.kind === "quiz") void runQuizPlan();
+    else if (intent.kind === "carry") void runCopyFrom();
     else runUpdateBudget(intent.amount);
   });
   const { resume, clearResume } = startDayGate;
@@ -412,20 +482,27 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     })),
   });
 
-  const categories = data.categories.map((cat, index) => {
-    const detail = categoryQueries[index]?.data ?? null;
-    const items: BudgetItemRow[] = detail?.items ?? [];
-    return {
-      ...cat,
-      color: detail?.color ?? cat.color ?? null,
-      items,
-      totals: categoryTotals(items),
-      paint: categoryPaint(detail?.color ?? cat.color, index),
-      loaded: !!categoryQueries[index]?.isSuccess,
-      durableId: detail?.id ?? cat.id,
-    };
-  });
+  const categories = data.categories
+    .map((cat, index) => {
+      const detail = categoryQueries[index]?.data ?? null;
+      const items: BudgetItemRow[] = detail?.items ?? [];
+      return {
+        ...cat,
+        color: detail?.color ?? cat.color ?? null,
+        items,
+        totals: categoryTotals(items),
+        loaded: !!categoryQueries[index]?.isSuccess,
+        durableId: detail?.id ?? cat.id,
+        index,
+      };
+    })
+    // Fixed categories in their order (Needs, Wants, Savings, Other); legacy
+    // categories keep their stored order after them.
+    .sort((a, b) => fixedOrder(a.name) - fixedOrder(b.name) || a.index - b.index)
+    .map((cat, position) => ({ ...cat, paint: categoryPaint(cat.name, cat.color, position) }));
   const allItems = categories.flatMap((c) => c.items);
+  const categoriesLoaded = categories.every((c) => c.loaded);
+  const fixedSet = isFixedSet(categories.map((c) => c.name));
 
   // A category set up with only an allocation gets one starter item ("Item 1")
   // holding it, the first time it is shown — items carry the plan here. Once
@@ -459,6 +536,15 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     seedStarter();
   }, [isHydrated, seedKey]);
 
+  // Nothing planned in this cycle: no categories, or categories with no items,
+  // no total and no allocation (e.g. "Start from scratch" left untouched).
+  const isEmptyCycle =
+    !hasCategories ||
+    (categoriesLoaded &&
+      allItems.length === 0 &&
+      data.totalBudget === 0 &&
+      categories.every((c) => c.allocated <= 0));
+
   // ─── Selected category (?category=<id>) ────────────────────────────────────
 
   const categoryParam = searchParams.get("category");
@@ -481,11 +567,10 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [totalText, setTotalText] = useState("");
-  const [newCategory, setNewCategory] = useState<string | null>(null);
-  const [categorySheet, setCategorySheet] = useState<CategorySheetTarget | null>(null);
   const touchedRef = useRef(new Set<string>());
   const pendingRef = useRef<Promise<unknown>[]>([]);
   const draftSeq = useRef(0);
+  const guideMinimised = useSyncExternalStore(subscribeGuide, readGuideMinimised, () => false);
 
   useEffect(() => {
     if (!editing) return;
@@ -501,12 +586,20 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     haptic.light();
     setAmounts({});
     setDrafts([]);
-    setNewCategory(null);
     setTotalText(amountToInput(data.totalBudget, locale));
     touchedRef.current = new Set();
     pendingRef.current = [];
     setEditing(true);
   }
+
+  // After "Start from scratch", open Edit mode once the new categories arrive.
+  const openEditor = useEffectEvent(() => {
+    setEditAfterCreate(false);
+    startEditing();
+  });
+  useEffect(() => {
+    if (editAfterCreate && hasCategories) openEditor();
+  }, [editAfterCreate, hasCategories]);
 
   function commitItemAmount(item: BudgetItemRow, categoryId: string) {
     const text = amounts[item.id];
@@ -567,48 +660,12 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     if (total !== data.totalBudget) handleUpdateBudget(total);
   }
 
-  const creatingCategory = useRef(false);
-  async function commitNewCategory() {
-    const name = newCategory?.trim();
-    if (!name) {
-      setNewCategory(null);
-      return;
-    }
-    if (creatingCategory.current) return;
-    creatingCategory.current = true;
-    try {
-      await createCategory(name);
-    } finally {
-      creatingCategory.current = false;
-    }
-  }
-
-  async function createCategory(name: string) {
-    setEnsureError(null);
-    let budgetId: string;
-    try {
-      budgetId = await ensureBudgetId();
-    } catch (err) {
-      haptic.error();
-      setEnsureError({ at: "category", message: err instanceof Error ? err.message : "Couldn't create the budget." });
-      return;
-    }
-    try {
-      await addCategoryMutation.mutateAsync({ budgetId, name, month: defaultMonth, year: defaultYear });
-      haptic.success();
-      setNewCategory(null);
-    } catch {
-      haptic.error();
-    }
-  }
-
   async function finishEditing() {
-    // Blur first: a focused field (amount, new row, new category) commits
-    // through its own onBlur; anything not focused was committed already.
+    // Blur first: a focused field (amount, new row) commits through its own
+    // onBlur; anything not focused was committed already.
     (document.activeElement as HTMLElement | null)?.blur?.();
     haptic.light();
     setDrafts([]);
-    setNewCategory(null);
     setEditing(false);
     const pending = pendingRef.current;
     const touched = [...touchedRef.current];
@@ -628,6 +685,13 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     ...allItems.map((i) => ({ planned: plannedOf(i) })),
     ...draftPlans,
   ]);
+  const guideEntries: GuideEntry[] = categories.flatMap((cat) => [
+    ...cat.items.map((i) => ({ category: cat.name, planned: plannedOf(i) })),
+    ...drafts
+      .filter((d) => d.categoryId === cat.id)
+      .map((d) => ({ category: cat.name, planned: parseAmountInput(d.amount, locale) })),
+  ]);
+  const guideGroups = guideFor(guideEntries, editTotal);
 
   // ─── View numbers ──────────────────────────────────────────────────────────
 
@@ -635,49 +699,36 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const assigned = data.totalBudget - unassigned;
   const overAssigned = unassigned < 0;
   const assignedShare = data.totalBudget > 0 ? assigned / data.totalBudget : assigned > 0 ? 1 : 0;
-  const hasCategories = data.categories.length > 0;
+  const showPlan = hasCategories && !isEmptyCycle;
+  const canEdit = hasCategories && timing !== "past";
 
   const amountKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") e.currentTarget.blur();
   };
 
+  const createError = ensureError?.at === "create" ? ensureError.message : null;
+  const source = carrySource.data ?? null;
+
   return (
     <Page tabbed className={editing ? "budget is-editing" : "budget"}>
       <h1 className="visually-hidden">Budget</h1>
       <header className="budget-topbar">
-        <div className="budget-period">
-          {!editing && (
-            <IconBtn
-              icon="solar:alt-arrow-left-linear"
-              label="Previous cycle"
-              size="sm"
-              plain
-              onClick={() => void stepMonth(-1)}
-            />
-          )}
-          <BottomSheetSelect
-            id="budget-period-picker"
-            title="Choose cycle"
-            options={periodOptions}
-            value={periodValue}
-            disabled={editing}
-            onChange={(val) => {
-              const [y, m] = val.split("-").map(Number);
-              pushPeriod(m, y);
-            }}
-            className="budget-month-button"
-          />
-          {!editing && (
-            <IconBtn
-              icon="solar:alt-arrow-right-linear"
-              label="Next cycle"
-              size="sm"
-              plain
-              onClick={() => void stepMonth(1)}
-            />
-          )}
-        </div>
-        {hasCategories && (
+        <button
+          type="button"
+          className="budget-month-button"
+          id="budget-period-picker"
+          aria-haspopup="dialog"
+          aria-label={`Choose month, ${periodLabel}`}
+          disabled={editing}
+          onClick={() => {
+            haptic.selection();
+            setMonthSheetOpen(true);
+          }}
+        >
+          <span>{periodLabel}</span>
+          <Icon name="solar:alt-arrow-down-linear" />
+        </button>
+        {canEdit && (
           <NavAction
             id="add-category-inline"
             bold={editing}
@@ -697,7 +748,98 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             budget={data.totalBudget}
           />
 
-          {hasCategories && (
+          {isEmptyCycle && (hasCategories ? categoriesLoaded : true) && (
+            <section className="section budget-month-empty" id="budget-empty-state">
+              <div className="empty">
+                <span className="empty-icon">
+                  <Icon name="solar:calendar-add-bold" />
+                </span>
+                <p className="empty-title">
+                  {timing === "future" ? `Plan ${periodLabel} ahead` : `No budget for ${periodLabel}`}
+                </p>
+                <p className="empty-text">
+                  {timing === "past"
+                    ? `You didn't set a budget for ${periodLabel}.`
+                    : source
+                      ? `Start from ${source.label}'s plan or set ${periodLabel} up from scratch.`
+                      : `Set the total, then add items to Needs, Wants, Savings and Other.`}
+                </p>
+                {timing !== "past" && (
+                  <ul className="list budget-month-options">
+                    {source && (
+                      <li>
+                        <button
+                          type="button"
+                          className="row"
+                          disabled={creating !== null}
+                          aria-busy={creating === "copy"}
+                          onClick={() => gated({ kind: "carry" }, runCopyFrom)}
+                        >
+                          <span className="row-icon tone-blue">
+                            <Icon name="solar:copy-bold" />
+                          </span>
+                          <span className="row-body">
+                            <span className="row-title row-title--strong">Copy {source.label}&apos;s plan</span>
+                            <span className="row-subtitle">
+                              {fmt(source.totalBudget)} · {source.itemCount} {source.itemCount === 1 ? "item" : "items"}
+                            </span>
+                          </span>
+                          <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+                        </button>
+                      </li>
+                    )}
+                    {quizDraft && !hasCategories && (
+                      <li>
+                        <button
+                          type="button"
+                          className="row"
+                          disabled={creating !== null}
+                          aria-busy={creating === "quiz"}
+                          onClick={() => gated({ kind: "quiz" }, runQuizPlan)}
+                        >
+                          <span className="row-icon tone-purple">
+                            <Icon name="solar:magic-stick-3-bold" />
+                          </span>
+                          <span className="row-body">
+                            <span className="row-title row-title--strong">Use your quiz plan</span>
+                            <span className="row-subtitle">
+                              {fmt(quizDraft.total)} · from your onboarding answers
+                            </span>
+                          </span>
+                          <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+                        </button>
+                      </li>
+                    )}
+                    <li>
+                      <button
+                        type="button"
+                        className="row"
+                        disabled={creating !== null}
+                        aria-busy={creating === "scratch"}
+                        onClick={() => gated({ kind: "scratch" }, runStartFresh)}
+                      >
+                        <span className="row-icon tone-gray">
+                          <Icon name="solar:pen-new-square-bold" />
+                        </span>
+                        <span className="row-body">
+                          <span className="row-title row-title--strong">Start from scratch</span>
+                          <span className="row-subtitle">Set the total and add items yourself</span>
+                        </span>
+                        <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+                      </button>
+                    </li>
+                  </ul>
+                )}
+                {createError && (
+                  <p className="budget-month-error" role="alert">
+                    {createError}
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+
+          {showPlan && (
             <section className="section budget-assign-section" id="budget-hero-section">
               <div className={`card budget-assign${overAssigned ? " is-over" : ""}`} aria-label="Budget plan">
                 <svg className="budget-assign-ring" viewBox="0 0 52 52" aria-hidden>
@@ -724,16 +866,23 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             </section>
           )}
 
-          {!hasCategories ? (
-            <section className="section">
-              <BudgetEmptyState
-                onSetup={openSetup}
-                periodLabel={periodLabel}
-                carrySourceLabel={isEmpty ? carrySource.data?.label ?? null : null}
-                onCarry={handleCarry}
-              />
+          {showPlan && timing === "past" && (
+            <section className="section budget-copy-section">
+              <button
+                type="button"
+                className="btn btn--tinted"
+                id="budget-copy"
+                disabled={copyingToCurrent}
+                aria-busy={copyingToCurrent}
+                onClick={() => void copyToCurrent()}
+              >
+                <Icon name="solar:copy-linear" />
+                Copy to this month
+              </button>
             </section>
-          ) : (
+          )}
+
+          {showPlan && (
             <>
               <section className="section" id="budget-categories-header">
                 <div className="cat-cards" role="group" aria-label="Categories">
@@ -783,7 +932,9 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                   </Caption>
                   <ul className="list">
                     {selected.items.length === 0 ? (
-                      <li className="budget-empty-row">No items yet. Tap Edit to add one.</li>
+                      <li className="budget-empty-row">
+                        {canEdit ? "No items yet. Tap Edit to add one." : "No items in this category."}
+                      </li>
                     ) : (
                       selected.items.map((item) => (
                         <ItemRow
@@ -830,36 +981,75 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             </label>
           </section>
 
+          {fixedSet && (
+            <section className="section budget-guide-section">
+              <div className={`card budget-guide${guideMinimised ? " is-minimised" : ""}`} id="budget-guide">
+                <div className="budget-guide-head">
+                  <div className="budget-guide-titles">
+                    <p className="card-title">50/30/20 guide</p>
+                    <p className="budget-guide-sub">
+                      Suggested from your {fmt(editTotal)} budget. Other counts as Wants.
+                    </p>
+                    <p className="budget-guide-summary">{guideNoteText(guideNote(guideEntries, editTotal), fmt)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--sm icon-btn--plain budget-guide-toggle"
+                    aria-expanded={!guideMinimised}
+                    aria-label={guideMinimised ? "Show 50/30/20 guide" : "Minimise 50/30/20 guide"}
+                    onClick={() => {
+                      haptic.selection();
+                      setGuideMinimised(!guideMinimised);
+                    }}
+                  >
+                    <Icon name="solar:alt-arrow-up-linear" />
+                  </button>
+                </div>
+                {GUIDE_GROUPS.map((name) => {
+                  const group = guideGroups[name];
+                  return (
+                    <div
+                      key={name}
+                      className={`guide-row${group.status === "over" ? " is-over" : group.status === "close" ? " is-close" : ""}`}
+                    >
+                      <div className="guide-row-top">
+                        <span className="guide-name">{name}</span>
+                        <span className="guide-amounts">
+                          {fmt(group.yours)} / {fmt(group.guide)}
+                        </span>
+                      </div>
+                      <span className="guide-bar" aria-hidden>
+                        <span
+                          style={{ width: `${group.guide ? Math.min(100, (group.yours / group.guide) * 100) : 0}%` }}
+                        />
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {categories.map((cat) => {
             const catDrafts = drafts.filter((d) => d.categoryId === cat.id);
             const sum =
               cat.items.reduce((s, i) => s + plannedOf(i), 0) +
               catDrafts.reduce((s, d) => s + parseAmountInput(d.amount, locale), 0);
             const glyph = categoryIcon(cat.icon, cat.name);
+            const fixed = fixedCategory(cat.name);
+            const group = fixedSet && !guideMinimised && fixed && fixed.name !== "Other" ? guideGroups[fixed.name] : null;
+            const meta =
+              fixedSet && !guideMinimised && fixed?.name === "Other"
+                ? "Counts toward Wants"
+                : group
+                  ? `${fmt(group.yours)} of ${fmt(group.guide)} suggested`
+                  : fmt(sum);
+            const metaClass = group?.status === "over" ? " is-over" : group?.status === "close" ? " is-close" : "";
             return (
-              <section className="section" key={cat.id}>
+              <section className="section budget-edit-section" key={cat.id}>
                 <div className="section-head section-head--caption">
-                  <h2 className="section-caption">
-                    <button
-                      type="button"
-                      className="budget-cat-edit"
-                      aria-label={`Edit category ${cat.name}`}
-                      onClick={() => {
-                        haptic.light();
-                        setCategorySheet({
-                          id: cat.durableId,
-                          name: cat.name,
-                          icon: cat.icon ?? null,
-                          color: (cat.color as CatKey | null) ?? null,
-                          itemCount: cat.items.length,
-                        });
-                      }}
-                    >
-                      <span>{cat.name}</span>
-                      <Icon name="solar:pen-linear" />
-                    </button>
-                  </h2>
-                  <span className="section-meta">{fmt(sum)}</span>
+                  <h2 className="section-caption">{cat.name}</h2>
+                  <span className={`section-meta${metaClass}`}>{meta}</span>
                 </div>
                 <ul className="list">
                   {cat.items.map((item) => (
@@ -957,72 +1147,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             );
           })}
 
-          <section className="section">
-            <ul className="list">
-              {newCategory === null ? (
-                <li>
-                  <button
-                    type="button"
-                    className="row budget-add"
-                    onClick={() => {
-                      haptic.light();
-                      addCategoryMutation.reset();
-                      setEnsureError(null);
-                      setNewCategory("");
-                      requestAnimationFrame(() => document.getElementById("budget-new-category")?.focus());
-                    }}
-                  >
-                    <span className="budget-add-icon budget-add-icon--flush">
-                      <Icon name="solar:widget-add-linear" />
-                    </span>
-                    <span className="row-title">Add category</span>
-                  </button>
-                </li>
-              ) : (
-                <li className="budget-edit-row">
-                  <span className="budget-add-icon budget-add-icon--flush" aria-hidden>
-                    <Icon name="solar:widget-add-linear" />
-                  </span>
-                  <input
-                    id="budget-new-category"
-                    className="budget-name-input"
-                    placeholder="Category name, e.g. Groceries"
-                    maxLength={40}
-                    autoComplete="off"
-                    aria-label="New category name"
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    onBlur={() => void commitNewCategory()}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") void commitNewCategory();
-                      if (e.key === "Escape") setNewCategory(null);
-                    }}
-                  />
-                </li>
-              )}
-            </ul>
-            {(ensureError?.at === "category" || addCategoryMutation.isError) && (
-              <p className="section-footer budget-plan-error" role="alert">
-                {ensureError?.at === "category"
-                  ? ensureError.message
-                  : addCategoryMutation.error instanceof Error
-                    ? addCategoryMutation.error.message
-                    : "Couldn't create the category right now."}
-              </p>
-            )}
-          </section>
-
-          <section className="section">
-            <h2 className="section-caption">Template</h2>
-            <TemplateControl
-              budgetId={effectiveBudgetId}
-              templateId={data.templateId}
-              onSaveTemplate={openSaveTemplate}
-              onEditTemplate={openEditTemplate}
-              onUpdateTemplate={openUpdateTemplate}
-            />
-          </section>
-
           <div
             className={`budget-edit-bar${liveUnassigned < 0 ? " is-over" : liveUnassigned === 0 ? " is-zero" : ""}`}
             role="status"
@@ -1033,39 +1157,16 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
         </div>
       )}
 
-      <CategorySheet
-        category={categorySheet}
-        month={defaultMonth}
-        year={defaultYear}
-        onClose={() => setCategorySheet(null)}
-      />
-
-      <BudgetQuickSetup
-        isOpen={isQuickSetupOpen}
-        onClose={() => setIsQuickSetupOpen(false)}
-        budgetId={effectiveBudgetId}
-        month={defaultMonth}
-        year={defaultYear}
-        onEditTemplate={openEditTemplateFromPicker}
-        initialDraft={data.id ? null : quizDraft}
-        onDone={() => {
-          qc.invalidateQueries({ queryKey: budgetKey(defaultMonth, defaultYear) });
-          qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
-        }}
-      />
-
-      <BudgetSetupSheet
-        isOpen={isSetupOpen}
-        onClose={() => setIsSetupOpen(false)}
-        mode={setupMode}
-        linkedTemplate={setupTemplate}
-        budgetId={effectiveBudgetId}
-        existingTotalBudget={data.totalBudget}
-        onDone={() => {
-          qc.invalidateQueries({ queryKey: budgetKey(defaultMonth, defaultYear) });
-          qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
-          qc.invalidateQueries({ queryKey: TEMPLATES_KEY });
-          qc.invalidateQueries({ queryKey: ["budgetDriftItems", effectiveBudgetId] });
+      <BudgetMonthSheet
+        open={monthSheetOpen}
+        onOpenChange={setMonthSheetOpen}
+        options={periodOptions}
+        currentValue={currentValue}
+        viewedValue={periodValue}
+        onPick={(month, year) => {
+          haptic.selection();
+          setMonthSheetOpen(false);
+          if (`${year}-${month}` !== periodValue) pushPeriod(month, year);
         }}
       />
     </Page>
@@ -1118,169 +1219,5 @@ function ItemRow({
         <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
       </Link>
     </li>
-  );
-}
-
-/** Planning-card total: tap to type a new total, Enter/blur saves. */
-
-// ─── Template control (edit mode) ─────────────────────────────────────────────
-
-interface TemplateControlProps {
-  budgetId: string;
-  templateId: string | null;
-  onSaveTemplate: () => void;
-  onEditTemplate: (t: BudgetTemplate) => void;
-  onUpdateTemplate: (t: BudgetTemplate) => void;
-}
-
-function TemplateControl({
-  budgetId,
-  templateId,
-  onSaveTemplate,
-  onEditTemplate,
-  onUpdateTemplate,
-}: TemplateControlProps) {
-  const haptic = useHaptic();
-  const [driftedOpen, setDriftedOpen] = useState(false);
-  const { template, isCustom, isDeleted, drifted, isLoading } =
-    useBudgetTemplateHeader({ budgetId, templateId });
-
-  const tile = (
-    <span className="row-icon tone-indigo">
-      <Icon name="solar:bookmark-bold" />
-    </span>
-  );
-
-  // Not linked (or the linked custom template was deleted) → offer to save one.
-  if (!templateId || isDeleted) {
-    return (
-      <ul className="list">
-        <li>
-          <button type="button" className="row" onClick={onSaveTemplate}>
-            {tile}
-            <span className="row-body">
-              <span className="row-title">Save as template</span>
-              <span className="row-subtitle">Reuse this plan in another cycle</span>
-            </span>
-            <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
-          </button>
-        </li>
-      </ul>
-    );
-  }
-
-  // Resolving the name/drift — hold a stable placeholder to avoid flicker.
-  if (!template || isLoading) {
-    return (
-      <ul className="list">
-        <li>
-          <div className="row" aria-busy="true">
-            {tile}
-            <span className="row-body">
-              <span className="row-title muted">Template</span>
-            </span>
-          </div>
-        </li>
-      </ul>
-    );
-  }
-
-  // Linked + clean → name, with an edit affordance for custom templates.
-  if (!drifted) {
-    return (
-      <ul className="list">
-        <li>
-          {isCustom ? (
-            <button type="button" className="row" onClick={() => onEditTemplate(template)}>
-              {tile}
-              <span className="row-body">
-                <span className="row-title">{template.name}</span>
-                <span className="row-subtitle">Linked template · tap to edit</span>
-              </span>
-              <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
-            </button>
-          ) : (
-            <div className="row">
-              {tile}
-              <span className="row-body">
-                <span className="row-title">{template.name}</span>
-                <span className="row-subtitle">Linked template</span>
-              </span>
-            </div>
-          )}
-        </li>
-      </ul>
-    );
-  }
-
-  // Linked + drifted → tap opens the update / save-as-new choice.
-  return (
-    <>
-      <ul className="list">
-        <li>
-          <button
-            type="button"
-            className="row"
-            onClick={() => {
-              haptic.light();
-              setDriftedOpen(true);
-            }}
-          >
-            {tile}
-            <span className="row-body">
-              <span className="row-title">{template.name}</span>
-              <span className="row-subtitle">Changed since you applied it</span>
-            </span>
-            <span className="chip chip--warning">Modified</span>
-            <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
-          </button>
-        </li>
-      </ul>
-
-      <Sheet
-        open={driftedOpen}
-        onOpenChange={setDriftedOpen}
-        title="Budget changed"
-        description={`You've changed this cycle since applying “${template.name}”. Keep your changes here, or sync them to the template.`}
-        actions={
-          <div className="btn-stack">
-            {isCustom && (
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => {
-                  setDriftedOpen(false);
-                  onUpdateTemplate(template);
-                }}
-              >
-                Update “{template.name}”
-              </button>
-            )}
-            {isCustom && (
-              <button
-                type="button"
-                className="btn btn--tinted"
-                onClick={() => {
-                  setDriftedOpen(false);
-                  onEditTemplate(template);
-                }}
-              >
-                Edit template
-              </button>
-            )}
-            <button
-              type="button"
-              className={isCustom ? "btn btn--plain" : "btn btn--primary"}
-              onClick={() => {
-                setDriftedOpen(false);
-                onSaveTemplate();
-              }}
-            >
-              Save as new template
-            </button>
-          </div>
-        }
-      />
-    </>
   );
 }

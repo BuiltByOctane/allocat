@@ -37,14 +37,24 @@ export function useCarryMarker(month: number, year: number) {
   });
 }
 
+export interface CarrySourceInfo {
+  id: string;
+  /** Month name of the source cycle ("November"). */
+  label: string;
+  totalBudget: number;
+  itemCount: number;
+}
+
 /**
- * Whether an eligible carry source exists for a period (drives the "Copy from
- * June" CTA in the budget empty state). Reads IDB only.
+ * Whether an eligible carry source exists for a period (drives the "Copy
+ * November's plan" option in the budget empty state). Reads IDB only.
  */
 export function useCarrySource(month: number, year: number) {
   return useQuery({
     queryKey: ["carrySource", month, year] as const,
-    queryFn: async (): Promise<{ id: string; label: string } | null> => {
+    // IDB-only and cheap; re-read on mount so the total/item count follows edits.
+    staleTime: 0,
+    queryFn: async (): Promise<CarrySourceInfo | null> => {
       const db = getDB();
       const budgets = await db.budgets.toArray();
       const counts = new Map<string, number>();
@@ -55,7 +65,19 @@ export function useCarrySource(month: number, year: number) {
         );
       }
       const source = findCarrySource(budgets, counts, { month, year });
-      return source ? { id: source.id, label: monthLabel(source.month) } : null;
+      if (!source) return null;
+      const categoryIds = (
+        await db.categories.where("budget_id").equals(source.id).toArray()
+      ).map((c) => c.id);
+      const itemCount = categoryIds.length
+        ? await db.budget_items.where("category_id").anyOf(categoryIds).count()
+        : 0;
+      return {
+        id: source.id,
+        label: monthLabel(source.month),
+        totalBudget: Number(source.total_budget),
+        itemCount,
+      };
     },
   });
 }
@@ -91,11 +113,14 @@ export function useCarryBudget() {
       month,
       year,
       auto,
+      sourceBudgetId,
     }: {
       month: number;
       year: number;
       /** True when fired by the CarryController (shows the undo banner). */
       auto: boolean;
+      /** Copy this budget instead of the nearest earlier one ("Copy to this month"). */
+      sourceBudgetId?: string;
     }): Promise<CarryResult> => {
       if (inFlight) return inFlight;
       inFlight = (async () => {
@@ -140,7 +165,14 @@ export function useCarryBudget() {
                 await db.categories.where("budget_id").equals(b.id).count()
               );
             }
-            const source = findCarrySource(allBudgets, counts, { month, year });
+            const chosen = sourceBudgetId
+              ? allBudgets.find((b) => b.id === sourceBudgetId) ?? null
+              : null;
+            const source = sourceBudgetId
+              ? chosen && (counts.get(chosen.id) ?? 0) > 0
+                ? chosen
+                : null
+              : findCarrySource(allBudgets, counts, { month, year });
             if (!source) return null;
 
             const sourceCats = await db.categories

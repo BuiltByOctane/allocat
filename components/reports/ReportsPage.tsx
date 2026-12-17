@@ -15,6 +15,7 @@ import { Icon } from "@/components/ui/Icon";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
 import { catVar, type CatKey } from "@/lib/theme/dataViz";
 import { categoryTone } from "@/components/budget/CategoryRing";
+import { fixedCategory } from "@/lib/budget/fixedCategories";
 import { rangeForLabelIDB } from "@/lib/budget/periodIDB";
 import {
   formatPeriodLabel,
@@ -182,8 +183,8 @@ function cycleState(range: PeriodRange): { label: string; live: boolean } {
 
 /** `--row-color` for a category: its chosen colour, else the kit tone by position (Budget agrees). */
 function categoryPaint(c: CategorySummary): { className?: string; style?: CSSProperties } {
-  if (c.color) return { style: { "--row-color": catVar(c.color as CatKey) } as CSSProperties };
-  return { className: `tone-${categoryTone(c.index)}` };
+  if (c.color && !fixedCategory(c.name)) return { style: { "--row-color": catVar(c.color as CatKey) } as CSSProperties };
+  return { className: `tone-${categoryTone(c.index, c.name)}` };
 }
 
 const DONUT_R = 48;

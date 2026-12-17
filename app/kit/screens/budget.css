@@ -2,7 +2,7 @@
    Edit mode, item hero. Ported from allocat-design/budget-page.css,
    budget-item.html (figures.css, item-links.css); everything else is ui.css. */
 @layer components {
-/* ---------- Top bar: cycle chip left, Edit right ---------- */
+/* ---------- Top bar: month chip left, Edit right ---------- */
 
 .budget-topbar {
   display: flex;
@@ -11,13 +11,6 @@
   gap: 12px;
   min-height: 44px;
   margin-top: 4px;
-}
-
-.budget-period {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
 }
 
 .budget-month-button {
@@ -605,30 +598,6 @@ button.budget-big {
   color: var(--muted);
 }
 
-.budget-cat-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
-  color: inherit;
-  font: inherit;
-  text-transform: inherit;
-  letter-spacing: inherit;
-}
-
-.budget-cat-edit > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.budget-cat-edit .ic {
-  flex-shrink: 0;
-  color: var(--link);
-}
-
 .budget-edit-row {
   display: flex;
   align-items: center;
@@ -722,10 +691,6 @@ button.budget-big {
   background: var(--brand-tint);
 }
 
-.budget-add-icon--flush {
-  margin-left: 0;
-}
-
 .budget-edit-bar {
   position: fixed;
   left: 50%;
@@ -777,7 +742,7 @@ button.budget-big {
   color: var(--positive-text);
 }
 
-/* Category sheet: icon + colour pickers. */
+/* Name + icon picker row (item, goal and asset sheets). */
 .budget-cat-icon-btn {
   display: grid;
   place-items: center;
@@ -800,18 +765,179 @@ button.budget-big {
   min-width: 0;
 }
 
-/* Budget setup sheets (quick setup, templates): tall kit sheet with their own
-   scrolling steps inside; horizontal padding comes from the steps. */
-.sheet.budget-setup-sheet {
-  top: calc(var(--app-vh, 100dvh) * 0.1);
-  display: flex;
-  flex-direction: column;
-  padding: 8px 0 max(12px, var(--safe-bottom));
-  overflow: hidden;
+/* ---------- Month switch: empty cycle, copy, month sheet ---------- */
+
+.budget-copy-section {
+  margin-top: 12px;
 }
 
-.budget-setup-sheet > .sheet-handle {
+.budget-month-empty .empty {
+  padding: 26px 16px 16px;
+}
+
+.budget-month-empty .empty-text {
+  max-width: 280px;
+}
+
+.budget-month-options {
+  align-self: stretch;
+  margin-top: 20px;
+  text-align: left;
+  background-color: var(--fill-subtle);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.budget-month-options .row:disabled {
+  opacity: 0.6;
+}
+
+.budget-month-error {
+  align-self: stretch;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--danger);
+}
+
+.month-sheet {
+  max-height: 72%;
+}
+
+.month-sheet .month-list {
+  min-height: 0;
+  margin-top: 12px;
+  overflow-y: auto;
+  background-color: var(--sheet-group-bg);
+}
+
+.month-row {
+  min-height: 52px;
+}
+
+.month-row[aria-current="true"] .row-title {
+  font-weight: 600;
+}
+
+.month-row .row-value {
+  min-width: 0;
+}
+
+.month-check {
   flex-shrink: 0;
+  font-size: 20px;
+  color: var(--link);
+}
+
+/* ---------- 50/30/20 guide (Edit mode) ---------- */
+
+.budget-guide-section {
+  margin-top: 14px;
+}
+
+.budget-guide {
+  padding: 16px;
+}
+
+.budget-guide-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.guide-row {
+  --guide-color: var(--brand);
+  margin-top: 14px;
+}
+
+.guide-row.is-close {
+  --guide-color: var(--positive);
+}
+
+.guide-row.is-over {
+  --guide-color: var(--warning);
+}
+
+.guide-row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.guide-name {
+  font-weight: 600;
+}
+
+.guide-amounts {
+  min-width: 0;
+  text-align: right;
+  color: var(--text-soft);
+}
+
+.guide-bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--fill-subtle);
+}
+
+.guide-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--guide-color);
+  transition: width 0.3s var(--ease-out);
+}
+
+.budget-edit-section .section-meta.is-close {
+  color: var(--positive-text);
+}
+
+.budget-edit-section .section-meta.is-over {
+  color: var(--warning);
+}
+
+.budget-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.budget-guide-titles {
+  min-width: 0;
+}
+
+.budget-guide-toggle .ic {
+  transition: transform 0.25s var(--ease-out);
+}
+
+.budget-guide-summary {
+  display: none;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--link);
+}
+
+.budget-guide.is-minimised .budget-guide-summary {
+  display: block;
+}
+
+.budget-guide.is-minimised .budget-guide-sub,
+.budget-guide.is-minimised .guide-row {
+  display: none;
+}
+
+.budget-guide.is-minimised .budget-guide-toggle .ic {
+  transform: rotate(180deg);
 }
 
 /* ---------- Skeleton ---------- */

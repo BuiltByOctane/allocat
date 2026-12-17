@@ -92,7 +92,7 @@ export default function QuickLogCard({
             const leftShare = planned > 0 ? left / planned : 0;
             const leftText =
               planned === 0 ? "No budget" : isOver ? `${fmt(-left)} over` : `${fmt(left)} left`;
-            const tone = categoryTone(index);
+            const tone = categoryTone(index, cat.name);
             return (
               <button
                 key={cat.id}

@@ -13,7 +13,7 @@ import { RevealScreen } from "./screens/RevealScreen";
 import { quizPlanToServerCategories, type QuizPlan } from "@/lib/budget/quizMapping";
 import { saveDraftPlan } from "@/lib/budget/quizDraft";
 import { labelForDate, toISODate } from "@/lib/budget/period";
-import { getBudgetForPeriod, setupBudgetFromTemplate } from "@/lib/actions/budget";
+import { getBudgetForPeriod, setupBudgetPlan } from "@/lib/actions/budget";
 import { setBudgetStartDay } from "@/lib/actions/budget-cycle";
 import { markUserAsOnboarded } from "@/lib/actions/profile";
 
@@ -24,9 +24,9 @@ export interface QuizFlowProps {
 }
 
 /**
- * The 60-second onboarding quiz: 5 questions + a reveal, replacing the old
- * template-picker slide. Runs outside the app shell (no IDB/SyncProvider,
- * same constraint as the deleted FirstBudgetCard) - the save path below calls
+ * The 60-second onboarding quiz: 5 questions + a reveal that builds the first
+ * budget on the fixed categories (Needs, Wants, Savings, Other). Runs outside
+ * the app shell (no IDB/SyncProvider) - the save path below calls
  * the raw server actions directly rather than useSetupBudget/useEnsureBudgetRow,
  * which assume a mounted SyncEngine to drain their offline queue.
  */
@@ -80,7 +80,7 @@ export function QuizFlow({ onDone }: QuizFlowProps) {
       // The DB trigger stamps the new budget from the profile's start day.
       const label = labelForDate(toISODate(new Date()), startDay);
       const budget = await getBudgetForPeriod(label.month, label.year);
-      await setupBudgetFromTemplate(
+      await setupBudgetPlan(
         budget.id,
         plan.total,
         quizPlanToServerCategories(plan),

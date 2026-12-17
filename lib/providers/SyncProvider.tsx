@@ -193,7 +193,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       }
 
       // CARRY_SETUP back-stamps durable identity onto the SOURCE month's budget
-      // and items server-side (minted template ids for manual budgets) — pull
+      // and items server-side (identity minted for manual budgets) — pull
       // both tables so SMS rule resolution sees the stamped identity without
       // waiting for the next full hydrate.
       if (item.table === "budgets" && item.operation === "CARRY_SETUP") {

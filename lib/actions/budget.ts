@@ -233,7 +233,6 @@ async function formatBudget(
     month: budget.month,
     year: budget.year,
     totalBudget: Number(budget.total_budget || 0),
-    templateId: budget.template_id ?? null,
     categories: formattedCategories,
   };
 }
@@ -262,7 +261,7 @@ export async function getBudgetView(month: number, year: number) {
 
 /**
  * Create-or-get the raw budget row for the period. Called lazily from write/setup
- * paths (set total, add category, run template) so a real row exists before the
+ * paths (set total, add category, set up a plan) so a real row exists before the
  * first mutation — without creating one on a passive read.
  */
 export async function ensureBudgetRow(
@@ -511,8 +510,7 @@ export async function addBudgetItem(
   name: string,
   planned: number = 0,
   link?: { link_type: LinkType; link_id: string } | null,
-  emoji: string | null = null,
-  template?: { template_id: string | null; template_item_id: string | null } | null
+  emoji: string | null = null
 ) {
   const supabase = await createClient();
   const user = await getAuthedUser();
@@ -542,8 +540,9 @@ export async function addBudgetItem(
       notes: null,
       link_type: link?.link_type ?? null,
       link_id: link?.link_id ?? null,
-      template_id: template?.template_id ?? null,
-      template_item_id: template?.template_item_id ?? null,
+      // Added directly → no durable identity until a carry mints one.
+      template_id: null,
+      template_item_id: null,
     })
     .select()
     .single();
@@ -580,8 +579,7 @@ export async function updateBudgetItem(
     notes?: string | null;
     link_type?: LinkType | null;
     link_id?: string | null;
-    // Nulled when "Edit template" removes a still-spent item — the row stays but
-    // is unlinked from the template so it no longer resolves SMS rules for it.
+    // Durable SMS identity (see lib/sms/resolveRuleItem.ts).
     template_id?: string | null;
     template_item_id?: string | null;
   }
@@ -1067,9 +1065,9 @@ export async function reverseSpend(
   };
 }
 
-// ─── Bulk template setup ─────────────────────────────────────────────────────
+// ─── Bulk budget setup ───────────────────────────────────────────────────────────
 
-type TemplateSetupCategoryInput = {
+type SetupPlanCategoryInput = {
   tempId: string;
   name: string;
   icon: string | null;
@@ -1081,18 +1079,18 @@ type TemplateSetupCategoryInput = {
     planned: number;
     linkType?: LinkType | null;
     linkId?: string | null;
-    /** Durable template-item identity stamped onto the created budget_item. */
+    /** Durable item identity (SMS rules) stamped onto the created budget_item. */
     templateItemId?: string | null;
   }>;
 };
 
-export async function setupBudgetFromTemplate(
+export async function setupBudgetPlan(
   budgetId: string,
   totalBudget: number,
-  categories: TemplateSetupCategoryInput[],
-  // The template this budget was built from. Stamped onto the budget and each
-  // item so SMS merchant rules can re-allocate across months. Null for manual
-  // budgets. See lib/sms/resolveRuleItem.ts.
+  categories: SetupPlanCategoryInput[],
+  // Durable identity stamped onto the budget and each item so SMS merchant
+  // rules can re-allocate across months. Null for a fresh plan (a later carry
+  // mints one). See lib/sms/resolveRuleItem.ts.
   templateId: string | null = null
 ) {
   const supabase = await createClient();
@@ -1115,8 +1113,8 @@ export async function setupBudgetFromTemplate(
   // overlaps every write below instead of adding a round trip at the end.
   const curPromise = getUserCurrency(supabase, user.id);
 
-  // 1. Update budget total (only if non-zero) + stamp the originating template
-  //    so cross-month SMS rules can tell which budget identity this month has.
+  // 1. Update budget total (only if non-zero) + stamp the durable identity so
+  //    cross-month SMS rules can tell which budget identity this month has.
   const budgetUpdate: Database["public"]["Tables"]["budgets"]["Update"] = {
     template_id: templateId,
   };
@@ -1164,7 +1162,7 @@ export async function setupBudgetFromTemplate(
   );
 
   // Validate any cross-section links once — drop links whose target no longer
-  // exists (asset/debt deleted since the template was saved). Best-effort: a
+  // exists (asset/debt deleted since the plan was made). Best-effort: a
   // stale link never blocks budget creation. link_id has no FK constraint.
   const hasLinks = categories.some((c) =>
     c.items.some((i) => i.linkType && i.linkId)
@@ -1483,7 +1481,7 @@ export async function carryBudgetForward(input: CarryPayload): Promise<{
   }));
 
   // 8. Back-stamp minted identity onto source items + their merchant rules
-  //    (per-item stampBudgetTemplateIdentity logic) so legacy rules go durable.
+  //    so legacy rules go durable.
   const toStamp = filteredCats.flatMap((c) =>
     c.items.filter((i) => i.stampSourceItemId && i.templateItemId)
   );

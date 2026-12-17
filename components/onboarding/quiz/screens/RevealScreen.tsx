@@ -6,6 +6,8 @@ import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { Icon } from "@/components/ui/Icon";
 import { buildPlanFromAnswers, type QuizPlan } from "@/lib/budget/quizMapping";
+import { fixedCategory } from "@/lib/budget/fixedCategories";
+import { categoryIcon } from "@/lib/icons/categoryIcon";
 import type { QuizAnswersState } from "../useQuizAnswers";
 
 export interface RevealScreenProps {
@@ -13,9 +15,6 @@ export interface RevealScreenProps {
   onSave: (plan: QuizPlan) => Promise<void>;
   onDiscard: (plan: QuizPlan) => Promise<void>;
 }
-
-/** Category colours in plan order: Must-pays, Fun money, the goal. */
-const SPLIT_COLORS = ["var(--brand)", "var(--gold)", "var(--positive)"];
 
 /** Final quiz screen: shows the named, fully-allocated plan and lets the
  *  user save it or keep it for later. The plan is computed once on mount
@@ -43,7 +42,9 @@ export function RevealScreen({ answers, onSave, onDiscard }: RevealScreenProps) 
     await onDiscard(plan);
   }
 
-  const colorAt = (i: number) => SPLIT_COLORS[i] ?? "var(--brand)";
+  // The fixed categories, minus an empty Other (nothing to show yet).
+  const shown = plan.categories.filter((c) => c.allocation > 0 || c.items.length > 0);
+  const toneOf = (name: string) => `tone-${fixedCategory(name)?.tone ?? "blue"}`;
 
   return (
     <>
@@ -57,13 +58,14 @@ export function RevealScreen({ answers, onSave, onDiscard }: RevealScreenProps) 
       </div>
 
       <div className="ob-split" aria-hidden="true">
-        {plan.categories.map((cat, i) => (
+        {shown.map((cat, i) => (
           <span
             key={cat.id}
+            className={toneOf(cat.name)}
             style={
               {
                 flex: Math.max(cat.allocationPct ?? 0, 0),
-                "--c": colorAt(i),
+                "--c": "var(--row-color)",
                 "--i": i,
               } as CSSProperties
             }
@@ -72,15 +74,11 @@ export function RevealScreen({ answers, onSave, onDiscard }: RevealScreenProps) 
       </div>
 
       <ul className="list ob-cats">
-        {plan.categories.map((cat, i) => (
+        {shown.map((cat, i) => (
           <li key={cat.id} style={{ "--i": i } as CSSProperties}>
             <div className="row">
-              <span
-                className="row-icon row-icon--tint"
-                style={{ "--row-color": colorAt(i) } as CSSProperties}
-                aria-hidden="true"
-              >
-                {cat.icon}
+              <span className={`row-icon ${toneOf(cat.name)}`} aria-hidden="true">
+                <Icon name={categoryIcon(cat.icon, cat.name)} />
               </span>
               <span className="row-body">
                 <span className="row-title row-title--strong">

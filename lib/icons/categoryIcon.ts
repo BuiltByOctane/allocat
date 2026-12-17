@@ -1,10 +1,12 @@
 import type { SolarIconName } from "@/components/ui/Icon";
+import { fixedCategory } from "@/lib/budget/fixedCategories";
 
 /**
- * Categories store a free-form `icon` string — an emoji today (templates, the
- * emoji picker), possibly a Material Symbols name on older rows. Map it to a
- * Solar bold glyph for kit tiles; unknown values fall back to a keyword match
- * on the category name, then to a neutral widget glyph. All names are string
+ * The fixed categories (Needs, Wants, Savings, Other) always use their own
+ * glyph. Other categories store a free-form `icon` string — an emoji on older
+ * budgets, possibly a Material Symbols name. Map it to a Solar bold glyph for
+ * kit tiles; unknown values fall back to a keyword match on the category
+ * name, then to a neutral widget glyph. All names are string
  * literals so the icon subset script picks them up.
  */
 const FALLBACK: SolarIconName = "solar:widget-bold";
@@ -112,6 +114,8 @@ const BY_KEYWORD: [RegExp, SolarIconName][] = [
 ];
 
 export function categoryIcon(icon: string | null | undefined, categoryName?: string | null): SolarIconName {
+  const fixed = fixedCategory(categoryName);
+  if (fixed) return fixed.icon;
   const key = icon?.trim() ?? "";
   if (key) {
     const hit = BY_ICON[key] ?? BY_ICON[key.replace(/️/g, "")] ?? BY_ICON[`${key}️`];

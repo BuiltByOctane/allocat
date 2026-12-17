@@ -7,6 +7,7 @@ import {
   applyGoalBoost,
   buildPlanFromAnswers,
   quizPlanToServerCategories,
+  draftToSetupCategories,
   type ResolvedQuizAnswers,
 } from "./quizMapping";
 
@@ -58,7 +59,7 @@ describe("buildPlanFromAnswers", () => {
 
   it("produces a plan whose category allocations sum exactly to the total, even fully-skipped", () => {
     const plan = buildPlanFromAnswers(defaultAnswers, mkIdFactory());
-    expect(plan.categories).toHaveLength(3);
+    expect(plan.categories.map((c) => c.name)).toEqual(["Needs", "Wants", "Savings", "Other"]);
     const sum = plan.categories.reduce((s, c) => s + c.allocation, 0);
     expect(sum).toBe(45000);
     expect(plan.planName).toBe(DREAM_META[DREAM_DEFAULT].planName);
@@ -79,8 +80,10 @@ describe("buildPlanFromAnswers", () => {
       amount: 60000,
     };
     const plan = buildPlanFromAnswers(answers, mkIdFactory());
-    const mustPays = plan.categories.find((c) => c.name === "Must-pays")!;
-    const funMoney = plan.categories.find((c) => c.name === "Fun money")!;
+    const mustPays = plan.categories.find((c) => c.name === "Needs")!;
+    const funMoney = plan.categories.find((c) => c.name === "Wants")!;
+    const savings = plan.categories.find((c) => c.name === "Savings")!;
+    expect(savings.items.map((i) => i.name)).toEqual(["Trip fund"]);
     expect(mustPays.items.map((i) => i.name)).toEqual(
       expect.arrayContaining(["Rent / EMI", "Groceries"])
     );
@@ -90,6 +93,16 @@ describe("buildPlanFromAnswers", () => {
     expect(plan.planName).toBe("The Trip Fund Plan ✈️");
     const sum = plan.categories.reduce((s, c) => s + c.allocation, 0);
     expect(sum).toBe(60000);
+  });
+
+  it("splits each category's amount across its items so items carry the plan", () => {
+    const plan = buildPlanFromAnswers(defaultAnswers, mkIdFactory());
+    for (const cat of plan.categories) {
+      const itemSum = cat.items.reduce((s, i) => s + i.allocation, 0);
+      expect(itemSum).toBe(cat.items.length ? cat.allocation : 0);
+    }
+    const other = plan.categories.find((c) => c.name === "Other")!;
+    expect(other).toMatchObject({ allocation: 0, items: [] });
   });
 
   it("assigns unique ids across categories and items", () => {
@@ -105,17 +118,17 @@ describe("buildPlanFromAnswers", () => {
 });
 
 describe("quizPlanToServerCategories", () => {
-  it("shapes categories/items for setupBudgetFromTemplate", () => {
+  it("shapes categories/items for setupBudgetPlan", () => {
     const plan = buildPlanFromAnswers(
       { habit: HABIT_DEFAULT, life: [], dream: DREAM_DEFAULT, treat: [], amount: 45000 },
       mkIdFactory()
     );
     const server = quizPlanToServerCategories(plan);
-    expect(server).toHaveLength(3);
+    expect(server).toHaveLength(4);
     expect(server[0]).toEqual(
       expect.objectContaining({
         tempId: expect.any(String),
-        name: "Must-pays",
+        name: "Needs",
         icon: "🏠",
         type: "misc",
         allocated_amount: expect.any(Number),
@@ -128,5 +141,33 @@ describe("quizPlanToServerCategories", () => {
         planned: expect.any(Number),
       })
     );
+  });
+});
+
+describe("draftToSetupCategories", () => {
+  it("maps an old Must-pays / Fun money / goal draft onto the fixed categories", () => {
+    const cats = draftToSetupCategories(
+      {
+        categories: [
+          { name: "Must-pays", icon: "🏠", allocation: 20000, items: [{ name: "Rent", allocation: 0 }, { name: "Food", allocation: 0 }] },
+          { name: "Fun money", icon: "🍜", allocation: 9000, items: [{ name: "Movies", allocation: 0 }] },
+          { name: "Trip fund", icon: "✈️", allocation: 6000, items: [{ name: "Trip fund", allocation: 0 }] },
+        ],
+      },
+      mkIdFactory(),
+    );
+    expect(cats.map((c) => c.name)).toEqual(["Needs", "Wants", "Savings", "Other"]);
+    expect(cats[0].items.map((i) => i.allocation)).toEqual([10000, 10000]);
+    expect(cats[2]).toMatchObject({ allocation: 6000, items: [expect.objectContaining({ name: "Trip fund", allocation: 6000 })] });
+    expect(cats[3]).toMatchObject({ allocation: 0, items: [] });
+  });
+
+  it("keeps item amounts a new draft already has", () => {
+    const cats = draftToSetupCategories(
+      { categories: [{ name: "Wants", icon: null, allocation: 3000, items: [{ name: "Coffee", allocation: 1000 }, { name: "Games", allocation: 2000 }] }] },
+      mkIdFactory(),
+    );
+    expect(cats[1].items.map((i) => i.allocation)).toEqual([1000, 2000]);
+    expect(cats[0]).toMatchObject({ name: "Needs", allocation: 0, items: [] });
   });
 });

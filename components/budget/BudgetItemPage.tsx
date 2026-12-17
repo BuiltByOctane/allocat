@@ -72,8 +72,8 @@ function useLinkTargets() {
 }
 
 function linkHref(type: LinkType, target: LinkTarget): string {
-  if (type === "debt") return "/debt";
-  return target.isGoal ? "/goals" : "/net-worth";
+  if (type === "debt") return `/wealth/debt/${target.id}`;
+  return target.isGoal ? `/wealth/goal/${target.id}` : `/wealth/asset/${target.id}`;
 }
 
 export default function BudgetItemPage({ itemId }: { itemId: string }) {

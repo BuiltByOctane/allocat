@@ -110,11 +110,21 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
 
   goals: [
     {
+      element: "#goals-hero",
+      popover: {
+        title: "Saved toward goals",
+        description:
+          "Everything you've put aside across your active goals, and how far that is toward their combined targets. Goals count as assets in your net worth.",
+        side: "bottom",
+        align: "start",
+      },
+    },
+    {
       element: "#goals-list-header",
       popover: {
-        title: "Your Goals",
+        title: "Active & Achieved",
         description:
-          "All your savings targets in one place - emergency fund, travel, down payment, anything. Ordered by priority. Tap any goal to edit its details.",
+          "Active goals you're still saving for, and the ones you've already reached.",
         side: "bottom",
         align: "start",
       },
@@ -122,29 +132,19 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#goals-goal-row-0",
       popover: {
-        title: "Goal Card",
+        title: "A goal",
         description:
-          "Shows the goal name, current amount vs target, percentage complete, and a progress bar. The bar fills as you add funds. Tap to edit.",
+          "How much you've saved, what's left and a progress bar. Tap it to add savings, edit the target or mark it achieved.",
         side: "bottom",
         align: "start",
       },
     },
     {
-      element: "#goals-quick-section",
+      element: "#wealth-add",
       popover: {
-        title: "Quick Update",
+        title: "Add a goal",
         description:
-          "Log progress toward a goal without opening the edit sheet. Pick a goal from the dropdown, enter the new total saved amount, and hit Update.",
-        side: "top",
-        align: "start",
-      },
-    },
-    {
-      element: "#goals-add-btn",
-      popover: {
-        title: "Add a Goal",
-        description:
-          "Create a new savings goal. Set a name, target amount, and optional notes. The app will track your progress as you update the current amount over time.",
+          "Create a new savings goal: a name, a target, and anything you've already saved.",
         side: "bottom",
         align: "end",
       },
@@ -155,9 +155,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#debt-hero-section",
       popover: {
-        title: "Total Outstanding",
+        title: "Total outstanding",
         description:
-          "The total amount you still owe across all active debts (excluding money you've lent out). This number should decrease as you make payments.",
+          "The total you still owe across all active debts (money you've lent out isn't included). It goes down as you log payments.",
         side: "bottom",
         align: "start",
       },
@@ -165,9 +165,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#debt-progress-ruler",
       popover: {
-        title: "Overall Payoff Progress",
+        title: "Payoff progress",
         description:
-          "How much of all your debts combined have been paid off. The tick ruler fills left to right - aim for 100%.",
+          "How much of all your debts combined has been paid off. Aim to fill the bar.",
         side: "top",
         align: "start",
       },
@@ -177,7 +177,7 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
       popover: {
         title: "Active & Closed",
         description:
-          "Active - debts you're still paying off. Closed - fully paid off debts (archived for history).",
+          "Active: debts you're still paying off. Closed: fully paid debts, kept for history.",
         side: "bottom",
         align: "start",
       },
@@ -185,20 +185,20 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#debt-row-0",
       popover: {
-        title: "Debt Card",
+        title: "A debt",
         description:
-          "Shows the debt name, remaining balance, and repayment progress bar. Tap to edit details or record a payment.",
+          "What you've paid, what's left and a progress bar. Tap it to log a payment, edit it or close it.",
         side: "bottom",
         align: "start",
       },
     },
     {
-      element: "#quick-action-dock",
+      element: "#wealth-add",
       popover: {
-        title: "Quick Payment",
+        title: "Add a debt",
         description:
-          "Tap here to log a payment without opening the debt sheet. Pick the debt, enter how much you paid this month, and hit Mark Paid.",
-        side: "top",
+          "Track a new loan, EMI or card balance. Money friends owe you lives under Friends owe you.",
+        side: "bottom",
         align: "end",
       },
     },
@@ -208,9 +208,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#net-worth-hero",
       popover: {
-        title: "Your Net Worth",
+        title: "Your net worth",
         description:
-          "Total Assets minus Total Liabilities. This is the single most important financial number - a measure of everything you own minus everything you owe.",
+          "Everything you own minus everything you owe, with how much it changed this month.",
         side: "bottom",
         align: "start",
       },
@@ -218,9 +218,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#net-worth-chart-section",
       popover: {
-        title: "Wealth Trend",
+        title: "Wealth trend",
         description:
-          "Monthly net worth history plotted as a line chart. Built automatically from your asset value updates. A rising line means you're building wealth.",
+          "Your net worth month by month, built from your asset updates. A rising line means you're building wealth.",
         side: "top",
         align: "start",
       },
@@ -228,9 +228,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#net-worth-distribution-section",
       popover: {
-        title: "Asset Distribution",
+        title: "Assets and liabilities",
         description:
-          "A pie chart showing how your wealth is split across asset categories - savings, investments, real estate, crypto. More diversification = less risk.",
+          "What you own and what you owe, the two halves of your net worth.",
         side: "top",
         align: "start",
       },
@@ -238,20 +238,20 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#net-worth-assets-section",
       popover: {
-        title: "Asset Categories",
+        title: "Holdings",
         description:
-          "Your assets grouped by category. Each row shows the asset name and current value. Tap any asset to update its value, add funds, or withdraw.",
+          "Each asset with its share of what you own; goals are grouped into one row. Tap an asset to add funds, withdraw or update its value.",
         side: "top",
         align: "start",
       },
     },
     {
-      element: "#quick-action-dock",
+      element: "#wealth-add",
       popover: {
-        title: "Add an Asset",
+        title: "Add an asset",
         description:
-          "Tap here to track a new asset - bank account, stock portfolio, property, vehicle, anything with value. Set an initial value and update it over time.",
-        side: "top",
+          "Track a new asset: a bank account, investments, gold, a vehicle. Set its value now and update it over time.",
+        side: "bottom",
         align: "end",
       },
     },

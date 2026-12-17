@@ -15,7 +15,7 @@ export function WealthAddProvider({ children }: { children: ReactNode }) {
 export function WealthAddSlot() {
   const ctx = useContext(Ctx);
   if (!ctx?.action) return null;
-  return <IconBtn icon="solar:add-linear" label={ctx.action.label} onClick={ctx.action.onAdd} />;
+  return <IconBtn id="wealth-add" icon="solar:add-linear" label={ctx.action.label} onClick={ctx.action.onAdd} />;
 }
 
 /** Call from a panel: registers its add action while mounted. No-op outside Wealth. */

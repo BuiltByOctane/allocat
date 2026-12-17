@@ -1,79 +1,68 @@
 "use client";
 
-import { CurrencyText } from "@/components/ui/CurrencyText";
+import type { CSSProperties } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { useWealthDates } from "@/components/wealth/parts";
+import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { useDebtPayments } from "@/lib/hooks/useActivityLogs";
 
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  return (
-    d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) +
-    " · " +
-    d.toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    })
-  );
-}
-
-/** Per-debt payment log, derived from activity_logs (payments + reversals). */
-export function DebtPaymentHistory({ debtId }: { debtId: string }) {
+/**
+ * Per-debt payment log (payments + reversals from activity_logs) as a kit
+ * list. Lent money uses the same log, labelled as returns.
+ */
+export function DebtPaymentHistory({
+  debtId,
+  tint,
+  variant = "debt",
+}: {
+  debtId: string;
+  tint?: string;
+  variant?: "debt" | "return";
+}) {
   const { data, isLoading } = useDebtPayments(debtId);
+  const fmt = useFormatCurrency();
+  const dates = useWealthDates();
   const logs = data ?? [];
+  const isReturn = variant === "return";
 
   return (
-    <div className="space-y-2">
-      <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground block">
-        Payment history
-      </label>
-
-      {isLoading && logs.length === 0 ? (
-        <div className="rounded-tile bg-tile px-4 py-6 text-center text-[11px] font-medium text-muted-foreground">
-          Loading…
-        </div>
-      ) : logs.length === 0 ? (
-        <div className="rounded-tile bg-tile px-4 py-6 text-center text-[11px] font-medium text-muted-foreground">
-          No payments yet.
-        </div>
+    <ul className="list" style={tint ? ({ "--row-color": tint } as CSSProperties) : undefined}>
+      {logs.length === 0 ? (
+        <li className="wealth-empty-row">
+          {isLoading ? "Loading…" : isReturn ? "Nothing returned yet." : "No payments yet."}
+        </li>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          {logs.map((log) => {
-            const meta = log.metadata as { amount?: number } | null;
-            const amount = Number(meta?.amount) || 0;
-            const reversed = log.action_type === "debt_payment_reversed";
-            return (
-              <div
-                key={log.id}
-                className="w-full flex items-center gap-3 rounded-tile bg-tile px-3.5 py-2.5 text-left"
-              >
-                <span
-                  className={`material-symbols-outlined shrink-0 text-[18px] ${
-                    reversed ? "text-muted-foreground" : "text-[var(--accent-strong)]"
-                  }`}
-                >
-                  {reversed ? "undo" : "payments"}
+        logs.map((log) => {
+          const meta = log.metadata as { amount?: number } | null;
+          const amount = Number(meta?.amount) || 0;
+          const reversed = log.action_type === "debt_payment_reversed";
+          return (
+            <li key={log.id}>
+              <div className="row">
+                <span className="row-icon row-icon--tint">
+                  {reversed ? (
+                    <Icon name="solar:undo-left-round-bold" />
+                  ) : isReturn ? (
+                    <Icon name="solar:hand-money-bold" />
+                  ) : (
+                    <Icon name="solar:banknote-2-bold" />
+                  )}
                 </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[12.5px] font-semibold text-foreground leading-snug truncate">
-                    {reversed ? "Payment reversed" : "Payment"}
-                  </p>
-                  <p className="text-[10px] font-medium text-muted-foreground tabular-nums mt-0.5">
-                    {formatDateTime(log.created_at)}
-                  </p>
-                </div>
-                <span
-                  className={`figure text-[12.5px] shrink-0 inline-flex items-baseline gap-0.5 ${
-                    reversed ? "text-muted-foreground" : "text-foreground"
-                  }`}
-                >
+                <span className="row-body">
+                  <span className="row-title">
+                    {reversed ? (isReturn ? "Return reversed" : "Payment reversed") : isReturn ? "Returned" : "Payment"}
+                  </span>
+                  <span className="row-subtitle">{dates.stamp(new Date(log.created_at))}</span>
+                </span>
+                <span className={`row-amount wealth-entry-amount${reversed ? " is-muted" : " text-positive"}`}>
                   {reversed ? "−" : "+"}
-                  <CurrencyText value={amount} />
+                  {fmt(amount)}
                 </span>
               </div>
-            );
-          })}
-        </div>
+            </li>
+          );
+        })
       )}
-    </div>
+    </ul>
   );
 }

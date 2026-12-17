@@ -92,7 +92,7 @@ export async function scheduleDebtReminders(): Promise<void> {
         title: "🐱 Payday whiskers",
         body: `${lent.name} owes you ${amount}, due today. Time for a gentle nudge.`,
         schedule: { at, allowWhileIdle: true },
-        extra: { url: "/wealth?tab=debt" },
+        extra: { url: `/wealth/lent/${lent.id}` },
       });
     }
 

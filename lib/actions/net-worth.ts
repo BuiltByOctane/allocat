@@ -309,7 +309,7 @@ export async function achieveGoalAsset(assetId: string) {
     title: "Goal achieved",
     body: `${asset.name}: ${fmt(previousValue, cur)} unlocked.`,
     tag: `goal-${assetId}`,
-    url: "/wealth?tab=goals",
+    url: `/wealth/goal/${assetId}`,
   }).catch(() => {});
 
   return updated;

@@ -4,9 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { Capacitor } from "@capacitor/core";
-import { Caption, List, Page, PageHead, Row, Section, Sheet } from "@/components/kit";
+import { Caption, List, Page, PageHead, Row, Section } from "@/components/kit";
 import { SwitchRow } from "@/components/profile/SwitchRow";
-import { Icon, type SolarIconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 import UserAvatar from "@/components/profile/UserAvatar";
 import AvatarPickerSheet from "@/components/profile/AvatarPickerSheet";
 import { FestiveToggle } from "@/components/festive/FestiveToggle";
@@ -333,57 +333,25 @@ export default function ProfilePage() {
   );
 }
 
-const THEMES = [
-  { value: "system", label: "System", icon: "solar:smartphone-2-bold" },
-  { value: "light", label: "Light", icon: "solar:sun-bold" },
-  { value: "dark", label: "Dark", icon: "solar:moon-bold" },
-] as const satisfies readonly { value: string; label: string; icon: SolarIconName }[];
-
-/** Preferences row: light / dark / system (next-themes), chosen in a sheet. */
+/** Preferences row: dark mode on/off (next-themes), as a switch per the design. */
 function AppearanceRow() {
-  const { theme, setTheme } = useTheme();
-  const [open, setOpen] = useState(false);
-  // next-themes only knows the stored theme on the client.
+  const { resolvedTheme, setTheme } = useTheme();
+  // next-themes only knows the resolved theme on the client.
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const current = mounted ? (THEMES.find((t) => t.value === theme) ?? THEMES[0]) : null;
-
-  function choose(value: (typeof THEMES)[number]["value"]) {
-    setTheme(value);
-    track("theme_changed", { theme: value });
-    setOpen(false);
-  }
+  const dark = mounted && resolvedTheme === "dark";
 
   return (
-    <>
-      <Row
-        icon="solar:moon-bold"
-        tone="indigo"
-        title="Appearance"
-        value={current?.label}
-        onClick={() => setOpen(true)}
-        chevron
-      />
-      <Sheet open={open} onOpenChange={setOpen} title="Appearance">
-        <ul className="list me-options">
-          {THEMES.map((t) => {
-            const selected = current?.value === t.value;
-            return (
-              <li key={t.value}>
-                <button type="button" className="row me-option" aria-pressed={selected} onClick={() => choose(t.value)}>
-                  <span className="row-icon tone-indigo">
-                    <Icon name={t.icon} />
-                  </span>
-                  <span className="row-body">
-                    <span className="row-title">{t.label}</span>
-                  </span>
-                  {selected && <Icon name="solar:check-circle-bold" className="me-option-check" />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </Sheet>
-    </>
+    <SwitchRow
+      icon="solar:moon-bold"
+      tone="indigo"
+      title="Dark mode"
+      checked={dark}
+      onChange={(next) => {
+        const value = next ? "dark" : "light";
+        setTheme(value);
+        track("theme_changed", { theme: value });
+      }}
+    />
   );
 }
 

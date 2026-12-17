@@ -1,0 +1,74 @@
+/* Activity (/activity) — ported from allocat-design/activity.css: filter
+   rows, two-line log rows and the log detail sheet. .sheet-kicker and
+   .detail-list are shared in ui.css. */
+@layer components {
+.activity-filters {
+  margin-top: 16px;
+}
+
+.activity-filters .chip-row + .chip-row {
+  margin-top: 8px;
+}
+
+/* Month row sits one step quieter than the area row. */
+.activity-months .chip-filter {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.activity-list,
+.activity-empty {
+  margin-top: 24px;
+}
+
+.activity-row .row-icon {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.activity-row .row-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.activity-row .row-subtitle {
+  margin-top: 3px;
+}
+
+.activity-row .row-subtitle b {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--brand) 75%, var(--text));
+}
+
+/* Detail sheet */
+.activity-sheet-title {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.activity-sheet .detail-list {
+  margin-top: 18px;
+}
+
+.activity-sheet .detail-list .row-value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sheet-stamp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.sheet-stamp .ic {
+  font-size: 15px;
+}
+}

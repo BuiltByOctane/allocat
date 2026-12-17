@@ -1,71 +1,60 @@
 "use client";
 
-import { ChevronRight, ReceiptText, Landmark, Flag, CreditCard } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { Icon, type SolarIconName } from "@/components/ui/Icon";
 import type { ActivityLogRow } from "@/lib/db";
 
-function CategoryIcon({ category }: { category: ActivityLogRow["category"] }) {
-  const props = { size: 18, strokeWidth: 1.7 } as const;
-  switch (category) {
-    case "budget":
-      return <ReceiptText {...props} />;
-    case "net_worth":
-      return <Landmark {...props} />;
-    case "goals":
-      return <Flag {...props} />;
-    case "debts":
-      return <CreditCard {...props} />;
-    default:
-      return <ReceiptText {...props} />;
-  }
+type Area = ActivityLogRow["category"];
+
+/** Tile, colour and label per activity area (activity.html). */
+export const ACTIVITY_AREAS: Record<Area, { label: string; icon: SolarIconName; color: string }> = {
+  budget: { label: "Budget", icon: "solar:bill-list-bold", color: "blue" },
+  net_worth: { label: "Net Worth", icon: "solar:buildings-2-bold", color: "purple" },
+  goals: { label: "Goals", icon: "solar:flag-bold", color: "lime" },
+  debts: { label: "Debts", icon: "solar:card-bold", color: "orange" },
+};
+
+export function areaOf(category: Area) {
+  return ACTIVITY_AREAS[category] ?? ACTIVITY_AREAS.budget;
 }
 
-function categoryLabel(category: ActivityLogRow["category"]) {
-  switch (category) {
-    case "budget":
-      return "Budget";
-    case "net_worth":
-      return "Net Worth";
-    case "goals":
-      return "Goals";
-    case "debts":
-      return "Debts";
-  }
-}
-
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
+/** Tinted tile for an activity area (colour from `data-item-color`). */
+export function ActivityTile({ category }: { category: Area }) {
+  const area = areaOf(category);
+  return (
+    <span className="row-icon row-icon--tint" data-item-color={area.color} aria-hidden>
+      <Icon name={area.icon} />
+    </span>
+  );
 }
 
 interface ActivityLogItemProps {
   log: ActivityLogRow;
+  time: string;
   onClick: () => void;
+  id?: string;
 }
 
-export default function ActivityLogItem({ log, onClick }: ActivityLogItemProps) {
+/** One `li > button.row.activity-row`: two-line title, "<b>Area</b> · time". */
+export default function ActivityLogItem({ log, time, onClick, id }: ActivityLogItemProps) {
+  const area = areaOf(log.category);
   return (
-    <button onClick={onClick} className="block w-full text-left active:scale-[0.99] transition-transform">
-      <Card compact className="flex items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-tile text-muted-foreground">
-          <CategoryIcon category={log.category} />
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <p className="text-[13.5px] font-bold text-foreground leading-snug truncate">
-            {log.title}
-          </p>
-          <p className="text-[10.5px] font-medium text-muted-foreground mt-0.5 truncate">
-            {categoryLabel(log.category)} ·{" "}
-            <span className="figure">{formatTime(log.created_at)}</span>
-          </p>
-        </div>
-
-        <ChevronRight size={16} strokeWidth={2} className="shrink-0 text-muted-foreground" />
-      </Card>
-    </button>
+    <li id={id}>
+      <button
+        type="button"
+        className="row activity-row"
+        data-item-color={area.color}
+        aria-haspopup="dialog"
+        onClick={onClick}
+      >
+        <ActivityTile category={log.category} />
+        <span className="row-body">
+          <span className="row-title">{log.title}</span>
+          <span className="row-subtitle">
+            <b>{area.label}</b> · {time}
+          </span>
+        </span>
+        <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+      </button>
+    </li>
   );
 }

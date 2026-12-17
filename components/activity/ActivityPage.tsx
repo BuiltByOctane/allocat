@@ -1,17 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ChevronLeft, History } from "lucide-react";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { ChipFilters, Empty, NavBar, Page, PageHead, Section } from "@/components/kit";
 import ActivityLogItem from "./ActivityLogItem";
 import ActivityDetailSheet from "./ActivityDetailSheet";
-import {
-  useActivityLogs,
-  groupLogsByDate,
-  type ActivityFilter,
-  type SelectedMonth,
-} from "@/lib/hooks/useActivityLogs";
+import { useActivityLogs, type ActivityFilter, type SelectedMonth } from "@/lib/hooks/useActivityLogs";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
+import { groupByLabel, notificationGroup } from "@/lib/notify/inboxFormat";
 import type { ActivityLogRow } from "@/lib/db";
 
 type CategoryChip = ActivityFilter["category"];
@@ -24,14 +19,7 @@ const CATEGORY_CHIPS: { label: string; value: CategoryChip }[] = [
   { label: "Debts", value: "debts" },
 ];
 
-const MONTH_NAMES = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-function monthLabel(m: SelectedMonth) {
-  return `${MONTH_NAMES[m.month]} ${m.year}`;
-}
+const ALL_TIME = "__all__";
 
 function monthKey(m: SelectedMonth) {
   return `${m.year}-${m.month}`;
@@ -42,6 +30,9 @@ interface ActivityPageProps {
 }
 
 export default function ActivityPage({ overrideLogs }: ActivityPageProps) {
+  const { def } = useCurrency();
+  const locale = def.locale;
+  const [now] = useState(() => Date.now());
   const [filter, setFilter] = useState<ActivityFilter>({
     category: "all",
     selectedMonth: null,
@@ -49,110 +40,84 @@ export default function ActivityPage({ overrideLogs }: ActivityPageProps) {
   const [selectedLog, setSelectedLog] = useState<ActivityLogRow | null>(null);
 
   const { data: fetchedLogs, isLoading, availableMonths } = useActivityLogs(filter);
-  const logs = overrideLogs ?? fetchedLogs;
-  const groups = groupLogsByDate(logs);
+  const logs = overrideLogs ?? fetchedLogs ?? [];
+  // Calendar days, like the rest of the activity log (not budget cycles).
+  const groups = groupByLabel(logs, (l) => notificationGroup(new Date(l.created_at).getTime(), now, locale));
+
+  const monthLabel = (m: SelectedMonth) =>
+    new Date(m.year, m.month, 1).toLocaleDateString(locale, { month: "short", year: "numeric" });
+  const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 
   return (
-    <div className="px-4 pt-4 flex flex-col gap-3">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-1 pt-1">
-        <Link
-          href="/profile"
-          aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-foreground"
-        >
-          <ChevronLeft size={18} strokeWidth={2} />
-        </Link>
-        <div>
-          <h1 className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] text-foreground">
-            Activity
-          </h1>
-          <p className="text-[11px] font-medium text-muted-foreground mt-1">Action history</p>
-        </div>
-      </div>
+    <Page className="activity">
+      <NavBar backHref="/profile" />
+      <PageHead title="Activity" subtitle="Action history" />
 
-      <div className="space-y-2">
+      <Section className="activity-filters">
         <div id="activity-category-chips">
-          <SegmentedControl
-            variant="pill"
-            scroll
+          <ChipFilters
+            label="Filter by area"
             options={CATEGORY_CHIPS}
             value={filter.category}
             onChange={(category) => setFilter((f) => ({ ...f, category }))}
           />
         </div>
-
         {availableMonths.length > 0 && (
-          <SegmentedControl
-            variant="pill"
-            scroll
-            options={[
-              { label: "All Time", value: "__all__" },
-              ...availableMonths.map((m) => ({ label: monthLabel(m), value: monthKey(m) })),
-            ]}
-            value={filter.selectedMonth ? monthKey(filter.selectedMonth) : "__all__"}
-            onChange={(v) =>
-              setFilter((f) => ({
-                ...f,
-                selectedMonth:
-                  v === "__all__"
-                    ? null
-                    : availableMonths.find((m) => monthKey(m) === v) ?? null,
-              }))
-            }
-          />
+          <div className="activity-months">
+            <ChipFilters
+              label="Filter by month"
+              options={[
+                { label: "All Time", value: ALL_TIME },
+                ...availableMonths.map((m) => ({ label: monthLabel(m), value: monthKey(m) })),
+              ]}
+              value={filter.selectedMonth ? monthKey(filter.selectedMonth) : ALL_TIME}
+              onChange={(v) =>
+                setFilter((f) => ({
+                  ...f,
+                  selectedMonth: v === ALL_TIME ? null : (availableMonths.find((m) => monthKey(m) === v) ?? null),
+                }))
+              }
+            />
+          </div>
         )}
-      </div>
+      </Section>
 
-      <div id="activity-log-list" className="pt-2 space-y-5">
-        {isLoading && (
-          <div className="space-y-2.5">
-            {[...Array(5)].map((_, i) => (
-              <div
-                key={i}
-                className="h-[64px] bg-muted/50 animate-pulse rounded-card"
-              />
-            ))}
+      <div id="activity-log-list" className="activity-list" aria-live="polite">
+        {isLoading && !overrideLogs && (
+          <div className="skel-stack" aria-busy="true" aria-label="Loading">
+            <span className="skel" style={{ height: 18, width: 110 }} />
+            <span className="skel" style={{ height: 240, borderRadius: 20 }} />
           </div>
         )}
 
-        {!isLoading && groups.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="flex size-12 items-center justify-center rounded-[14px] bg-tile text-muted-foreground mb-4">
-              <History size={24} strokeWidth={1.7} />
-            </div>
-            <p className="font-bold text-foreground">No activity yet</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Actions you take will appear here
-            </p>
-          </div>
+        {!(isLoading && !overrideLogs) && groups.length === 0 && (
+          <Empty icon="solar:history-bold" title="No activity yet" text="Actions you take will appear here." />
         )}
 
         {groups.map(({ label, items }, gi) => (
-          <div key={label} id={gi === 0 ? "activity-first-group" : undefined}>
-            <p className="t-label text-muted-foreground mb-2 ml-1">
-              {label}
-            </p>
-            <div className="space-y-2.5">
-              {items.map((log, li) => (
-                <div key={log.id} id={gi === 0 && li === 0 ? "activity-first-item" : undefined}>
-                  <ActivityLogItem
-                    log={log}
-                    onClick={() => setSelectedLog(log)}
-                  />
-                </div>
-              ))}
+          <Section key={label} id={gi === 0 ? "activity-first-group" : undefined}>
+            <div className="section-head section-head--caption">
+              <h2 className="section-caption">{label}</h2>
+              <span className="section-meta">
+                {items.length} {items.length === 1 ? "action" : "actions"}
+              </span>
             </div>
-          </div>
+            <ul className="list">
+              {items.map((log, li) => (
+                <ActivityLogItem
+                  key={log.id}
+                  id={gi === 0 && li === 0 ? "activity-first-item" : undefined}
+                  log={log}
+                  time={timeOf(log.created_at)}
+                  onClick={() => setSelectedLog(log)}
+                />
+              ))}
+            </ul>
+          </Section>
         ))}
       </div>
 
-
-      <ActivityDetailSheet
-        log={selectedLog}
-        open={selectedLog !== null}
-        onClose={() => setSelectedLog(null)}
-      />
-    </div>
+      <ActivityDetailSheet log={selectedLog} open={selectedLog !== null} onClose={() => setSelectedLog(null)} />
+    </Page>
   );
 }

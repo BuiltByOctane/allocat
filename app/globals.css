@@ -9,8 +9,10 @@
 @import "./kit/screens/chat.css";
 @import "./kit/screens/wealth.css";
 @import "./kit/screens/profile.css";
+@import "./kit/screens/notifications.css";
 @import "./kit/screens/sms.css";
 @import "./kit/screens/history.css";
+@import "./kit/screens/activity.css";
 
 @theme inline {
   --color-background: var(--background);

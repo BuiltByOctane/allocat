@@ -1,72 +1,11 @@
 "use client";
 
-import { type ReactNode } from "react";
-import { Clock } from "lucide-react";
-import { CurrencyText } from "@/components/ui/CurrencyText";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerDescription,
-} from "@/components/ui/drawer";
+import { Drawer } from "vaul";
+import { Icon } from "@/components/ui/Icon";
+import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import type { ActivityLogRow } from "@/lib/db";
-import { hasNumericText } from "@/lib/number-format";
-
-function categoryLabel(category: ActivityLogRow["category"]) {
-  switch (category) {
-    case "budget":
-      return "Budget";
-    case "net_worth":
-      return "Net Worth";
-    case "goals":
-      return "Goals";
-    case "debts":
-      return "Debts";
-  }
-}
-
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  return (
-    d.toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }) +
-    " · " +
-    d.toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    })
-  );
-}
-
-function MetadataRow({
-  label,
-  value,
-  isNumeric = false,
-}: {
-  label: string;
-  value: ReactNode;
-  isNumeric?: boolean;
-}) {
-  return (
-    <div className="flex justify-between items-start py-3 border-b border-border last:border-0">
-      <span className="t-label text-muted-foreground">
-        {label}
-      </span>
-      <span
-        className={`text-sm font-semibold text-foreground text-right max-w-[60%] ${
-          isNumeric ? "figure" : ""
-        }`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
+import { ActivityTile, areaOf } from "./ActivityLogItem";
 
 const FRIENDLY_KEYS: Record<string, string> = {
   name: "Name",
@@ -89,31 +28,9 @@ const FRIENDLY_KEYS: Record<string, string> = {
   newTotal: "New Total",
 };
 
-function formatValue(
-  key: string,
-  value: unknown
-): { content: ReactNode; isNumeric: boolean } {
-  if (value === null || value === undefined) {
-    return { content: "-", isNumeric: false };
-  }
-  if (
-    typeof value === "number" &&
-    (key.toLowerCase().includes("amount") ||
-      key.toLowerCase().includes("balance") ||
-      key.toLowerCase().includes("total") ||
-      key.toLowerCase().includes("principal") ||
-      key === "value")
-  ) {
-    return {
-      content: <CurrencyText value={value} />,
-      isNumeric: true,
-    };
-  }
-  const stringValue = String(value);
-  return {
-    content: stringValue,
-    isNumeric: hasNumericText(stringValue),
-  };
+function isMoneyKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  return ["amount", "balance", "total", "principal"].some((part) => lower.includes(part)) || key === "value";
 }
 
 interface ActivityDetailSheetProps {
@@ -122,65 +39,73 @@ interface ActivityDetailSheetProps {
   onClose: () => void;
 }
 
-export default function ActivityDetailSheet({
-  log,
-  open,
-  onClose,
-}: ActivityDetailSheetProps) {
+export default function ActivityDetailSheet({ log, open, onClose }: ActivityDetailSheetProps) {
+  const fmt = useFormatCurrency();
+  const { def } = useCurrency();
+
   const metadataEntries = log
     ? Object.entries(log.metadata as Record<string, unknown>).filter(
-        ([k, v]) =>
-          FRIENDLY_KEYS[k] !== undefined &&
-          v !== null &&
-          v !== undefined &&
-          v !== ""
+        ([k, v]) => FRIENDLY_KEYS[k] !== undefined && v !== null && v !== undefined && v !== "",
       )
     : [];
 
+  const stamp = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.toLocaleDateString(def.locale, { day: "numeric", month: "short", year: "numeric" })} · ${d.toLocaleTimeString(
+      def.locale,
+      { hour: "numeric", minute: "2-digit" },
+    )}`;
+  };
+
   return (
-    <Drawer open={open} onOpenChange={(v) => !v && onClose()}>
-      <DrawerContent className="sheet-3q bg-card border-border">
-        {log && (
-          <>
-            <DrawerHeader className="text-left px-5 pt-2 pb-0">
-              <p className="t-label text-muted-foreground mb-1">
-                {categoryLabel(log.category)}
-              </p>
-              <DrawerTitle className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground leading-tight">
-                {log.title}
-              </DrawerTitle>
-              {log.description !== log.title && (
-                <DrawerDescription className="text-sm text-muted-foreground mt-1">
-                  {log.description}
-                </DrawerDescription>
-              )}
-            </DrawerHeader>
+    <Drawer.Root repositionInputs={false} open={open} onOpenChange={(v) => !v && onClose()}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="sheet-backdrop" />
+        <Drawer.Content className="sheet activity-sheet" aria-describedby={undefined}>
+          <div className="sheet-handle" aria-hidden />
+          {log ? (
+            <>
+              <header className="sheet-header">
+                <span className="sheet-kicker">
+                  <ActivityTile category={log.category} />
+                  {areaOf(log.category).label}
+                </span>
+                <Drawer.Close className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
+                  <Icon name="solar:close-linear" />
+                </Drawer.Close>
+              </header>
+              <Drawer.Title className="sheet-title activity-sheet-title">{log.title}</Drawer.Title>
+              {log.description && log.description !== log.title ? (
+                <p className="sheet-text">{log.description}</p>
+              ) : null}
 
-            <div className="overflow-y-auto flex-1 px-5 pb-10 pt-4">
               {metadataEntries.length > 0 && (
-                <div className="bg-tile rounded-2xl px-4 mb-6">
-                  {metadataEntries.map(([key, value]) => {
-                    const formatted = formatValue(key, value);
-                    return (
-                      <MetadataRow
-                        key={key}
-                        label={FRIENDLY_KEYS[key]}
-                        value={formatted.content}
-                        isNumeric={formatted.isNumeric}
-                      />
-                    );
-                  })}
-                </div>
+                <ul className="list list--flush detail-list">
+                  {metadataEntries.map(([key, value]) => (
+                    <li key={key}>
+                      <div className="row">
+                        <span className="row-body">
+                          <span className="row-title">{FRIENDLY_KEYS[key]}</span>
+                        </span>
+                        <span className="row-value">
+                          {typeof value === "number" && isMoneyKey(key) ? fmt(value) : String(value)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               )}
 
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Clock size={14} strokeWidth={1.8} />
-                <span className="figure">{formatDateTime(log.created_at)}</span>
-              </div>
-            </div>
-          </>
-        )}
-      </DrawerContent>
-    </Drawer>
+              <p className="section-footer sheet-stamp">
+                <Icon name="solar:clock-circle-linear" />
+                <span>{stamp(log.created_at)}</span>
+              </p>
+            </>
+          ) : (
+            <Drawer.Title className="visually-hidden">Activity</Drawer.Title>
+          )}
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }

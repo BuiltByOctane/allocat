@@ -1,47 +1,42 @@
 "use client";
 
-import { BrandMark } from "@/components/brand/Brand";
+import { List, Row } from "@/components/kit";
+import type { SolarIconName } from "@/components/ui/Icon";
+import type { RowTone } from "@/components/kit";
 
-const SUGGESTED_PROMPTS = [
-  "How is my budget looking this month? 📊",
-  "Which category am I overspending in?",
-  "How close am I to my savings goals? 🎯",
-  "What's my current net worth?",
-  "Summarise my debts and suggest a payoff priority.",
-  "Where can I cut spending this month?",
+const SUGGESTED_PROMPTS: { text: string; icon: SolarIconName; tone: RowTone }[] = [
+  { text: "How is my budget looking this month?", icon: "solar:wallet-bold", tone: "blue" },
+  { text: "Which category am I overspending in?", icon: "solar:fire-bold", tone: "red" },
+  { text: "How close am I to my savings goals?", icon: "solar:target-bold", tone: "green" },
+  { text: "What's my current net worth?", icon: "solar:graph-up-bold", tone: "indigo" },
+  { text: "Summarise my debts and suggest a payoff priority.", icon: "solar:card-bold", tone: "orange" },
+  { text: "Where can I cut spending this month?", icon: "solar:scissors-bold", tone: "teal" },
 ];
 
 interface SuggestedPromptsProps {
   onSelect: (prompt: string) => void;
+  /** `list` = inset list (modes screen), `chips` = wrapping chips (empty chat). */
+  variant?: "list" | "chips";
 }
 
-export default function SuggestedPrompts({ onSelect }: SuggestedPromptsProps) {
-  return (
-    <div className="px-4 pb-2">
-      <div className="mb-6 text-center">
-        <BrandMark className="mx-auto mb-3 h-14 w-auto text-foreground" />
-        <p className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground">
-          Hey! I&apos;m AlloCat 🐈
-        </p>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Your personal finance buddy. Ask me anything about your money!
-        </p>
-      </div>
-
-      <p className="t-label mb-2.5 px-1 text-muted-foreground">
-        Suggested questions
-      </p>
-      <div className="flex flex-col gap-2">
-        {SUGGESTED_PROMPTS.map((prompt) => (
-          <button
-            key={prompt}
-            onClick={() => onSelect(prompt)}
-            className="w-full rounded-2xl bg-card border border-border px-4 py-3.5 text-left text-sm font-semibold text-foreground transition-all hover:bg-muted active:scale-[0.99]"
-          >
-            {prompt}
+export default function SuggestedPrompts({ onSelect, variant = "list" }: SuggestedPromptsProps) {
+  if (variant === "chips") {
+    return (
+      <div className="chip-wrap chat-suggestions" aria-label="Suggested questions">
+        {SUGGESTED_PROMPTS.map((p) => (
+          <button key={p.text} type="button" className="chip-filter" onClick={() => onSelect(p.text)}>
+            {p.text}
           </button>
         ))}
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <List>
+      {SUGGESTED_PROMPTS.map((p) => (
+        <Row key={p.text} icon={p.icon} tone={p.tone} title={p.text} wrap chevron onClick={() => onSelect(p.text)} />
+      ))}
+    </List>
   );
 }

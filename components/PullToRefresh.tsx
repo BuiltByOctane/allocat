@@ -206,6 +206,11 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     const onStart = (e: TouchEvent) => {
       if (refreshingRef.current) return;
       const target = e.target as HTMLElement;
+      // Screens with their own pinned scroller (the AI chat) opt out.
+      if (target.closest?.("[data-no-ptr]")) {
+        pulling.current = false;
+        return;
+      }
       if (topOffset(target) <= 0) {
         startY.current = e.touches[0].clientY;
         pulling.current = true;

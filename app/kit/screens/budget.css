@@ -358,10 +358,6 @@ button.budget-big {
 
 /* ---------- Edit mode ---------- */
 
-.is-budget-editing .tab-bar {
-  display: none;
-}
-
 .budget-editor {
   padding-bottom: 96px;
 }

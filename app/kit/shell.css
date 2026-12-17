@@ -247,6 +247,12 @@ a {
   position: relative;
 }
 
+/* Budget Edit mode hides the bar (its own bottom pill takes the spot). Kept
+   unlayered next to .tab-bar: a layered rule would lose to it. */
+html.is-budget-editing .tab-bar {
+  display: none;
+}
+
 /* Desktop uses the sidebar instead. */
 @media (min-width: 768px) {
   .tab-bar {

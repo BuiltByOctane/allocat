@@ -1,4 +1,5 @@
-import type { ProgressState } from "@/components/ui/Progress";
+/** Budget bar state: normal, running low (amber) or overspent (red). */
+export type ProgressState = "normal" | "warn" | "over";
 
 /** Below this share of the allocation left, a budget bar turns amber. */
 export const LOW_LEFT_RATIO = 0.2;
@@ -28,9 +29,3 @@ export function budgetMeter(spent: number, allocated: number): BudgetMeter {
     state: over ? "over" : low ? "warn" : "normal",
   };
 }
-
-/** Inline style for an overspent row/card: soft red tint + red ring. */
-export const OVER_SURFACE_STYLE = {
-  background: "color-mix(in srgb, var(--neg) 7%, var(--card))",
-  boxShadow: "inset 0 0 0 1.5px color-mix(in srgb, var(--neg) 55%, transparent)",
-} as const;

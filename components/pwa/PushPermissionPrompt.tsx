@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { enableWebPush } from "@/lib/push/webPush";
+import { Icon } from "@/components/ui/Icon";
 
 const SESSION_KEY = "push-prompt-sessions";
 const DISMISS_KEY = "push-prompt-dismissed";
@@ -66,50 +67,34 @@ export function PushPermissionPrompt() {
   if (!visible) return null;
 
   return (
-    <div
-      className="fixed bottom-[88px] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[448px] md:left-auto md:right-6 md:bottom-6 md:translate-x-0 md:max-w-sm z-40 transition-all duration-300"
-      style={{ opacity: 1 }}
-    >
-      <div className="bg-card border border-border rounded-2xl p-4 shadow-xl flex items-center gap-3">
-        <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-          <span
-            className="material-symbols-outlined text-primary"
-            style={{ fontSize: "20px" }}
-          >
-            notifications_active
-          </span>
-        </div>
+    <div className="float-prompt" role="dialog" aria-label="Get budget alerts">
+      <span className="row-icon tone-red" aria-hidden>
+        <Icon name="solar:bell-bing-bold" />
+      </span>
 
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground leading-tight">
-            Get budget alerts
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-            Notify me on overruns and goal milestones.
-          </p>
-        </div>
+      <div className="float-prompt-body">
+        <p className="float-prompt-title">Get budget alerts</p>
+        <p className="float-prompt-text">Notify me on overruns and goal milestones.</p>
+      </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={handleEnable}
-            disabled={busy}
-            className="px-3 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg active:scale-95 transition-transform disabled:opacity-50"
-          >
-            {busy ? "…" : "Enable"}
-          </button>
-          <button
-            onClick={handleDismiss}
-            className="size-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            aria-label="Dismiss"
-          >
-            <span
-              className="material-symbols-outlined"
-              style={{ fontSize: "18px" }}
-            >
-              close
-            </span>
-          </button>
-        </div>
+      <div className="float-prompt-actions">
+        <button
+          type="button"
+          onClick={handleEnable}
+          disabled={busy}
+          aria-busy={busy || undefined}
+          className="btn btn--primary btn--sm"
+        >
+          Enable
+        </button>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="icon-btn icon-btn--sm icon-btn--plain"
+          aria-label="Dismiss"
+        >
+          <Icon name="solar:close-linear" />
+        </button>
       </div>
     </div>
   );

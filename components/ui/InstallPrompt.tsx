@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePWAInstall } from "@/lib/hooks/usePWAInstall";
 import { useHaptic } from "@/lib/hooks/useHaptic";
+import { Icon } from "@/components/ui/Icon";
 
 function playChime() {
   try {
@@ -63,54 +64,36 @@ export function InstallPrompt() {
   };
 
   return (
-    <div
-      className={`fixed bottom-[88px] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[448px] md:left-auto md:right-6 md:bottom-6 md:translate-x-0 md:max-w-sm z-40 transition-all duration-300 ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-      }`}
-    >
-      <div className="bg-card border border-border rounded-2xl p-4 shadow-xl flex items-center gap-3">
-        <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-primary" style={{ fontSize: "20px" }}>
-            install_mobile
-          </span>
-        </div>
+    <div className="float-prompt" data-visible={visible} role="dialog" aria-label="Install AlloCat">
+      <span className="row-icon tone-blue" aria-hidden>
+        <Icon name="solar:smartphone-2-bold" />
+      </span>
 
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground leading-tight">Install AlloCat</p>
-          {isIOS ? (
-            <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-              Tap{" "}
-              <span
-                className="material-symbols-outlined align-middle"
-                style={{ fontSize: "13px" }}
-              >
-                ios_share
-              </span>{" "}
-              then "Add to Home Screen"
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground mt-0.5">Get the full app experience</p>
-          )}
-        </div>
+      <div className="float-prompt-body">
+        <p className="float-prompt-title">Install AlloCat</p>
+        {isIOS ? (
+          <p className="float-prompt-text">
+            Tap <Icon name="solar:share-linear" label="Share" /> then &ldquo;Add to Home Screen&rdquo;
+          </p>
+        ) : (
+          <p className="float-prompt-text">Get the full app experience</p>
+        )}
+      </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {!isIOS && (
-            <button
-              onClick={handleInstall}
-              className="px-3 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg active:scale-95 transition-transform"
-            >
-              Install
-            </button>
-          )}
-          <button
-            onClick={handleDismiss}
-            className="size-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>
-              close
-            </span>
+      <div className="float-prompt-actions">
+        {!isIOS && (
+          <button type="button" onClick={handleInstall} className="btn btn--primary btn--sm">
+            Install
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="icon-btn icon-btn--sm icon-btn--plain"
+          aria-label="Dismiss"
+        >
+          <Icon name="solar:close-linear" />
+        </button>
       </div>
     </div>
   );

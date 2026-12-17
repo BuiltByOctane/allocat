@@ -1,0 +1,427 @@
+/* Budget setup sheets (BudgetQuickSetup, BudgetSetupSheet). No mockup of their
+   own: drawn with the kit sheet, fields, chips, meter and grouped cards. The
+   sheet frame (.sheet.budget-setup-sheet) lives in budget.css. */
+@layer components {
+  .setup-step {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .setup-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 2px 18px 8px;
+  }
+
+  .setup-head-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .setup-head .sheet-title {
+    display: block;
+  }
+
+  .setup-head > .icon-btn {
+    margin: -2px 0 0 -8px;
+  }
+
+  .setup-body {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 18px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .setup-body::-webkit-scrollbar {
+    display: none;
+  }
+
+  .setup-body > * + * {
+    margin-top: 16px;
+  }
+
+  .setup-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex-shrink: 0;
+    padding: 12px 18px 4px;
+    border-top: 0.5px solid var(--separator);
+  }
+
+  .setup-foot .field {
+    margin-top: 0;
+  }
+
+  /* Big "how much can you spend" field. */
+  .setup-total .field-input {
+    height: 72px;
+    padding-left: 44px;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    box-shadow: inset 0 0 0 1.5px var(--brand);
+  }
+
+  .setup-total .field-amount-symbol {
+    left: 18px;
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  /* Budget cycle chip under the step-1 title. */
+  .setup-cycle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--r-control);
+    font-size: 15px;
+    line-height: 20px;
+    text-align: left;
+    color: var(--text);
+    background: var(--sheet-group-bg);
+  }
+
+  .setup-cycle > .ic {
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  .setup-cycle-link {
+    color: var(--link);
+  }
+
+  /* Template tiles (step 1 of the full setup). */
+  .setup-templates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .setup-template {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border-radius: var(--r-list);
+    text-align: left;
+    color: var(--text);
+    background: var(--sheet-group-bg);
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .setup-template:active {
+    transform: scale(0.97);
+  }
+
+  .setup-template-name {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+
+  .setup-template-text {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .setup-template-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .setup-tag {
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--muted);
+    background: var(--fill-subtle);
+  }
+
+  .setup-tag--empty {
+    padding: 0;
+    font-style: italic;
+    background: none;
+  }
+
+  /* Saved templates: list rows with a pick area and trailing icon buttons. */
+  .setup-tpl-row {
+    gap: 4px;
+  }
+
+  .setup-tpl-pick {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    color: inherit;
+  }
+
+  .setup-tpl-row .setup-template-tags {
+    margin-top: 4px;
+  }
+
+  .setup-tpl-check {
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--link);
+  }
+
+  /* Category card with name, amount, remove and (quick setup) a slider. */
+  .setup-cats > * + * {
+    margin-top: 10px;
+  }
+
+  .setup-cat {
+    padding: 12px 12px 12px 14px;
+    border-radius: var(--r-list);
+    background: var(--sheet-group-bg);
+  }
+
+  .setup-cat--add {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--separator);
+  }
+
+  .setup-cat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+  }
+
+  .setup-cat-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r-tile);
+    font-size: 18px;
+    background: var(--fill-subtle);
+  }
+
+  .setup-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    font: inherit;
+    font-size: 17px;
+    line-height: 22px;
+    color: var(--text);
+    background: none;
+  }
+
+  .setup-input::placeholder {
+    color: var(--placeholder);
+  }
+
+  .setup-input--strong {
+    font-weight: 600;
+  }
+
+  .setup-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    flex-shrink: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .setup-amount .setup-input {
+    flex: none;
+    width: 84px;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .setup-cat-meta {
+    margin: 2px 0 0 44px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .setup-range {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    accent-color: var(--brand);
+  }
+
+  .setup-range:disabled {
+    opacity: 0.4;
+  }
+
+  /* Items inside a category card (full setup). */
+  .setup-items {
+    margin-top: 10px;
+  }
+
+  .setup-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 6px 0 12px;
+    border-radius: var(--r-control);
+    background: var(--fill-subtle);
+  }
+
+  .setup-item + .setup-item {
+    margin-top: 6px;
+  }
+
+  .setup-item .setup-input,
+  .setup-item-add .setup-input {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .setup-item .setup-amount .setup-input,
+  .setup-item-add .setup-amount .setup-input {
+    width: 72px;
+  }
+
+  .setup-item-link {
+    flex-shrink: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .setup-items-sum {
+    margin-top: 6px;
+    padding: 0 4px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .setup-items-sum.is-over {
+    color: var(--danger);
+  }
+
+  .setup-item-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 0.5px solid var(--separator);
+  }
+
+  /* Allocation tracker under the total / list. */
+  .setup-progress {
+    margin-top: 12px;
+  }
+
+  .setup-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .setup-progress-state {
+    font-weight: 600;
+    color: var(--positive-text);
+  }
+
+  .setup-progress-state.is-over {
+    color: var(--warning);
+  }
+
+  .setup-progress-state.is-danger {
+    color: var(--danger);
+  }
+
+  .setup-progress.is-over .meter > span {
+    background: var(--warning);
+  }
+
+  .setup-progress.is-danger .meter > span {
+    background: var(--danger);
+  }
+
+  /* "From your quiz" note with a Start fresh action. */
+  .setup-note {
+    align-items: center;
+  }
+
+  .setup-note > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .setup-note .btn {
+    flex-shrink: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* Disclosure ("More ways to split"). */
+  .setup-more {
+    display: flex;
+    margin: 4px auto 0;
+    color: var(--muted);
+  }
+
+  .setup-more .ic {
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .setup-more .ic.is-open {
+    transform: rotate(180deg);
+  }
+
+  /* Switch + label row (save as template, also update amounts). */
+  .setup-toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--text);
+  }
+
+  .setup-toggle > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .setup-toggle .setup-input {
+    font-size: 15px;
+  }
+
+  .setup-foot .btn--primary,
+  .setup-foot .btn-stack {
+    width: 100%;
+  }
+}
+
+@layer components {
+  .setup-progress .meter {
+    margin-top: 0;
+  }
+}

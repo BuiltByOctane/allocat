@@ -110,7 +110,7 @@ export default async function AdminUsersPage({
 
       {rows.length === 0 ? (
         <EmptyState
-          icon="person_search"
+          icon="solar:user-cross-rounded-bold"
           title={total > 0 ? "Page is empty" : "No users match"}
           description={
             total > 0 ? "That page is past the end of the results." : q ? `Nothing for “${q}”.` : undefined

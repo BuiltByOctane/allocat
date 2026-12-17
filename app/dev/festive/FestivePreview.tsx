@@ -6,28 +6,20 @@ import BottomNav from "@/components/BottomNav";
 import SidebarNav from "@/components/SidebarNav";
 import { FestiveBackdrop } from "@/components/festive/FestiveBackdrop";
 import { CurrencyProvider } from "@/lib/providers/CurrencyProvider";
-import { QuickActionProvider } from "@/lib/providers/QuickActionProvider";
 import { mockDashboardData } from "@/lib/tour/mockData";
 
-/** /dev/festive → dashboard; /dev/festive?v=profile → profile (with the Festive toggle). */
+/** /dev/festive → Home; /dev/festive?v=profile → Profile (with the Festive toggle). */
 export function FestivePreview({ view }: { view: "dashboard" | "profile" }) {
   return (
     <CurrencyProvider>
-      <QuickActionProvider>
-        <div className="relative isolate mx-auto max-w-[480px] min-h-dvh bg-background pb-32">
-          <FestiveBackdrop />
-          {/* Desktop only (md+): the sidebar nav. */}
-          <div className="hidden md:block fixed left-0 top-0 h-full">
-            <SidebarNav />
-          </div>
-          {view === "profile" ? (
-            <ProfilePage />
-          ) : (
-            <DashboardPage data={mockDashboardData} />
-          )}
-        </div>
-        <BottomNav />
-      </QuickActionProvider>
+      <div className="relative isolate flex min-h-dvh w-full max-w-[480px] mx-auto md:max-w-full md:flex-row">
+        <FestiveBackdrop />
+        <SidebarNav />
+        <main className="flex-1 w-full">
+          {view === "profile" ? <ProfilePage /> : <DashboardPage data={mockDashboardData} />}
+        </main>
+      </div>
+      <BottomNav />
     </CurrencyProvider>
   );
 }

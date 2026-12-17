@@ -996,64 +996,46 @@ export function BudgetSetupSheet({
 
           {/* ── Step 1: Template picker ──────────────────────── */}
           {step === 1 && (
-            <div className="flex flex-col flex-1 overflow-hidden">
-              <div className="px-5 pt-3 pb-4 shrink-0">
-                <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground">
-                  Set up budget
-                </Drawer.Title>
-                <p
-                  id="setup-description"
-                  className="mt-1 text-sm text-muted-foreground"
-                >
-                  Pick a template to get started
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setCycleOpen(true)}
-                  className="mt-3 flex w-full items-center gap-2 rounded-xl bg-tile px-3 py-2.5 text-left text-[12px] font-semibold text-foreground active:scale-[0.99] transition-transform"
-                >
-                  <Icon name="solar:calendar-linear" className="text-[16px] text-muted-foreground" />
-                  <span className="flex-1 min-w-0">
-                    Budget cycle: {startDayChosen ? cycleRangeText(startDay) : "Not set"} ·{" "}
-                    <span className="underline underline-offset-2">
-                      {startDayChosen ? "Change" : "Set"}
+            <div className="setup-step">
+              <div className="setup-head">
+                <div className="setup-head-text">
+                  <Drawer.Title className="sheet-title">Set up budget</Drawer.Title>
+                  <p id="setup-description" className="sheet-text">
+                    Pick a template to get started
+                  </p>
+                  <button type="button" onClick={() => setCycleOpen(true)} className="setup-cycle pressable">
+                    <Icon name="solar:calendar-linear" />
+                    <span className="flex-1 min-w-0">
+                      Budget cycle: {startDayChosen ? cycleRangeText(startDay) : "Not set"} ·{" "}
+                      <span className="setup-cycle-link">{startDayChosen ? "Change" : "Set"}</span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                </div>
               </div>
 
-              <div className="overflow-y-auto flex-1 px-5 py-5 space-y-6 pb-8">
+              <div className="setup-body">
                 {/* Predefined templates */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="setup-templates">
                   {PREDEFINED_TEMPLATES.map((t) => (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => pickTemplate(t)}
-                      className="text-left rounded-2xl bg-tile p-4 ring-1 ring-transparent active:ring-2 active:ring-[var(--accent-strong)] transition-all"
+                      className="setup-template"
                     >
-                      <p className="text-sm font-bold text-foreground mb-1">
-                        {t.name}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-                        {t.description}
-                      </p>
-                      {t.preview.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {t.preview.slice(0, 3).map((p) => (
-                            <span
-                              key={p}
-                              className="text-[10px] bg-chip rounded-full px-2 py-0.5 text-muted-foreground"
-                            >
+                      <span className="setup-template-name">{t.name}</span>
+                      <span className="setup-template-text">{t.description}</span>
+                      <span className="setup-template-tags">
+                        {t.preview.length > 0 ? (
+                          t.preview.slice(0, 3).map((p) => (
+                            <span key={p} className="setup-tag">
                               {p}
                             </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-muted-foreground/60 italic">
-                          No preset categories
-                        </span>
-                      )}
+                          ))
+                        ) : (
+                          <span className="setup-tag setup-tag--empty">No preset categories</span>
+                        )}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -1061,53 +1043,45 @@ export function BudgetSetupSheet({
                 {/* User saved templates */}
                 {userTemplates.length > 0 && (
                   <div>
-                    <p className="t-label text-muted-foreground mb-3">
-                      My Templates
-                    </p>
-                    <div className="space-y-2">
+                    <h3 className="section-caption">My templates</h3>
+                    <ul className="list list--flush">
                       {userTemplates.map((t) => (
-                        <div
-                          key={t.id}
-                          className="flex items-center gap-3 rounded-2xl bg-tile px-4 py-3"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => pickTemplate(t)}
-                            className="flex-1 text-left"
-                          >
-                            <p className="text-sm font-semibold text-foreground">
-                              {t.name}
-                            </p>
-                            <div className="flex flex-wrap gap-1 mt-1">
-                              {t.preview.slice(0, 4).map((p) => (
-                                <span
-                                  key={p}
-                                  className="text-[10px] bg-chip rounded-full px-2 py-0.5 text-muted-foreground"
-                                >
-                                  {p}
-                                </span>
-                              ))}
-                            </div>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => enterEditTemplate(t)}
-                            className="text-muted-foreground hover:text-accent-strong transition-colors shrink-0"
-                            aria-label="Edit template"
-                          >
-                            <Icon name="solar:pen-linear" className="text-base" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteUserTemplate(t.id)}
-                            className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                            aria-label="Delete template"
-                          >
-                            <Icon name="solar:trash-bin-trash-linear" className="text-base" />
-                          </button>
-                        </div>
+                        <li key={t.id}>
+                          <div className="row setup-tpl-row">
+                            <button
+                              type="button"
+                              onClick={() => pickTemplate(t)}
+                              className="setup-tpl-pick"
+                            >
+                              <span className="row-title">{t.name}</span>
+                              <span className="setup-template-tags">
+                                {t.preview.slice(0, 4).map((p) => (
+                                  <span key={p} className="setup-tag">
+                                    {p}
+                                  </span>
+                                ))}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => enterEditTemplate(t)}
+                              className="icon-btn icon-btn--sm icon-btn--plain"
+                              aria-label="Edit template"
+                            >
+                              <Icon name="solar:pen-linear" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteUserTemplate(t.id)}
+                              className="icon-btn icon-btn--sm icon-btn--plain"
+                              aria-label="Delete template"
+                            >
+                              <Icon name="solar:trash-bin-trash-linear" />
+                            </button>
+                          </div>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </div>
                 )}
               </div>
@@ -1116,9 +1090,9 @@ export function BudgetSetupSheet({
 
           {/* ── Step 2: Configure ────────────────────────────── */}
           {step === 2 && (
-            <div className="flex flex-col flex-1 overflow-hidden">
+            <div className="setup-step">
               {/* Header */}
-              <div className="px-5 pt-3 pb-4 shrink-0 flex items-center gap-3">
+              <div className="setup-head">
                 <button
                   type="button"
                   onClick={() => {
@@ -1136,12 +1110,13 @@ export function BudgetSetupSheet({
                       setStep(1);
                     }
                   }}
-                  className="flex items-center justify-center size-9 rounded-full bg-tile active:bg-muted transition-colors shrink-0"
+                  className="icon-btn icon-btn--sm icon-btn--plain"
+                  aria-label="Back"
                 >
-                  <Icon name="solar:arrow-left-linear" className="text-base" />
+                  <Icon name="solar:alt-arrow-left-linear" />
                 </button>
-                <div>
-                  <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground">
+                <div className="setup-head-text">
+                  <Drawer.Title className="sheet-title">
                     {internalMode === "saveTemplate"
                       ? "Save as template"
                       : internalMode === "updateTemplate"
@@ -1149,65 +1124,54 @@ export function BudgetSetupSheet({
                         : internalMode === "editTemplate" ||
                             internalMode === "editLinkedTemplate"
                           ? "Edit template"
-                          : (selectedTemplate?.name ?? "Custom Setup")}
+                          : (selectedTemplate?.name ?? "Custom setup")}
                   </Drawer.Title>
-                  <p id="setup-description" className="sr-only">
+                  <p id="setup-description" className="visually-hidden">
                     Configure your budget categories and allocations
                   </p>
                 </div>
               </div>
 
-              <div className="overflow-y-auto flex-1 px-5 py-5 space-y-5 pb-8">
+              <div className="setup-body">
                 {/* Total Budget */}
                 <div>
-                  <label className="t-label text-muted-foreground">
-                    Total Budget <CurrencySymbol className="currency-symbol" />
+                  <label className="field">
+                    <span className="field-label">Total budget</span>
+                    <span className="field-amount">
+                      <CurrencySymbol className="field-amount-symbol" />
+                      <input
+                        ref={totalBudgetRef}
+                        type="number"
+                        inputMode="decimal"
+                        value={totalBudget}
+                        onChange={(e) => handleTotalBudgetChange(e.target.value)}
+                        placeholder="e.g. 50000"
+                        className="field-input"
+                        min="0"
+                      />
+                    </span>
                   </label>
-                  <input
-                    ref={totalBudgetRef}
-                    type="number"
-                    inputMode="decimal"
-                    value={totalBudget}
-                    onChange={(e) => handleTotalBudgetChange(e.target.value)}
-                    placeholder="e.g. 50000"
-                    className="mt-2 w-full rounded-[13px] border border-border bg-card px-4 py-3 text-lg font-bold text-foreground outline-none transition-colors focus:border-[var(--accent-strong)] focus:ring-2 focus:ring-[var(--accent)]/40"
-                    min="0"
-                  />
 
                   {/* Allocation tracker */}
                   {totalBudgetNum > 0 && (
-                    <div className="mt-3 space-y-2">
-                      <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-200 ${
-                            isOverAllocated ? "bg-neg" : "bg-accent-strong"
-                          }`}
-                          style={{ width: `${allocPct}%` }}
-                        />
+                    <div className={`setup-progress ${isOverAllocated ? "is-danger" : ""}`}>
+                      <div className="meter">
+                        <span style={{ width: `${allocPct}%` }} />
                       </div>
-                      <div className="flex justify-between text-[10px] tabular-nums text-muted-foreground">
+                      <div className="setup-progress-meta">
                         <span>
                           <CurrencyText value={totalAllocated} /> allocated
                         </span>
-                        <span
-                          className={
-                            isOverAllocated
-                              ? "text-neg font-semibold"
-                              : "text-accent-strong font-semibold"
-                          }
-                        >
-                          {isOverAllocated
-                            ? (
-                                <>
-                                  <CurrencyText value={Math.abs(leftToAllocate)} />{" "}
-                                  over
-                                </>
-                              )
-                            : (
-                                <>
-                                  <CurrencyText value={leftToAllocate} /> left
-                                </>
-                              )}
+                        <span className={`setup-progress-state ${isOverAllocated ? "is-danger" : ""}`}>
+                          {isOverAllocated ? (
+                            <>
+                              <CurrencyText value={Math.abs(leftToAllocate)} /> over
+                            </>
+                          ) : (
+                            <>
+                              <CurrencyText value={leftToAllocate} /> left
+                            </>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -1215,10 +1179,8 @@ export function BudgetSetupSheet({
                 </div>
 
                 {/* Category list */}
-                <div className="space-y-3">
-                  <p className="t-label text-muted-foreground">
-                    Categories
-                  </p>
+                <div className="setup-cats">
+                  <h3 className="section-caption">Categories</h3>
 
                   {categories.map((cat) => (
                     <CategoryCard
@@ -1243,108 +1205,83 @@ export function BudgetSetupSheet({
                   ))}
 
                   {/* Add category row */}
-                  <div className="flex items-center gap-2 rounded-2xl border-[1.5px] border-dashed border-border px-4 py-3">
-                    <input
-                      type="text"
-                      value={newCatName}
-                      onChange={(e) => setNewCatName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") addCategory();
-                      }}
-                      placeholder="Add category…"
-                      className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={addCategory}
-                      disabled={!newCatName.trim()}
-                      className="text-muted-foreground hover:text-accent-strong disabled:opacity-30 transition-colors"
-                    >
-                      <Icon name="solar:add-circle-linear" className="text-lg" />
-                    </button>
+                  <div className="setup-cat setup-cat--add">
+                    <div className="setup-cat-row">
+                      <input
+                        type="text"
+                        value={newCatName}
+                        onChange={(e) => setNewCatName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") addCategory();
+                        }}
+                        placeholder="Add category…"
+                        aria-label="New category name"
+                        className="setup-input"
+                      />
+                      <button
+                        type="button"
+                        onClick={addCategory}
+                        disabled={!newCatName.trim()}
+                        className="icon-btn icon-btn--sm icon-btn--plain"
+                        aria-label="Add category"
+                      >
+                        <Icon name="solar:add-circle-linear" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-
               </div>
 
               {/* Pinned action footer — save section reachable without
                   scrolling to the bottom of the category list. */}
-              <div className="shrink-0 border-t border-border bg-card px-5 pt-4 pb-8 space-y-3">
+              <div className="setup-foot">
                 {/* Template name / Save-as-template */}
                 {isTemplateMode ? (
-                  <div className="space-y-3">
-                    <div className="space-y-2">
-                      <label className="t-label text-muted-foreground">
-                        Template name
-                      </label>
+                  <>
+                    <label className="field">
+                      <span className="field-label">Template name</span>
                       <input
                         type="text"
                         value={templateName}
                         onChange={(e) => setTemplateName(e.target.value)}
                         placeholder="Template name…"
-                        className="w-full rounded-[13px] border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-[var(--accent-strong)] focus:ring-2 focus:ring-[var(--accent)]/40"
+                        className="field-input"
                       />
-                    </div>
+                    </label>
 
                     {/* Editing the linked template also updates this month's
                         budget. Structure syncs always; amounts only on request. */}
                     {internalMode === "editLinkedTemplate" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          haptic.selection();
-                          setOverwriteAmounts((v) => !v);
-                        }}
-                        className={`flex items-center gap-3 w-full rounded-2xl px-4 py-3 transition-all ${
-                          overwriteAmounts
-                            ? "bg-accent ring-2 ring-[var(--accent-strong)]"
-                            : "bg-tile"
-                        }`}
-                      >
-                        {overwriteAmounts ? (
-                          <Icon name="solar:check-square-bold" className="text-xl text-[var(--accent-ink)]" />
-                        ) : (
-                          <Icon name="solar:stop-linear" className="text-xl text-muted-foreground" />
-                        )}
-                        <span
-                          className={`text-sm font-semibold text-left ${
-                            overwriteAmounts
-                              ? "text-[var(--accent-ink)]"
-                              : "text-foreground"
-                          }`}
-                        >
-                          Also update this month&rsquo;s amounts
-                        </span>
-                      </button>
+                      <label className="setup-toggle">
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          className="switch"
+                          checked={overwriteAmounts}
+                          onChange={() => {
+                            haptic.selection();
+                            setOverwriteAmounts((v) => !v);
+                          }}
+                        />
+                        <span>Also update this month&rsquo;s amounts</span>
+                      </label>
                     )}
-                  </div>
+                  </>
                 ) : (
-                  <div className="space-y-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptic.selection();
-                        setSaveAsTemplate((v) => !v);
-                      }}
-                      className={`flex items-center gap-3 w-full rounded-2xl px-4 py-3 transition-all ${
-                        saveAsTemplate
-                          ? "bg-accent ring-2 ring-[var(--accent-strong)]"
-                          : "bg-tile"
-                      }`}
-                    >
-                      {saveAsTemplate ? (
-                        <Icon name="solar:bookmark-bold" className="text-xl text-[var(--accent-ink)]" />
-                      ) : (
-                        <Icon name="solar:bookmark-linear" className="text-xl text-muted-foreground" />
-                      )}
-                      <span
-                        className={`text-sm font-semibold ${
-                          saveAsTemplate ? "text-[var(--accent-ink)]" : "text-foreground"
-                        }`}
-                      >
-                        Save as template
-                      </span>
-                    </button>
+                  <>
+                    <label className="setup-toggle">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        className="switch"
+                        checked={saveAsTemplate}
+                        onChange={() => {
+                          haptic.selection();
+                          setSaveAsTemplate((v) => !v);
+                        }}
+                      />
+                      <span>Save as template</span>
+                    </label>
 
                     {saveAsTemplate && (
                       <input
@@ -1352,22 +1289,24 @@ export function BudgetSetupSheet({
                         value={templateName}
                         onChange={(e) => setTemplateName(e.target.value)}
                         placeholder="Template name…"
-                        className="w-full rounded-[13px] border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-[var(--accent-strong)] focus:ring-2 focus:ring-[var(--accent)]/40"
+                        aria-label="Template name"
+                        className="field-input"
                       />
                     )}
-                  </div>
+                  </>
                 )}
 
-                {error ? (
-                  <p className="text-xs text-neg">{error}</p>
-                ) : null}
+                <p className="sheet-error" role="alert">
+                  {error}
+                </p>
 
                 {/* Primary action */}
                 <button
                   type="button"
                   onClick={handleCreate}
                   disabled={isCreating || categories.length === 0}
-                  className="w-full h-[48px] rounded-pill bg-[var(--pill)] px-4 text-sm font-bold text-[var(--pill-foreground)] disabled:opacity-50 active:scale-[0.98] transition-all"
+                  aria-busy={isCreating || undefined}
+                  className="btn btn--primary"
                 >
                   {isCreating
                     ? internalMode === "create"
@@ -1380,7 +1319,7 @@ export function BudgetSetupSheet({
                         ? "Update template"
                         : internalMode === "saveTemplate"
                           ? "Save template"
-                          : "Create Budget"}
+                          : "Create budget"}
                 </button>
               </div>
             </div>
@@ -1432,60 +1371,63 @@ function CategoryCard({
     category.allocation > 0 && itemsTotal > category.allocation;
 
   return (
-    <div className="rounded-2xl bg-tile p-4 space-y-3">
+    <div className="setup-cat">
       {/* Name + allocation + delete */}
-      <div className="flex items-center gap-2">
+      <div className="setup-cat-row">
         {category.icon ? (
-          <span className="text-base shrink-0">{category.icon}</span>
+          <span className="setup-cat-icon" aria-hidden>
+            {category.icon}
+          </span>
         ) : null}
         <input
           type="text"
           value={category.name}
           onChange={(e) => onNameChange(e.target.value)}
-          className="flex-1 min-w-0 bg-transparent text-sm font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+          className="setup-input setup-input--strong"
           placeholder="Category name"
+          aria-label="Category name"
         />
-        <div className="flex items-center gap-1 shrink-0">
-          <CurrencySymbol className="currency-symbol text-muted-foreground" />
+        <span className="setup-amount">
+          <CurrencySymbol />
           <input
             type="number"
             inputMode="decimal"
             value={category.allocation > 0 ? String(category.allocation) : ""}
             onChange={(e) => onAllocationChange(e.target.value)}
             placeholder="0"
-            className="w-20 bg-transparent text-sm font-semibold text-foreground text-right outline-none placeholder:text-muted-foreground"
+            aria-label={`${category.name} amount`}
+            className="setup-input"
             min="0"
           />
-        </div>
+        </span>
         <button
           type="button"
           onClick={onRemove}
-          className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+          className="icon-btn icon-btn--sm icon-btn--plain"
+          aria-label={`Remove ${category.name}`}
         >
-          <Icon name="solar:close-linear" className="text-base" />
+          <Icon name="solar:close-linear" />
         </button>
       </div>
 
       {/* Items as editable rows */}
       {category.items.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="setup-items">
           {category.items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center gap-2 rounded-tile bg-chip px-3 py-1.5"
-            >
+            <div key={item.id} className="setup-item">
               <input
                 type="text"
                 value={item.name}
                 onChange={(e) => onUpdateItemName(item.id, e.target.value)}
                 placeholder="Item name"
-                className="flex-1 min-w-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+                aria-label="Item name"
+                className="setup-input"
               />
               {item.linkType ? (
-                <Icon name="solar:link-round-linear" className="text-[13px] text-muted-foreground" label={`Linked to ${item.linkType}`} />
+                <Icon name="solar:link-round-linear" className="setup-item-link" label={`Linked to ${item.linkType}`} />
               ) : null}
-              <div className="flex items-center gap-1 shrink-0">
-                <CurrencySymbol className="currency-symbol text-[11px] text-muted-foreground" />
+              <span className="setup-amount">
+                <CurrencySymbol />
                 <input
                   type="number"
                   inputMode="decimal"
@@ -1494,26 +1436,24 @@ function CategoryCard({
                     onUpdateItemAllocation(item.id, e.target.value)
                   }
                   placeholder="0"
-                  className="w-16 bg-transparent text-xs font-medium text-foreground text-right outline-none placeholder:text-muted-foreground"
+                  aria-label={`${item.name} amount`}
+                  className="setup-input"
                   min="0"
                 />
-              </div>
+              </span>
               <button
                 type="button"
                 onClick={() => onRemoveItem(item.id)}
-                className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                className="icon-btn icon-btn--sm icon-btn--plain"
+                aria-label={`Remove ${item.name}`}
               >
-                <Icon name="solar:close-linear" className="text-base" />
+                <Icon name="solar:close-linear" />
               </button>
             </div>
           ))}
           {/* Items sum vs category allocation */}
           {category.allocation > 0 && (
-            <p
-              className={`text-[10px] tabular-nums px-1 ${
-                itemsExceed ? "text-neg font-medium" : "text-muted-foreground"
-              }`}
-            >
+            <p className={`setup-items-sum ${itemsExceed ? "is-over" : ""}`}>
               items: <CurrencyText value={itemsTotal} /> /{" "}
               <CurrencyText value={category.allocation} />
               {itemsExceed ? " · over" : null}
@@ -1523,7 +1463,7 @@ function CategoryCard({
       )}
 
       {/* Add item inline (name + amount) */}
-      <div className="flex items-center gap-2 border-t border-border pt-2">
+      <div className="setup-item-add">
         <input
           type="text"
           value={newItemName}
@@ -1532,10 +1472,11 @@ function CategoryCard({
             if (e.key === "Enter") submitItem();
           }}
           placeholder="Add item…"
-          className="flex-1 min-w-0 bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-none"
+          aria-label="New item name"
+          className="setup-input"
         />
-        <div className="flex items-center gap-1 shrink-0">
-          <CurrencySymbol className="currency-symbol text-[11px] text-muted-foreground" />
+        <span className="setup-amount">
+          <CurrencySymbol />
           <input
             type="number"
             inputMode="decimal"
@@ -1545,17 +1486,19 @@ function CategoryCard({
               if (e.key === "Enter") submitItem();
             }}
             placeholder="0"
-            className="w-16 bg-transparent text-xs font-medium text-foreground text-right outline-none placeholder:text-muted-foreground"
+            aria-label="New item amount"
+            className="setup-input"
             min="0"
           />
-        </div>
+        </span>
         <button
           type="button"
           onClick={submitItem}
           disabled={!newItemName.trim()}
-          className="text-muted-foreground hover:text-accent-strong disabled:opacity-30 transition-colors shrink-0"
+          className="icon-btn icon-btn--sm icon-btn--plain"
+          aria-label="Add item"
         >
-          <Icon name="solar:add-circle-linear" className="text-base" />
+          <Icon name="solar:add-circle-linear" />
         </button>
       </div>
     </div>

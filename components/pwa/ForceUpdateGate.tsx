@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
+import { BrandMark } from "@/components/brand/Brand";
 
 const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.octane.allocat";
@@ -60,24 +61,22 @@ export function ForceUpdateGate() {
   if (!blocked) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/95 backdrop-blur-md px-6 text-center">
-      <div className="flex w-full max-w-sm flex-col items-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon-192x192.png" alt="AlloCat" className="mb-6 size-20" />
-        <h1 className="text-2xl font-bold text-foreground leading-tight">
+    <div className="gate" role="alertdialog" aria-modal="true" aria-labelledby="force-update-title">
+      <div className="gate-inner">
+        <span className="gate-art" aria-hidden>
+          <BrandMark className="brand-mark" title="" />
+        </span>
+        <h1 id="force-update-title" className="gate-title">
           Update required
         </h1>
-        <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-          {message}
-        </p>
+        <p className="gate-text">{message}</p>
 
-        <a
-          href={PLAY_STORE_URL}
-          className="mt-8 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-pill bg-accent px-6 text-[15px] font-bold text-[var(--accent-ink)] transition-all hover:brightness-[0.97] active:scale-[0.98]"
-        >
-          <PlayIcon className="size-5" />
-          Update on Google Play
-        </a>
+        <div className="btn-stack">
+          <a href={PLAY_STORE_URL} className="btn btn--primary">
+            <PlayIcon className="ic" />
+            Update on Google Play
+          </a>
+        </div>
       </div>
     </div>
   );

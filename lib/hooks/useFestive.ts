@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
-import { festiveDay, type FestiveDay } from "@/lib/festive/season";
 import { FESTIVE_PREF_KEY } from "@/lib/festive/constants";
 
 /**
@@ -50,15 +49,6 @@ const subscribeNoop = () => () => {};
 const getMounted = () => true;
 const getServerMounted = () => false;
 
-// Today's big day (greeting copy only — not a gate). Cached per page load so it
-// is a stable useSyncExternalStore snapshot.
-let dayCache: { day: FestiveDay | null } | null = null;
-function getDay() {
-  if (!dayCache) dayCache = { day: festiveDay(new Date()) };
-  return dayCache;
-}
-const SERVER_DAY = { day: null };
-
 /** True once mounted unless killed by the flag (ignores the user toggle). */
 export function useFestiveEnabled(): boolean {
   const flags = useAppFlags();
@@ -71,11 +61,9 @@ export function useFestiveOff(): boolean {
   return useSyncExternalStore(subscribePref, readOff, () => false);
 }
 
-/** Whether to render decorations, and which big day (if any) it is today. */
-export function useFestive(): { on: boolean; day: FestiveDay | null } {
+/** Whether to render decorations. */
+export function useFestive(): { on: boolean } {
   const enabled = useFestiveEnabled();
   const off = useFestiveOff();
-  const { day } = useSyncExternalStore(subscribeNoop, getDay, () => SERVER_DAY);
-  const on = enabled && !off;
-  return { on, day: on ? day : null };
+  return { on: enabled && !off };
 }

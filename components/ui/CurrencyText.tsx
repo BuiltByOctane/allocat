@@ -23,15 +23,11 @@ export function CurrencyText({
   });
 
   return (
-    <span className={`inline-flex items-baseline font-mono tabular-nums ${className}`.trim()}>
+    <span className={className || undefined}>
       {parts.map((part, index) => (
         <span
           key={`${part.type}-${index}`}
-          className={
-            part.type === "currency"
-              ? `currency-symbol ${symbolClassName}`.trim()
-              : undefined
-          }
+          className={part.type === "currency" && symbolClassName ? symbolClassName : undefined}
         >
           {part.value}
         </span>

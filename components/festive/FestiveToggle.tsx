@@ -24,7 +24,7 @@ export function FestiveToggle() {
       icon="solar:snowflake-bold"
       tone="teal"
       title="Festive decorations"
-      subtitle="Wreath, snow and a Santa hat"
+      subtitle="A snowy backdrop and a Santa hat"
       checked={enabled}
       onChange={toggle}
     />

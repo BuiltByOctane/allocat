@@ -341,21 +341,22 @@ export function BudgetQuickSetup({
           <div className="sheet-handle" aria-hidden />
 
           {step === 1 ? (
-            <>
-              <div className="px-5 pt-3 pb-3 shrink-0">
-                <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground">
-                  How much can you spend in {monthLabel}?
-                </Drawer.Title>
-                <p
-                  id="quick-setup-description"
-                  className="mt-1 text-sm text-muted-foreground"
-                >
-                  Just one number - we&apos;ll split it for you.
-                </p>
+            <div className="setup-step">
+              <div className="setup-head">
+                <div className="setup-head-text">
+                  <Drawer.Title className="sheet-title">
+                    How much can you spend in {monthLabel}?
+                  </Drawer.Title>
+                  <p id="quick-setup-description" className="sheet-text">
+                    Just one number - we&apos;ll split it for you.
+                  </p>
+                </div>
               </div>
 
-              <div className="overflow-y-auto flex-1 px-5 py-2 space-y-4 pb-6">
-                <div className="relative">
+              <div className="setup-body">
+                <label className="field-amount setup-total">
+                  <span className="visually-hidden">Total budget</span>
+                  <CurrencySymbol className="field-amount-symbol" />
                   <input
                     ref={totalRef}
                     type="number"
@@ -370,14 +371,11 @@ export function BudgetQuickSetup({
                     }}
                     placeholder="e.g. 50000"
                     min="0"
-                    className="w-full rounded-[16px] border-2 border-[var(--accent-strong)] bg-card pl-11 pr-4 py-5 text-[28px] font-bold text-foreground outline-none tabular-nums"
+                    className="field-input"
                   />
-                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[24px] font-bold text-muted-foreground">
-                    <CurrencySymbol className="currency-symbol" />
-                  </span>
-                </div>
+                </label>
 
-                <div className="flex gap-2">
+                <div className="chip-wrap">
                   {AMOUNT_ANCHORS.map((amt) => (
                     <button
                       key={amt}
@@ -387,83 +385,76 @@ export function BudgetQuickSetup({
                         setTotalBudget(String(amt));
                         setError("");
                       }}
-                      className="shrink-0 rounded-full bg-tile px-3.5 py-2 text-[12.5px] font-bold text-foreground"
+                      aria-pressed={totalNum === amt}
+                      className="chip-filter"
                     >
                       {fmt(amt)}
                     </button>
                   ))}
                 </div>
 
-                {error && <p className="text-[11px] font-medium text-neg">{error}</p>}
+                <p className="sheet-error" role="alert">
+                  {error}
+                </p>
               </div>
 
-              <div className="shrink-0 border-t border-border bg-card px-5 pt-3.5 pb-8">
+              <div className="setup-foot">
                 <button
                   type="button"
                   onClick={handleContinue}
                   disabled={totalNum <= 0}
-                  className="w-full h-[48px] rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-all"
+                  className="btn btn--primary"
                 >
                   Continue
                 </button>
               </div>
-            </>
+            </div>
           ) : (
-            <>
-              <div className="px-5 pt-3 pb-3 shrink-0 flex items-start gap-2">
+            <div className="setup-step">
+              <div className="setup-head">
                 <button
                   type="button"
                   onClick={() => {
                     haptic.light();
                     setStep(1);
                   }}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground -ml-1 mt-0.5"
+                  className="icon-btn icon-btn--sm icon-btn--plain"
                   aria-label="Back"
                 >
-                  <Icon name="solar:alt-arrow-left-linear" className="text-lg" />
+                  <Icon name="solar:alt-arrow-left-linear" />
                 </button>
-                <div>
-                  <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground">
-                    Here&apos;s your split
-                  </Drawer.Title>
-                  <p
-                    id="quick-setup-description"
-                    className="mt-1 text-sm text-muted-foreground"
-                  >
+                <div className="setup-head-text">
+                  <Drawer.Title className="sheet-title">Here&apos;s your split</Drawer.Title>
+                  <p id="quick-setup-description" className="sheet-text">
                     Rename, add, or drag any category. Sliders keep it adding up.
                   </p>
                 </div>
               </div>
 
-              <div className="overflow-y-auto flex-1 px-5 py-2 space-y-2.5 pb-6">
+              <div className="setup-body">
                 {fromDraft && (
-                  <div className="flex items-center justify-between gap-2 rounded-2xl bg-accent/10 px-4 py-2.5 ring-1 ring-[var(--accent-strong)]/30">
-                    <span className="text-[12px] font-semibold text-foreground">
-                      From your quiz: {draftPlanName}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={startFresh}
-                      className="shrink-0 text-[11.5px] font-bold text-muted-foreground underline underline-offset-2"
-                    >
+                  <p className="callout setup-note">
+                    <Icon name="solar:magic-stick-3-bold" />
+                    <span>From your quiz: {draftPlanName}</span>
+                    <button type="button" onClick={startFresh} className="btn btn--plain btn--sm">
                       Start fresh
                     </button>
-                  </div>
+                  </p>
                 )}
                 {/* One unified list — every category has an editable name, an
                     editable amount, a drag-to-rebalance slider, and a remove
                     button, whether it came from a template or was added by hand.
                     Drag = rebalance (sum stays on total); typing an amount is
                     free (the progress bar + total-bump absorb any mismatch). */}
-                <div className="space-y-2.5">
+                <div className="setup-cats">
                   {categories.map((cat) => {
                     const pct =
                       totalNum > 0 ? Math.round((cat.allocation / totalNum) * 100) : 0;
                     const description = SPLIT_DESCRIPTIONS[cat.name] ?? null;
                     return (
-                      <div key={cat.id} className="rounded-2xl bg-tile px-3.5 py-3">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-chip text-[15px]">
+                      <div key={cat.id} className="setup-cat">
+                        <div className="setup-cat-row">
+                          <span className="setup-cat-icon" aria-hidden>
                             {cat.icon || "📁"}
                           </span>
                           <input
@@ -471,10 +462,11 @@ export function BudgetQuickSetup({
                             value={cat.name}
                             onChange={(e) => updateName(cat.id, e.target.value)}
                             placeholder="Category"
-                            className="flex-1 min-w-0 bg-transparent text-sm font-bold text-foreground outline-none"
+                            aria-label="Category name"
+                            className="setup-input setup-input--strong"
                           />
-                          <div className="flex items-center gap-1 shrink-0">
-                            <CurrencySymbol className="text-[11px] text-muted-foreground" />
+                          <span className="setup-amount">
+                            <CurrencySymbol />
                             <input
                               type="number"
                               inputMode="decimal"
@@ -482,19 +474,20 @@ export function BudgetQuickSetup({
                               onChange={(e) => updateAllocation(cat.id, e.target.value)}
                               placeholder="0"
                               min="0"
-                              className="w-[76px] bg-transparent text-right text-[15px] font-extrabold tabular-nums text-foreground outline-none"
+                              aria-label={`${cat.name} amount`}
+                              className="setup-input"
                             />
-                          </div>
+                          </span>
                           <button
                             type="button"
                             onClick={() => removeCategory(cat.id)}
-                            className="text-muted-foreground shrink-0 p-0.5"
+                            className="icon-btn icon-btn--sm icon-btn--plain"
                             aria-label={`Remove ${cat.name}`}
                           >
-                            <Icon name="solar:close-linear" className="text-[18px]" />
+                            <Icon name="solar:close-linear" />
                           </button>
                         </div>
-                        <p className="mt-1 ml-[44px] text-[11.5px] text-muted-foreground">
+                        <p className="setup-cat-meta">
                           {description ? `${description} · ${pct}%` : `${pct}% of budget`}
                         </p>
                         <input
@@ -507,230 +500,212 @@ export function BudgetQuickSetup({
                             handleSliderChange(cat.id, Number(e.target.value))
                           }
                           disabled={totalNum <= 0}
-                          className="mt-2 w-full accent-[var(--accent-strong)] disabled:opacity-40"
-                          aria-label={`${cat.name} amount`}
+                          className="setup-range"
+                          aria-label={`${cat.name} slider`}
                         />
                       </div>
                     );
                   })}
 
-                  <div className="flex items-center gap-2 rounded-2xl border-[1.5px] border-dashed border-border px-3.5 py-3">
-                    <input
-                      type="text"
-                      value={newCatName}
-                      onChange={(e) => setNewCatName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") addCategory();
-                      }}
-                      placeholder="Add category…"
-                      className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
-                    />
-                    <div className="flex items-center gap-1 shrink-0">
-                      <CurrencySymbol className="text-[11px] text-muted-foreground" />
+                  <div className="setup-cat setup-cat--add">
+                    <div className="setup-cat-row">
                       <input
-                        type="number"
-                        inputMode="decimal"
-                        value={newCatAmount}
-                        onChange={(e) => setNewCatAmount(e.target.value)}
+                        type="text"
+                        value={newCatName}
+                        onChange={(e) => setNewCatName(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") addCategory();
                         }}
-                        placeholder="0"
-                        min="0"
-                        className="w-[68px] bg-transparent text-right text-sm font-bold tabular-nums text-foreground placeholder:text-muted-foreground outline-none"
+                        placeholder="Add category…"
+                        aria-label="New category name"
+                        className="setup-input"
                       />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={addCategory}
-                      disabled={!newCatName.trim()}
-                      className="text-muted-foreground disabled:opacity-30 transition-colors shrink-0"
-                      aria-label="Add category"
-                    >
-                      <Icon name="solar:add-circle-linear" className="text-lg" />
-                    </button>
-                  </div>
-
-                  {(totalNum > 0 || totalAllocated > 0) && (
-                    <div className="space-y-1.5 pt-1">
-                      <div className="w-full bg-muted h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-200 ${
-                            isOverAllocated ? "bg-amber-500" : "bg-accent-strong"
-                          }`}
-                          style={{
-                            width: `${
-                              totalNum > 0
-                                ? Math.min(100, Math.round((totalAllocated / totalNum) * 100))
-                                : 0
-                            }%`,
+                      <span className="setup-amount">
+                        <CurrencySymbol />
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          value={newCatAmount}
+                          onChange={(e) => setNewCatAmount(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") addCategory();
                           }}
+                          placeholder="0"
+                          min="0"
+                          aria-label="New category amount"
+                          className="setup-input"
                         />
-                      </div>
-                      <div className="flex justify-between text-[10px] tabular-nums text-muted-foreground">
-                        <span>
-                          <CurrencyText value={totalAllocated} /> allocated
-                        </span>
-                        <span
-                          className={
-                            isOverAllocated
-                              ? "text-amber-600 dark:text-amber-500 font-semibold"
-                              : "text-accent-strong font-semibold"
-                          }
-                        >
-                          {isOverAllocated ? (
-                            <>
-                              <CurrencyText value={Math.abs(leftToAllocate)} /> over -
-                              total will adjust
-                            </>
-                          ) : leftToAllocate === 0 ? (
-                            "All assigned ✓"
-                          ) : (
-                            <>
-                              <CurrencyText value={leftToAllocate} /> left
-                            </>
-                          )}
-                        </span>
-                      </div>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={addCategory}
+                        disabled={!newCatName.trim()}
+                        className="icon-btn icon-btn--sm icon-btn--plain"
+                        aria-label="Add category"
+                      >
+                        <Icon name="solar:add-circle-linear" />
+                      </button>
                     </div>
-                  )}
+                  </div>
                 </div>
 
+                {(totalNum > 0 || totalAllocated > 0) && (
+                  <div className={`setup-progress ${isOverAllocated ? "is-over" : ""}`}>
+                    <div className="meter">
+                      <span
+                        style={{
+                          width: `${
+                            totalNum > 0
+                              ? Math.min(100, Math.round((totalAllocated / totalNum) * 100))
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
+                    <div className="setup-progress-meta">
+                      <span>
+                        <CurrencyText value={totalAllocated} /> allocated
+                      </span>
+                      <span className={`setup-progress-state ${isOverAllocated ? "is-over" : ""}`}>
+                        {isOverAllocated ? (
+                          <>
+                            <CurrencyText value={Math.abs(leftToAllocate)} /> over - total will adjust
+                          </>
+                        ) : leftToAllocate === 0 ? (
+                          "All assigned"
+                        ) : (
+                          <>
+                            <CurrencyText value={leftToAllocate} /> left
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {/* More ways to split — other methods, custom categories, save-as-template */}
-                <div className="pt-1">
+                <div>
                   <button
                     type="button"
                     onClick={() => {
                       haptic.light();
                       setShowMoreWays((v) => !v);
                     }}
-                    className="flex w-full items-center justify-center gap-1 py-2 text-xs font-semibold text-muted-foreground"
+                    aria-expanded={showMoreWays}
+                    className="btn btn--plain btn--sm setup-more"
                   >
                     More ways to split
-                    <Icon name="solar:alt-arrow-down-linear" className={`text-base transition-transform ${showMoreWays ? "rotate-180" : ""}`} />
+                    <Icon name="solar:alt-arrow-down-linear" className={showMoreWays ? "is-open" : undefined} />
                   </button>
 
                   {showMoreWays && (
-                    <div className="space-y-4 pt-1">
-                      <div>
-                        <p className="t-label text-muted-foreground mb-2">Start from</p>
-                        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
-                          {PREDEFINED_TEMPLATES.map((t) => {
-                            const active =
-                              t.id === "blank"
-                                ? pickedTemplate === null && categories.length === 0
-                                : pickedTemplate?.id === t.id;
-                            return (
-                              <button
-                                key={t.id}
-                                type="button"
-                                onClick={() => applyTemplate(t, totalNum)}
-                                className={`shrink-0 rounded-full px-3.5 py-2 text-[12px] font-bold transition-colors border ${
-                                  active
-                                    ? "bg-[var(--pill)] text-[var(--pill-foreground)] border-transparent"
-                                    : "bg-tile text-foreground border-border"
-                                }`}
-                              >
-                                {t.name}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {userTemplates.length > 0 && (
-                          <div className="mt-3 space-y-2">
-                            <p className="t-label text-muted-foreground">My templates</p>
-                            {userTemplates.map((t) => (
-                              <div
-                                key={t.id}
-                                className={`flex items-center gap-2 rounded-2xl px-4 py-2.5 border ${
-                                  pickedTemplate?.id === t.id
-                                    ? "bg-tile border-[var(--accent-strong)]"
-                                    : "bg-tile border-transparent"
-                                }`}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => applyTemplate(t, totalNum)}
-                                  className="flex-1 text-left"
-                                >
-                                  <p className="text-sm font-semibold text-foreground">
-                                    {t.name}
-                                  </p>
-                                  {t.preview.length > 0 && (
-                                    <p className="text-[10px] text-muted-foreground truncate mt-0.5">
-                                      {t.preview.slice(0, 4).join(" · ")}
-                                    </p>
-                                  )}
-                                </button>
-                                {onEditTemplate && (
-                                  <button
-                                    type="button"
-                                    onClick={() => onEditTemplate(t)}
-                                    className="text-muted-foreground shrink-0 p-1"
-                                    aria-label={`Edit template ${t.name}`}
-                                  >
-                                    <Icon name="solar:pen-linear" className="text-base" />
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTemplate(t.id)}
-                                  className="text-muted-foreground shrink-0 p-1"
-                                  aria-label={`Delete template ${t.name}`}
-                                >
-                                  <Icon name="solar:trash-bin-trash-linear" className="text-base" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                    <>
+                      <h3 className="section-caption">Start from</h3>
+                      <div className="chip-wrap">
+                        {PREDEFINED_TEMPLATES.map((t) => {
+                          const active =
+                            t.id === "blank"
+                              ? pickedTemplate === null && categories.length === 0
+                              : pickedTemplate?.id === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => applyTemplate(t, totalNum)}
+                              aria-pressed={active}
+                              className="chip-filter"
+                            >
+                              {t.name}
+                            </button>
+                          );
+                        })}
                       </div>
 
+                      {userTemplates.length > 0 && (
+                        <>
+                          <h3 className="section-caption">My templates</h3>
+                          <ul className="list list--flush">
+                            {userTemplates.map((t) => (
+                              <li key={t.id}>
+                                <div className="row setup-tpl-row">
+                                  <button
+                                    type="button"
+                                    onClick={() => applyTemplate(t, totalNum)}
+                                    className="setup-tpl-pick"
+                                  >
+                                    <span className="row-title">{t.name}</span>
+                                    {t.preview.length > 0 && (
+                                      <span className="row-subtitle">{t.preview.slice(0, 4).join(" · ")}</span>
+                                    )}
+                                  </button>
+                                  {pickedTemplate?.id === t.id && (
+                                    <Icon name="solar:check-read-linear" className="setup-tpl-check" />
+                                  )}
+                                  {onEditTemplate && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onEditTemplate(t)}
+                                      className="icon-btn icon-btn--sm icon-btn--plain"
+                                      aria-label={`Edit template ${t.name}`}
+                                    >
+                                      <Icon name="solar:pen-linear" />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteTemplate(t.id)}
+                                    className="icon-btn icon-btn--sm icon-btn--plain"
+                                    aria-label={`Delete template ${t.name}`}
+                                  >
+                                    <Icon name="solar:trash-bin-trash-linear" />
+                                  </button>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+
                       {categories.length > 0 && (
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
+                        <label className="setup-toggle">
+                          <input
+                            type="checkbox"
                             role="switch"
-                            aria-checked={saveAsTemplate}
-                            onClick={() => setSaveAsTemplate((v) => !v)}
-                            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                              saveAsTemplate ? "bg-[var(--accent-strong)]" : "bg-muted"
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                                saveAsTemplate ? "translate-x-5" : "translate-x-0"
-                              }`}
-                            />
-                          </button>
+                            className="switch"
+                            checked={saveAsTemplate}
+                            onChange={() => setSaveAsTemplate((v) => !v)}
+                            aria-label="Save as template"
+                          />
                           {saveAsTemplate ? (
                             <input
                               type="text"
                               value={templateName}
                               onChange={(e) => setTemplateName(e.target.value)}
                               placeholder="Template name"
-                              className="flex-1 bg-transparent border-b border-border pb-1 text-sm text-foreground outline-none focus:border-[var(--accent-strong)]"
+                              aria-label="Template name"
+                              className="setup-input"
                             />
                           ) : (
-                            <span className="text-[12px] font-medium text-muted-foreground">
-                              Save as template for next time
-                            </span>
+                            <span>Save as template for next time</span>
                           )}
-                        </div>
+                        </label>
                       )}
-                    </div>
+                    </>
                   )}
                 </div>
 
-                {error && <p className="text-[11px] font-medium text-neg">{error}</p>}
+                <p className="sheet-error" role="alert">
+                  {error}
+                </p>
               </div>
 
-              <div className="shrink-0 border-t border-border bg-card px-5 pt-3.5 pb-8">
+              <div className="setup-foot">
                 <button
                   type="button"
                   onClick={handleCreate}
                   disabled={!canCreate || isCreating}
-                  className="w-full h-[48px] rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-all"
+                  aria-busy={isCreating || undefined}
+                  className="btn btn--primary"
                 >
                   {isCreating
                     ? "Creating…"
@@ -739,7 +714,7 @@ export function BudgetQuickSetup({
                       : "Create my budget"}
                 </button>
               </div>
-            </>
+            </div>
           )}
         </Drawer.Content>
       </Drawer.Portal>

@@ -49,7 +49,7 @@
   transform: scale(0.96);
 }
 
-.budget-month-button .material-symbols-outlined {
+.budget-month-button .ic {
   font-size: 16px;
   color: var(--muted);
 }
@@ -849,4 +849,101 @@ button.budget-big {
   width: 100%;
 }
 
+
+/* ---------- Item detail sheet (ItemDetailSheet: SMS allocate + quick log) ---------- */
+
+.sheet.item-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.item-sheet-body {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -18px;
+  padding: 0 18px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.item-sheet-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-sheet-callout {
+  margin-top: 10px;
+}
+
+.item-sheet-emoji-empty {
+  color: var(--muted);
+}
+
+.item-sheet-link {
+  margin-top: 6px;
+}
+
+.item-sheet-suggestions {
+  margin-top: 12px;
+}
+
+.item-sheet-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.item-sheet .field-input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
+.item-sheet .field-input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.item-sheet .field-select + .field-select {
+  margin-top: 6px;
+}
+
+.item-sheet-more {
+  display: flex;
+  margin: 14px auto 0;
+  color: var(--muted);
+}
+
+.item-sheet-more .ic {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.item-sheet-more .ic.is-open {
+  transform: rotate(180deg);
+}
+
+.item-sheet-notes {
+  min-height: 80px;
+}
+
+.item-sheet .section-caption {
+  margin-top: 24px;
+}
+
+.item-sheet-actions {
+  flex-direction: row;
+  flex-shrink: 0;
+  margin-top: 12px;
+}
+
+.item-sheet-actions .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-sheet-actions .item-sheet-save {
+  flex: 2;
+}
 }

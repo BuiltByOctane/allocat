@@ -37,13 +37,13 @@ export function useTourDriver(page: TourPage) {
       const driverObj = driver({
         showProgress: true,
         showButtons: ["next", "previous", "close"],
-        nextBtnText: "Next →",
-        prevBtnText: "← Back",
+        nextBtnText: "Next",
+        prevBtnText: "Back",
         doneBtnText: "Done",
         progressText: "{{current}} of {{total}}",
         popoverClass: "allocat-tour-popover",
         overlayColor: "rgb(0,0,0)",
-        overlayOpacity: 0.72,
+        overlayOpacity: 0.55,
         onDestroyStarted: () => {
           driverRef.current = null;
           tour.markSeen(page);

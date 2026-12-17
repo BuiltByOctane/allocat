@@ -6,7 +6,8 @@ import { useFestiveOff } from "@/lib/hooks/useFestive";
 import { FESTIVE_ATTR } from "@/lib/festive/constants";
 
 /**
- * Keeps `html[data-festive]` (the gold accent) in step with the admin flag and
+ * Keeps `html[data-festive]` (the festive red tab/sidebar highlight in
+ * app/kit/shell.css) in step with the admin flag and
  * the user's Profile switch. The attribute is set before first paint by the
  * inline script in app/layout.tsx, so this only ever REMOVES it when the flag
  * is off or the user opted out (or re-adds it when they opt back in). It reads

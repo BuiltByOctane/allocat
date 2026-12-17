@@ -1,0 +1,313 @@
+/* iPhone SMS auto-capture guide (/guides/iphone-sms) — ported from
+   allocat-design/guide.css: step cards, drawn iOS previews and the keyword
+   table. Builds on doc.css. */
+@layer components {
+/* ---------- Step card ---------- */
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  scroll-margin-top: calc(var(--status-height) + 12px);
+}
+
+.step + .step {
+  margin-top: 12px;
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.step-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--brand);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.step-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.step-kicker {
+  display: block;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.step .btn {
+  width: 100%;
+}
+
+.step .callout {
+  margin: 0;
+}
+
+.step-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 4px;
+}
+
+.step-path > .ic {
+  font-size: 14px;
+  color: var(--placeholder);
+}
+
+/* ---------- "What you should see" previews ---------- */
+
+.shot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shot figcaption {
+  display: flex;
+  gap: 6px;
+  padding: 0 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.shot figcaption .ic {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 15px;
+}
+
+.shot-frame {
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--fill-subtle);
+}
+
+.shot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.shot-bar-action {
+  color: var(--brand);
+}
+
+.ios-rows {
+  list-style: none;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--raised);
+}
+
+[data-theme="dark"] .ios-rows {
+  background: rgba(28, 28, 30, 0.85);
+}
+
+.ios-rows li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.ios-rows li + li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 12px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.ios-rows li > span:first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ios-rows .is-strong {
+  font-weight: 600;
+}
+
+.ios-value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ios-value--key {
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--brand);
+  background: var(--brand-tint);
+}
+
+/* Static mini switch (the real one is an input). */
+.ios-toggle {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 26px;
+  border-radius: 100px;
+  background: var(--fill-strong);
+}
+
+.ios-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+}
+
+.ios-toggle.is-on {
+  background: var(--positive);
+}
+
+.ios-toggle.is-on::after {
+  transform: translateX(16px);
+}
+
+/* Notification banner preview. */
+.shot-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--raised);
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .shot-banner {
+  background: rgba(44, 44, 46, 0.9);
+}
+
+.shot-banner-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--brand);
+}
+
+.shot-banner-icon svg {
+  width: 26px;
+  height: auto;
+}
+
+.shot-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.shot-banner-text strong {
+  font-weight: 600;
+}
+
+.shot-banner-text span {
+  color: var(--text-soft);
+}
+
+.shot-banner time {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- Keyword table ---------- */
+
+.keyword-list {
+  list-style: none;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--fill-subtle);
+}
+
+.keyword-list li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+}
+
+.keyword-list li + li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 14px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.keyword {
+  flex-shrink: 0;
+  min-width: 76px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.keyword-note {
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text-soft);
+}
+
+/* FAQ list body */
+.faq-list .disclosure-body {
+  display: flex;
+  flex-direction: column;
+}
+}

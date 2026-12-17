@@ -16,6 +16,9 @@
 @import "./kit/screens/reports.css";
 @import "./kit/screens/support.css";
 @import "./kit/screens/whats-new.css";
+@import "./kit/screens/doc.css";
+@import "./kit/screens/guide.css";
+@import "./kit/screens/wrapped.css";
 
 @theme inline {
   --color-background: var(--background);

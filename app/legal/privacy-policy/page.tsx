@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { DocHeader } from "@/components/doc/DocHeader";
+import { Icon } from "@/components/ui/Icon";
 
 export const metadata = {
   title: "Privacy Policy | AlloCat",
@@ -11,39 +13,67 @@ const UPDATED = "6 October 2026";
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[720px] bg-background px-6 py-12 text-foreground">
-      <Link
-        href="/"
-        className="text-xs font-bold uppercase tracking-widest text-muted-foreground underline"
-      >
-        ← AlloCat
-      </Link>
+    <main className="page doc" id="top">
+      <DocHeader />
+      <div className="page-head">
+        <div className="page-head-text">
+          <h1 className="page-title">Privacy Policy</h1>
+        </div>
+      </div>
 
-      <h1 className="mt-6 text-2xl font-bold uppercase tracking-widest">
-        Privacy Policy
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">Last updated: {UPDATED}</p>
+      <section className="section" aria-labelledby="summary-title">
+        <div className="card card--hero doc-intro">
+          <span className="doc-intro-icon" aria-hidden="true">
+            <Icon name="solar:shield-check-bold" />
+          </span>
+          <h2 className="section-title" id="summary-title">
+            Summary
+          </h2>
+          <p className="prose">
+            AlloCat is a personal-finance app operated by Octane Innovations. Your
+            financial data is yours. We
+            collect the minimum needed to run the app, we never sell your data, and
+            we never share it with third-party advertisers or data brokers. On
+            Android, the raw content of your SMS messages never leaves your device.
+            On iPhone, if you set up automatic capture, the text of matching bank
+            messages is sent to us to be read and is never stored.
+          </p>
+          <div className="chip-wrap">
+            <span className="chip chip--neutral">
+              <Icon name="solar:calendar-linear" />
+              Last updated: {UPDATED}
+            </span>
+          </div>
+        </div>
+      </section>
 
-      <Section title="Summary">
-        <p>
-          AlloCat is a personal-finance app operated by Octane Innovations. Your
-          financial data is yours. We
-          collect the minimum needed to run the app, we never sell your data, and
-          we never share it with third-party advertisers or data brokers. On
-          Android, the raw content of your SMS messages never leaves your device.
-          On iPhone, if you set up automatic capture, the text of matching bank
-          messages is sent to us to be read and is never stored.
-        </p>
-      </Section>
+      <section className="section">
+        <h2 className="section-caption">On this page</h2>
+        <nav className="chip-wrap" aria-label="Policy sections">
+          <a className="chip-filter" href="#sms-android">SMS on Android</a>
+          <a className="chip-filter" href="#sms-iphone">SMS on iPhone</a>
+          <a className="chip-filter" href="#data-stored">Data we store</a>
+          <a className="chip-filter" href="#authentication">Sign-in</a>
+          <a className="chip-filter" href="#use">How we use data</a>
+          <a className="chip-filter" href="#analytics">Analytics</a>
+          <a className="chip-filter" href="#ai">AI features</a>
+          <a className="chip-filter" href="#payments">Payments</a>
+          <a className="chip-filter" href="#notifications">Notifications</a>
+          <a className="chip-filter" href="#choices">Deletion</a>
+          <a className="chip-filter" href="#children">Children</a>
+          <a className="chip-filter" href="#changes">Changes</a>
+          <a className="chip-filter" href="#contact">Contact</a>
+        </nav>
+      </section>
 
-      <Section title="SMS transaction tracking (Android)">
+      <Section id="sms-android" title={<>SMS transaction tracking <span className="section-sub">(Android)</span></>}>
         <p>
           AlloCat&rsquo;s core feature is automatic spend tracking from your
           bank/UPI <strong>transaction</strong> SMS (&ldquo;SMS-based money
           management&rdquo;). To support this on Android, the app uses the{" "}
           <code>RECEIVE_SMS</code> permission. We handle this data as follows:
         </p>
-        <ul className="ml-5 list-disc space-y-2">
+        <ul className="bullets">
           <li>
             <strong>On-device parsing.</strong> When a new SMS arrives, it is
             examined <strong>on your device</strong>. Only messages that look like
@@ -76,14 +106,14 @@ export default function PrivacyPolicyPage() {
         </ul>
       </Section>
 
-      <Section title="SMS transaction tracking (iPhone, optional)">
+      <Section id="sms-iphone" title={<>SMS transaction tracking <span className="section-sub">(iPhone, optional)</span></>}>
         <p>
           iPhone apps cannot read SMS. If you choose to set it up, an automation
           you create in Apple&rsquo;s Shortcuts app sends the text of incoming
           messages that contain a keyword you pick (for example
           &ldquo;debited&rdquo;) to AlloCat. We handle this data as follows:
         </p>
-        <ul className="ml-5 list-disc space-y-2">
+        <ul className="bullets">
           <li>
             <strong>Only what you choose.</strong> AlloCat never sees any message
             unless it matches the keyword in your own automation. The sender is
@@ -109,7 +139,7 @@ export default function PrivacyPolicyPage() {
         </ul>
       </Section>
 
-      <Section title="Data we store for your account">
+      <Section id="data-stored" title="Data we store for your account">
         <p>
           When you sign in, we store the data you create in the app - budgets,
           categories, goals, debts, assets, net-worth snapshots, and the extracted
@@ -119,7 +149,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="Authentication">
+      <Section id="authentication" title="Authentication">
         <p>
           We support email and Google sign-in. We store your email address and an
           account identifier to operate your account. We do not access your Google
@@ -128,7 +158,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="How we use your data">
+      <Section id="use" title="How we use your data">
         <p>
           Your data is used solely to provide the app&rsquo;s features: tracking
           budgets and spending, syncing across your devices, and sending you
@@ -137,7 +167,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="Analytics">
+      <Section id="analytics" title="Analytics">
         <p>
           Our marketing site (grow.allocat.xyz) counts page views and clicks on
           the download, sign-in and donate buttons so we can tell whether the page
@@ -176,7 +206,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="AI features">
+      <Section id="ai" title="AI features">
         <p>
           Some AlloCat features use AI, including the in-app assistant, weekly
           insights, and certain alert messages. To generate these, we send the
@@ -190,7 +220,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="Payments and founding members">
+      <Section id="payments" title="Payments and founding members">
         <p>
           AlloCat is free. There is no subscription, no paid tier, and no in-app
           purchase - every feature is available to every account.
@@ -205,7 +235,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="Notifications">
+      <Section id="notifications" title="Notifications">
         <p>
           With your permission, AlloCat sends local and push notifications - for
           example, when a new transaction needs categorizing or a budget nears its
@@ -213,7 +243,7 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="Your choices and data deletion">
+      <Section id="choices" title="Your choices and data deletion">
         <p>
           You can withdraw SMS or notification permission at any time in Android
           settings; the related features simply stop. On iPhone, delete the
@@ -222,7 +252,7 @@ export default function PrivacyPolicyPage() {
           your account and all associated data in-app under{" "}
           <strong>Profile → Delete account</strong>, or by following the steps on
           our{" "}
-          <Link className="underline" href="/legal/delete-account">
+          <Link href="/legal/delete-account">
             account-deletion page
           </Link>
           . Deleting the app also removes all locally stored data, including any
@@ -230,43 +260,53 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section title="Children">
+      <Section id="children" title="Children">
         <p>AlloCat is not directed to children under 13.</p>
       </Section>
 
-      <Section title="Changes">
+      <Section id="changes" title="Changes">
         <p>
           We may update this policy; material changes will be reflected by the
           &ldquo;Last updated&rdquo; date above.
         </p>
       </Section>
 
-      <Section title="Contact">
+      <Section id="contact" title="Contact">
         <p>
           Questions about this policy or your data? Email{" "}
-          <a className="underline" href="mailto:innovationsoctane@gmail.com">
+          <a href="mailto:innovationsoctane@gmail.com">
             innovationsoctane@gmail.com
           </a>
           .
         </p>
       </Section>
+
+      <p className="section-footer doc-footnote">
+        AlloCat · Octane Innovations
+        <br />
+        allocat.xyz/legal/privacy-policy
+      </p>
     </main>
   );
 }
 
 function Section({
+  id,
   title,
   children,
 }: {
-  title: string;
+  id: string;
+  title: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-8">
-      <h2 className="text-sm font-bold uppercase tracking-widest">{title}</h2>
-      <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-        {children}
+    <section className="section doc-section" id={id} aria-labelledby={`${id}-title`}>
+      <div className="section-head">
+        <h2 className="section-title" id={`${id}-title`}>
+          {title}
+        </h2>
       </div>
+      <div className="prose">{children}</div>
     </section>
   );
 }

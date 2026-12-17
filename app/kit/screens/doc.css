@@ -1,0 +1,289 @@
+/* Document pages — ported from allocat-design/doc.css: privacy policy, delete
+   account, the iPhone SMS guide (guide.css adds its step cards) and the offline
+   page. These are public pages outside the (app) shell, so .doc also sets the
+   centred reading column and the top safe area. */
+@layer components {
+/* ---------- Page ---------- */
+
+.page.doc {
+  max-width: 680px;
+  margin: 0 auto;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  padding-bottom: calc(48px + var(--safe-bottom));
+}
+
+html:has(.page.doc) {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--status-height) + 12px);
+}
+
+/* Header: lockup (links to the marketing site) or Back inside the app. */
+.doc-top {
+  gap: 12px;
+}
+
+.doc-brand {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.doc-brand svg {
+  width: auto;
+  height: 30px;
+}
+
+/* Anchor targets: a soft flash so the reader sees where the chip landed. */
+.doc-section:target .section-title {
+  animation: doc-target 1.6s var(--ease-out);
+}
+
+@keyframes doc-target {
+  0%,
+  30% {
+    color: var(--brand);
+  }
+}
+
+/* Reading section on the page background: 20px title, then prose. */
+.doc-section .section-head {
+  display: block;
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.doc-section .prose,
+.doc-section > .section-head {
+  padding: 0 2px;
+}
+
+.doc-section + .doc-section {
+  margin-top: 36px;
+}
+
+/* ---------- Intro card ---------- */
+
+.doc-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 18px;
+}
+
+.doc-intro-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 26px;
+  color: #fff;
+  background: var(--row-color, var(--brand));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.doc-intro .section-title {
+  margin-top: 4px;
+}
+
+.doc-intro .prose {
+  margin-top: -4px;
+}
+
+.doc-intro .chip-wrap {
+  margin-top: 4px;
+}
+
+.doc-intro .chip .ic {
+  font-size: 15px;
+}
+
+.doc-footnote {
+  margin-top: 36px;
+  text-align: center;
+}
+
+.doc a:focus-visible,
+.doc button:focus-visible,
+.doc summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 60%, transparent);
+  outline-offset: -2px;
+}
+
+/* ---------- Delete account ---------- */
+
+.row-icon--num {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.doc .text-danger {
+  color: var(--danger);
+}
+
+.wipe-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.wipe-grid li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 19px;
+  background: var(--fill-subtle);
+}
+
+.wipe-grid .ic {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.wipe-card .prose {
+  margin-top: 18px;
+}
+
+.wipe-keep {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 0.5px solid var(--separator);
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text-soft);
+}
+
+.wipe-keep > .ic {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 19px;
+  color: var(--positive);
+}
+
+.doc .section-footer a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+/* ---------- Offline ---------- */
+
+.page.offline {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: max(28px, var(--safe-bottom));
+  text-align: center;
+}
+
+.offline-status {
+  align-self: center;
+  margin-top: 14px;
+}
+
+.offline-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.offline-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 8px;
+}
+
+.offline-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.offline-mark {
+  width: 56px;
+  height: auto;
+}
+
+.offline-badge {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 22px;
+  color: #fff;
+  background: var(--danger);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 6px 14px -6px color-mix(in srgb, var(--danger) 80%, transparent);
+}
+
+.offline-title {
+  margin-top: 28px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.offline-text {
+  max-width: 320px;
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--text-soft);
+}
+
+.offline .btn-stack {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.offline-sync {
+  max-width: 300px;
+  margin: 16px auto 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.offline-sync .ic {
+  margin-right: 5px;
+  vertical-align: -3px;
+  font-size: 16px;
+  color: var(--positive);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.page.doc) {
+    scroll-behavior: auto;
+  }
+
+  .doc-section:target .section-title {
+    animation: none;
+  }
+}
+}

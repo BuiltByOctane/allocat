@@ -1,5 +1,9 @@
 @import "tailwindcss";
 @import "driver.js/dist/driver.css";
+@import "./kit/tokens.css";
+@import "./kit/shell.css";
+@import "./kit/ui.css";
+@import "./kit/paw-watermark.css";
 
 @theme inline {
   --color-background: var(--background);
@@ -9,11 +13,12 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-muted: var(--muted);
+  --color-muted: var(--fill-subtle);
   --color-muted-foreground: var(--muted-foreground);
   --color-dimmer: var(--dimmer);
+  --font-sans: var(--font);
   --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Neo · Lime accent + surfaces */
   --color-accent: var(--accent);
@@ -54,152 +59,73 @@
   --color-cat-8: var(--cat-8);
 }
 
+/* Legacy token names, re-pointed at the v2 kit (app/kit/tokens.css) so any
+   screen still written with Tailwind token utilities (bg-card, text-muted-foreground…)
+   renders in the v2 palette. New code uses the kit classes and v2 tokens directly. */
 @layer base {
-  /* ===== Neo · Lime — Light (default) ===== */
-  :root, .light {
-    --background: #efeff0;
-    --foreground: #111113;
-    --card: #ffffff;
-    --card-foreground: #111113;
-    --border: #ececec;
-    --muted: #f3f3f4;
-    --muted-foreground: #8e8e94;
-    --primary: #111113;
+  :root {
+    --background: var(--phone-bg);
+    --foreground: var(--text);
+    --card: var(--glass-bg);
+    --card-foreground: var(--text);
+    --border: var(--separator);
+    --muted-foreground: var(--muted);
+    --primary: var(--brand);
     --primary-foreground: #ffffff;
-    --dimmer: rgba(17, 17, 19, 0.28);
-    --progress-empty: #ededed;
+    --dimmer: var(--placeholder);
+    --progress-empty: var(--fill-subtle);
 
-    /* Neo accent + surfaces */
-    --accent: #c6ee4d;
-    --accent-strong: #a7d62e;
-    --accent-ink: #37420a;
-    --tile: #f3f3f4;
-    --chip: #ffffff;
-    --pill: #111113;
+    --accent: var(--brand);
+    --accent-strong: var(--brand);
+    --accent-ink: #ffffff;
+    --tile: var(--fill-subtle);
+    --chip: var(--fill-subtle);
+    --pill: var(--brand);
     --pill-foreground: #ffffff;
-    --navpill: var(--accent);
-    --navpill-foreground: var(--accent-ink);
-    --nav-circle: #ffffff;
-    --nav-circle-foreground: #7e7e86;
-    --dock: rgba(244, 244, 248, 0.55);
-    --dock-border: rgba(255, 255, 255, 0.6);
-    --dock-highlight: rgba(255, 255, 255, 0.65);
+    --navpill: var(--brand);
+    --navpill-foreground: #ffffff;
+    --nav-circle: var(--fill-subtle);
+    --nav-circle-foreground: var(--muted);
+    --dock: var(--bar-bg);
+    --dock-border: var(--glass-border);
+    --dock-highlight: var(--glass-highlight);
 
-    /* Semantic */
-    --pos: #3f7a5c;
-    --neg: #e5604a;
-    --warn: #9a7320;
-    --info: #4e6a85;
-    --destructive: #e5604a;
-    --pos-dim: rgba(63, 122, 92, 0.14);
-    --neg-dim: rgba(229, 96, 74, 0.14);
-    --warn-dim: rgba(154, 115, 32, 0.14);
+    --pos: var(--positive-text);
+    --neg: var(--danger);
+    --warn: var(--warning);
+    --info: var(--brand);
+    --destructive: var(--danger);
+    --pos-dim: color-mix(in srgb, var(--positive) 16%, transparent);
+    --neg-dim: color-mix(in srgb, var(--danger) 16%, transparent);
+    --warn-dim: color-mix(in srgb, var(--warning) 16%, transparent);
 
-    /* Categorical — Electric Hues (deeper variants for light-mode contrast) */
-    --cat-1: #0891b2; /* electric cyan */
-    --cat-2: #16a34a; /* electric green */
-    --cat-3: #d97706; /* electric amber */
-    --cat-4: #c026d3; /* electric fuchsia */
-    --cat-5: #e11d48; /* electric rose */
-    --cat-6: #0d9488; /* electric teal */
-    --cat-7: #ea580c; /* electric orange */
-    --cat-8: #7c3aed; /* electric violet */
+    /* Categorical data-viz palette: iOS system colours. */
+    --cat-1: #007aff;
+    --cat-2: #34c759;
+    --cat-3: #ff9500;
+    --cat-4: #af52de;
+    --cat-5: #ff2d55;
+    --cat-6: #30b0c7;
+    --cat-7: #ff6b22;
+    --cat-8: #5856d6;
   }
 
-  /* ===== Neo · Lime — Dark (token swap) ===== */
   .dark {
-    --background: #0f0f12;
-    --foreground: #f2f2f5;
-    --card: #1a1a1f;
-    --card-foreground: #f2f2f5;
-    --border: rgba(255, 255, 255, 0.10);
-    --muted: rgba(255, 255, 255, 0.07);
-    --muted-foreground: #8c8c95;
-    --primary: #0a0a0c;
-    --primary-foreground: #ffffff;
-    --dimmer: rgba(242, 242, 245, 0.28);
-    --progress-empty: rgba(255, 255, 255, 0.10);
-
-    /* Neo accent + surfaces */
-    --accent: #c6ee4d;
-    --accent-strong: #b6e84a;
-    --accent-ink: #1b210a;
-    --tile: rgba(255, 255, 255, 0.07);
-    --chip: rgba(255, 255, 255, 0.08);
-    --pill: #0a0a0c;
-    --pill-foreground: #ffffff;
-    --navpill: #c6ee4d;
-    --navpill-foreground: #15170a;
-    --nav-circle: #26262c;
-    --nav-circle-foreground: #a2a2aa;
-    --dock: rgba(30, 30, 36, 0.5);
-    --dock-border: rgba(255, 255, 255, 0.12);
-    --dock-highlight: rgba(255, 255, 255, 0.16);
-
-    /* Semantic */
-    --pos: #6fae8f;
-    --neg: #ff7e66;
-    --warn: #d6b072;
-    --info: #8aa6c0;
-    --destructive: #ff7e66;
-    --pos-dim: rgba(111, 174, 143, 0.14);
-    --neg-dim: rgba(255, 126, 102, 0.14);
-    --warn-dim: rgba(214, 176, 114, 0.14);
-
-    /* Categorical — Electric Hues (vivid for dark backgrounds) */
-    --cat-1: #22d3ee; /* electric cyan */
-    --cat-2: #4ade80; /* electric green */
-    --cat-3: #fbbf24; /* electric amber */
-    --cat-4: #e879f9; /* electric fuchsia */
-    --cat-5: #fb7185; /* electric rose */
-    --cat-6: #2dd4bf; /* electric teal */
-    --cat-7: #fb923c; /* electric orange */
-    --cat-8: #a78bfa; /* electric violet */
+    --cat-1: #0a84ff;
+    --cat-2: #30d158;
+    --cat-3: #ff9f0a;
+    --cat-4: #bf5af2;
+    --cat-5: #ff375f;
+    --cat-6: #40c8e0;
+    --cat-7: #ff7a33;
+    --cat-8: #5e5ce6;
   }
-
-  /* ===== Accent presets — swap only --accent / --accent-strong / --accent-ink
-     (plus the dark nav pill, which mirrors the accent). Lime is the default and
-     lives in :root/.light/.dark above. See lib/theme/accents.ts. ===== */
-
-  /* Electric Tangerine — white ink reads better than dark on this orange */
-  .light[data-accent="tangerine"] { --accent: #ff7a33; --accent-strong: #e5651f; --accent-ink: #fff4ec; }
-  .dark[data-accent="tangerine"]  { --accent: #ff7a33; --accent-strong: #ff9457; --accent-ink: #fff4ec;
-    --navpill: #ff7a33; --navpill-foreground: #fff4ec; }
-
-  /* Laser Lemon */
-  .light[data-accent="lemon"] { --accent: #f1e23a; --accent-strong: #d9c910; --accent-ink: #3a3605; }
-  .dark[data-accent="lemon"]  { --accent: #f1e23a; --accent-strong: #f2e85a; --accent-ink: #2a2704;
-    --navpill: #f1e23a; --navpill-foreground: #2a2704; }
-
-  /* Proton Purple — dark hue → light ink */
-  .light[data-accent="purple"] { --accent: #8b5cf6; --accent-strong: #7c3aed; --accent-ink: #f5f1ff; }
-  .dark[data-accent="purple"]  { --accent: #8b5cf6; --accent-strong: #a78bfa; --accent-ink: #f5f1ff;
-    --navpill: #8b5cf6; --navpill-foreground: #f5f1ff; }
-
-  /* Cyber Blue — dark hue → light ink */
-  .light[data-accent="blue"] { --accent: #3b82f6; --accent-strong: #2563eb; --accent-ink: #eef5ff; }
-  .dark[data-accent="blue"]  { --accent: #3b82f6; --accent-strong: #60a5fa; --accent-ink: #eef5ff;
-    --navpill: #3b82f6; --navpill-foreground: #eef5ff; }
-
-  /* Festive gold — wins over any accent preset while the Christmas theme is on
-     (html[data-festive], set before paint in app/layout.tsx, kept in sync by
-     FestiveAccentSync). Emerald + gold + red is the season's palette. */
-  html.light[data-festive] { --accent: #e2b84c; --accent-strong: #8f6c0e; --accent-ink: #2b2006; }
-  html.dark[data-festive]  { --accent: #e2b84c; --accent-strong: #f0cb6a; --accent-ink: #2b2006;
-    --navpill: #e2b84c; --navpill-foreground: #2b2006; }
 }
 
-html {
-  background: var(--background);
-}
 
 body {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  background: var(--background);
-  color: var(--foreground);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ===== Material Symbols ===== */
@@ -237,20 +163,13 @@ body {
 /* ===== Utilities ===== */
 /* Figures: solid sans, tabular, tight — the Neo "bold black numeral" look */
 .tabular-nums {
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font);
   font-variant-numeric: tabular-nums;
 }
 
-.figure {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
-}
 
 .currency-symbol {
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font);
   font-size: 0.62em;
   line-height: 1;
   margin-right: 0.08em;
@@ -260,7 +179,7 @@ input[type="number"],
 input[inputmode="decimal"],
 input[inputmode="numeric"],
 input[type="date"] {
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font);
   font-variant-numeric: tabular-nums;
 }
 
@@ -345,12 +264,12 @@ input[type="date"] {
 .t-display-lg   { font-family: var(--font-display); font-size: 44px; line-height: 1;    letter-spacing: -0.025em; font-weight: 700; }
 .t-display-md   { font-family: var(--font-display); font-size: 34px; line-height: 1.05; letter-spacing: -0.02em;  font-weight: 700; }
 .t-title        { font-family: var(--font-display); font-size: 22px; line-height: 1.1;  letter-spacing: -0.027em; font-weight: 700; }
-.t-heading      { font-family: var(--font-sans);    font-size: 17px; line-height: 1.3;  letter-spacing: -0.01em;  font-weight: 700; }
-.t-body         { font-family: var(--font-sans);    font-size: 14px; line-height: 1.55; }
-.t-body-sm      { font-family: var(--font-sans);    font-size: 13px; line-height: 1.5; }
-.t-label        { font-family: var(--font-sans); font-size: 10px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; }
-.t-label-sm     { font-family: var(--font-sans); font-size: 9px;  line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
-.t-micro        { font-family: var(--font-sans); font-size: 8px;  line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.t-heading      { font-family: var(--font);    font-size: 17px; line-height: 1.3;  letter-spacing: -0.01em;  font-weight: 700; }
+.t-body         { font-family: var(--font);    font-size: 14px; line-height: 1.55; }
+.t-body-sm      { font-family: var(--font);    font-size: 13px; line-height: 1.5; }
+.t-label        { font-family: var(--font); font-size: 10px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; }
+.t-label-sm     { font-family: var(--font); font-size: 9px;  line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+.t-micro        { font-family: var(--font); font-size: 8px;  line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
 
 /* ===== Focus visibility ===== */
 @layer base {
@@ -384,7 +303,7 @@ input[type="date"] {
 }
 
 .allocat-tour-popover .driver-popover-description {
-  font-family: var(--font-sans), system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   font-size: 13px !important;
   color: var(--muted-foreground) !important;
   line-height: 1.55 !important;
@@ -392,7 +311,7 @@ input[type="date"] {
 }
 
 .allocat-tour-popover .driver-popover-progress-text {
-  font-family: var(--font-sans), sans-serif !important;
+  font-family: var(--font) !important;
   font-size: 9px !important;
   letter-spacing: 0.06em !important;
   text-transform: uppercase !important;
@@ -418,7 +337,7 @@ input[type="date"] {
 }
 
 .allocat-tour-popover button {
-  font-family: var(--font-sans), sans-serif !important;
+  font-family: var(--font) !important;
   font-size: 12px !important;
   letter-spacing: 0 !important;
   font-weight: 600 !important;

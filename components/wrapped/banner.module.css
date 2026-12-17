@@ -58,7 +58,7 @@
   width: 100%;
   height: 7px;
   margin-top: 1px;
-  color: var(--accent, #c6ee4d);
+  color: #c6ee4d;
   overflow: visible;
 }
 
@@ -87,7 +87,7 @@
   letter-spacing: -0.055em;
   line-height: 0.95;
   font-size: calc(44px * var(--tz, 1));
-  color: var(--accent-ink, #141210);
+  color: #141210;
 }
 .sans::before {
   content: "";
@@ -96,7 +96,7 @@
   right: -8px;
   top: 10%;
   bottom: 6%;
-  background: var(--accent, #c6ee4d);
+  background: #c6ee4d;
   z-index: -1;
 }
 

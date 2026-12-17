@@ -1,6 +1,6 @@
 /**
  * Single source of truth for the notification-sound catalog (mirror of
- * lib/theme/accents.ts). The `raw` field is the Android res/raw resource name
+ * the former accent list). The `raw` field is the Android res/raw resource name
  * pushed to the native layer via SmsReader.setConfig; `preview` is a public/
  * asset the Profile selector plays on tap. Custom sound is Android-only — the
  * web Notification API can't set one — so the selector is gated to native.

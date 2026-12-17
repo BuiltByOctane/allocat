@@ -1,0 +1,125 @@
+/* AlloCat v2 tokens — ported from allocat-design/styles.css. Dark = [data-theme="dark"] (next-themes sets it with .dark). */
+:root {
+  --page-bg: #ececec;
+  --phone-bg: #f2f2f7;
+  --text: #000000;
+  --brand: #007aff;
+  --brand-contrast: #ffffff;
+  --link: var(--brand);
+  --phone-height: 844px;
+  --phone-radius: 48px;
+  --screen-h: min(var(--phone-height), calc(100dvh - 48px));
+  --status-height: 54px;
+  --safe-bottom: 0px;
+  --tab-bar-bottom: 22px;
+  --surface-border: rgba(60, 60, 67, 0.14);
+  --separator: rgba(60, 60, 67, 0.16);
+  --muted: rgba(60, 60, 67, 0.62);
+  --text-soft: rgba(60, 60, 67, 0.85);
+  --placeholder: rgba(60, 60, 67, 0.32);
+  --surface: #f2f2f7;
+  --fill-subtle: rgba(118, 118, 128, 0.12);
+  --fill-strong: rgba(118, 118, 128, 0.2);
+  --raised: #ffffff;
+  --tab-bar-solid: rgb(255, 255, 255);
+  --bar-bg: rgba(255, 255, 255, 0.72);
+  --sheet-bg: rgba(242, 242, 247, 0.96);
+  --sheet-group-bg: #ffffff;
+  --backdrop: rgba(0, 0, 0, 0.28);
+  --brand-tint: color-mix(in srgb, var(--brand) 14%, transparent);
+  --positive: #34c759;
+  --positive-text: #248a3d;
+  --danger: #ff3b30;
+  --warning: #ff9500;
+  --gold: #b7791f;
+  --gold-tint: rgba(255, 214, 107, 0.35);
+  /* v2: glass cards */
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-hover: rgba(255, 255, 255, 0.8);
+  --glass-border: rgba(20, 60, 120, 0.07);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 1px 2px rgba(20, 60, 120, 0.04), 0 12px 32px -16px rgba(20, 60, 120, 0.2);
+  --glass-blur: blur(28px) saturate(1.8);
+  --glass-thick-blur: blur(40px) saturate(1.9);
+
+  /* v2 iOS type + shape system */
+  --font-display: var(--font-bricolage, "Bricolage Grotesque"), var(--font);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --gutter: 16px;
+  --r-card: 24px;
+  --r-list: 20px;
+  --r-control: 14px;
+  --r-tile: 10px;
+  --ease-spring: cubic-bezier(0.32, 1.2, 0.5, 1);
+  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+  /* v2: plain iOS grey with faint blue glows top-right and bottom-left */
+  --screen-bg:
+    radial-gradient(ellipse 70% 18% at 92% 2%, rgba(0, 122, 255, 0.14), rgba(0, 122, 255, 0) 100%),
+    radial-gradient(80% 22% at 20% 100%, rgba(0, 122, 255, 0.14), rgba(0, 122, 255, 0) 100%);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page-bg: #151515;
+  --phone-bg: #000000;
+  --text: #ffffff;
+  --brand: #0a84ff;
+  --link: #6cb6ff;
+  --surface-border: rgba(255, 255, 255, 0.1);
+  --separator: rgba(255, 255, 255, 0.1);
+  --muted: rgba(235, 235, 245, 0.64);
+  --text-soft: rgba(235, 235, 245, 0.86);
+  --placeholder: rgba(235, 235, 245, 0.34);
+  --surface: #1c1c1e;
+  --fill-subtle: rgba(118, 118, 128, 0.24);
+  --fill-strong: rgba(118, 118, 128, 0.36);
+  --raised: rgba(255, 255, 255, 0.2);
+  --tab-bar-solid: rgb(28, 28, 30);
+  --bar-bg: rgba(14, 18, 40, 0.55);
+  --sheet-bg: rgba(28, 28, 30, 0.96);
+  --sheet-group-bg: #2c2c2e;
+  --backdrop: rgba(0, 0, 0, 0.5);
+  --brand-tint: color-mix(in srgb, var(--brand) 24%, transparent);
+  --positive: #30d158;
+  --positive-text: #4ade80;
+  --danger: #ff453a;
+  --warning: #ff9f0a;
+  --gold: #ffd66b;
+  --gold-tint: rgba(255, 214, 107, 0.12);
+  /* v2: glass cards */
+  --glass-bg: rgba(255, 255, 255, 0.075);
+  --glass-bg-hover: rgba(255, 255, 255, 0.12);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 16px 36px -18px rgba(0, 0, 0, 0.7);
+  /* v2: plain black with faint blue glows top-right and bottom-left */
+  --screen-bg:
+    radial-gradient(ellipse 70% 18% at 92% 2%, rgba(10, 132, 255, 0.26), rgba(10, 132, 255, 0) 100%),
+    radial-gradient(80% 22% at 20% 100%, rgba(10, 132, 255, 0.26), rgba(10, 132, 255, 0) 100%);
+}
+
+[data-item-color="lime"] {
+  --brand: #d4ee6e;
+  --brand-contrast: #16210a;
+}
+
+[data-item-color="purple"] {
+  --brand: #8a5cf0;
+  --brand-contrast: #ffffff;
+}
+
+[data-item-color="orange"] {
+  --brand: #f08246;
+  --brand-contrast: #2a1206;
+}
+
+[data-item-color="blue"] {
+  --brand: #3b82f6;
+  --brand-contrast: #ffffff;
+}
+
+[data-item-color="yellow"] {
+  --brand: #f0e05e;
+  --brand-contrast: #231f05;
+}
+

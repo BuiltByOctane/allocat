@@ -1,0 +1,255 @@
+/* AlloCat v2 app shell for the real (non-mock) document: page frame, background,
+   sheets as fixed overlays, and the floating tab bar. The kit was written for a
+   390×844 phone mock (allocat-design/styles.css .phone/.screen); this file adapts
+   it to a full-height document that scrolls at the body level. */
+
+:root {
+  --status-height: calc(env(safe-area-inset-top, 0px) + 20px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-bar-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--phone-bg);
+}
+
+body {
+  font-family: var(--font);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  background: var(--phone-bg);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+/* Screen background: plain system colour plus two faint brand glows, pinned to
+   the viewport so they don't scroll away (background-attachment: fixed is
+   ignored by iOS Safari, hence a fixed layer). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--screen-bg), var(--phone-bg);
+}
+
+img,
+a {
+  -webkit-user-drag: none;
+}
+
+@layer components {
+  /* Pages scroll with the document; the shell already pads the top safe area. */
+  .page {
+    flex: none;
+    width: 100%;
+    overflow: visible;
+    padding: 8px var(--gutter) 40px;
+    animation: screen-in 0.32s var(--ease-out) backwards;
+  }
+
+  .page--tabbed {
+    padding-bottom: calc(120px + var(--safe-bottom));
+  }
+
+  @media (min-width: 768px) {
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 32px 64px;
+    }
+
+    .page--tabbed {
+      padding-bottom: 64px;
+    }
+  }
+
+  @keyframes screen-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page {
+      animation: none;
+    }
+  }
+
+  /* Sheets are viewport overlays here (the kit positions them inside the mock). */
+  .sheet-backdrop {
+    position: fixed;
+    z-index: 60;
+  }
+
+  .sheet,
+  .budget-sheet {
+    position: fixed;
+    z-index: 61;
+    left: max(6px, calc(50% - 240px));
+    right: max(6px, calc(50% - 240px));
+    bottom: calc(6px + var(--keyboard-inset, 0px));
+    max-height: calc(var(--app-vh, 100dvh) - var(--status-height) - 12px - var(--keyboard-inset, 0px));
+    outline: none;
+  }
+
+  /* vaul drives the slide itself; the kit's keyframe would fight it. */
+  .sheet[data-vaul-drawer] {
+    animation: none;
+  }
+
+  .sheet-handle {
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 10px;
+    border-radius: 3px;
+    background: var(--fill-strong);
+  }
+
+  .ic {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+  }
+}
+
+/* ---------- Tab bar (from allocat-design/styles.css) ---------- */
+.tab-bar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--tab-bar-bottom);
+  z-index: 12;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 100px;
+  transform: translateX(-50%);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: var(--glass-thick-blur);
+  backdrop-filter: var(--glass-thick-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    0 18px 40px -16px rgba(0, 0, 0, 0.35);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 64px;
+  height: 54px;
+  border-radius: 100px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  transition: color 0.25s ease, transform 0.2s var(--ease-out);
+}
+
+.tab:active {
+  transform: scale(0.95);
+}
+
+.tab-icon {
+  font-size: 24px;
+}
+
+.tab-icon--on {
+  display: none;
+}
+
+.tab.is-active {
+  color: var(--brand);
+}
+
+.tab.is-active .tab-icon--on {
+  display: block;
+}
+
+.tab.is-active .tab-icon--off {
+  display: none;
+}
+
+/* AI tab: a raised AlloCat button that rises out of a bump in the bar. */
+.tab-bar {
+  --bump: 20px;
+  width: 338px;
+  padding-top: calc(var(--bump) + 5px);
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: path("M 32 20 L 99 20 C 127 20 135 0 169 0 C 203 0 211 20 239 20 L 306 20 A 32 32 0 0 1 306 84 L 32 84 A 32 32 0 0 1 32 20 Z");
+  /* Solid, no backdrop blur: some phones blur the whole rectangle, not the curved shape. */
+  background: var(--tab-bar-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.tab--ai {
+  overflow: visible;
+}
+
+.tab-ai-button {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 75%, #fff), var(--brand));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 20px -6px color-mix(in srgb, var(--brand) 80%, transparent);
+  transform: translateY(-21px);
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s ease;
+}
+
+.tab-mark {
+  width: 28px;
+  height: 30px;
+}
+
+.tab--ai.is-active .tab-ai-button {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 20px -6px color-mix(in srgb, var(--brand) 80%, transparent),
+    0 0 0 3px var(--tab-bar-solid),
+    0 0 0 5px #fff;
+}
+
+.tab--ai:active .tab-ai-button {
+  transform: translateY(-21px) scale(0.93);
+}
+
+/* No highlight box: the selected tab shows by colour alone. */
+.tab-bar::before {
+  display: none;
+}
+
+.tab-label {
+  position: relative;
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.tab-icon {
+  position: relative;
+}
+
+/* Desktop uses the sidebar instead. */
+@media (min-width: 768px) {
+  .tab-bar {
+    display: none;
+  }
+}

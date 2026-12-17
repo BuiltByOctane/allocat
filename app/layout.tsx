@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/lib/providers/QueryProvider";
 import { ThemeProvider } from "@/lib/providers/ThemeProvider";
-import { AccentProvider } from "@/lib/providers/AccentProvider";
-import { ACCENT_IDS, ACCENT_STORAGE_KEY } from "@/lib/theme/accents";
 import RegisterPWA from "@/components/ui/RegisterPWA";
 import { NativeShell } from "@/components/pwa/NativeShell";
 import { AndroidWebGate } from "@/components/pwa/AndroidWebGate";
@@ -13,22 +11,13 @@ import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 import { FestiveAccentSync } from "@/components/festive/FestiveAccentSync";
 import { FESTIVE_ATTR, FESTIVE_PREF_KEY } from "@/lib/festive/constants";
 
-const hankenGrotesque = Hanken_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["400", "500", "600", "700"],
-});
-
+// Titles only (KIT.md); body text uses the system font stack (--font).
+// The variable lives on <html> so app/kit/tokens.css can resolve
+// --font-display: var(--font-bricolage), … at :root.
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["400", "500", "600", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  weight: ["400", "500"],
+  variable: "--font-bricolage",
+  weight: ["500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -161,8 +150,8 @@ export const viewport: Viewport = {
   // back via env(safe-area-inset-*). Without this, those insets are always 0.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#efeff0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0f12" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -172,7 +161,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={bricolageGrotesque.variable} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -189,17 +178,6 @@ export default function RootLayout({
           type="font/woff2"
           crossOrigin="anonymous"
         />
-        {/* Apply the saved accent before first paint — no lime flash. Mirrors
-            next-themes' class strategy; lime is the default (no attribute). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var v=localStorage.getItem(${JSON.stringify(
-              ACCENT_STORAGE_KEY
-            )});var ids=${JSON.stringify(
-              ACCENT_IDS
-            )};if(v&&v!=="lime"&&ids.indexOf(v)>-1){document.documentElement.dataset.accent=v;}}catch(e){}})();`,
-          }}
-        />
         {/* Festive gold accent before first paint (unless the user opted out on
             this device). FestiveAccentSync removes it if the admin flag is off. */}
         <script
@@ -215,21 +193,19 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${hankenGrotesque.variable} ${bricolageGrotesque.variable} ${jetbrainsMono.variable} font-sans antialiased text-foreground bg-background`}
+        className="font-sans antialiased"
       >
         <ThemeProvider
-          attribute="class"
+          attribute={["class", "data-theme"]}
           defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >
-          <AccentProvider>
-            <QueryProvider>
-              <AnalyticsProvider />
-              <FestiveAccentSync />
-              {children}
-            </QueryProvider>
-          </AccentProvider>
+          <QueryProvider>
+            <AnalyticsProvider />
+            <FestiveAccentSync />
+            {children}
+          </QueryProvider>
           <RegisterPWA />
           <NativeShell />
           <AndroidWebGate />

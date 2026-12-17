@@ -253,3 +253,11 @@ a {
     display: none;
   }
 }
+
+/* Sheets not yet rebuilt on the kit (`bg-card` is translucent glass now):
+   give any vaul content the opaque sheet surface so nothing shows through. */
+[data-vaul-drawer]:not(.sheet) {
+  background-color: var(--sheet-bg) !important;
+  -webkit-backdrop-filter: var(--glass-thick-blur);
+  backdrop-filter: var(--glass-thick-blur);
+}

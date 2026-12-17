@@ -32,7 +32,7 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={`fixed inset-0 z-50 bg-black/50 ${className ?? ""}`}
+    className={`sheet-backdrop ${className ?? ""}`}
     {...props}
   />
 ));
@@ -46,14 +46,14 @@ const DrawerContent = React.forwardRef<
     <DrawerOverlay />
     <DrawerPrimitive.Content
       ref={ref}
-      className={`fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-sheet bg-card ${className ?? ""}`}
+      className={`sheet flex flex-col ${className ?? ""}`}
       // No keyboard lift/resize here. Sheets that need to survive the keyboard
       // use the `.sheet-3q` class, which pins its top and bottom edges against
       // --app-vh / --keyboard-inset and derives its height from them (see
       // components/pwa/KeyboardInset.tsx).
       {...props}
     >
-      <div className="mx-auto mt-3 h-1 w-9 rounded-full bg-border" />
+      <div className="sheet-handle" aria-hidden />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>
@@ -88,7 +88,7 @@ const DrawerTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Title
     ref={ref}
-    className={`font-display text-[20px] font-bold leading-none tracking-[-0.02em] ${className ?? ""}`}
+    className={`sheet-title ${className ?? ""}`}
     {...props}
   />
 ));
@@ -100,7 +100,7 @@ const DrawerDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Description
     ref={ref}
-    className={`text-sm text-muted-foreground ${className ?? ""}`}
+    className={`sheet-text ${className ?? ""}`}
     {...props}
   />
 ));

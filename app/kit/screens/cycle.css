@@ -1,0 +1,101 @@
+/* Budget-cycle start-day sheet (components/budget/BudgetCycleSheet.tsx).
+   Day grid follows allocat-design onboarding.css `.ob-days` / `.ob-day`. */
+@layer components {
+  .cycle-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .cycle-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 2px 0;
+  }
+
+  .cycle-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .cycle-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px 6px;
+  }
+
+  .cycle-day {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    justify-self: center;
+    border-radius: 50%;
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--fill-subtle);
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-out);
+  }
+
+  .cycle-day:active {
+    transform: scale(0.94);
+  }
+
+  .cycle-day:disabled {
+    opacity: 0.5;
+  }
+
+  /* Today's saved start day: a small dot under the number. */
+  .cycle-day.is-current::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .cycle-day[aria-checked="true"] {
+    font-weight: 700;
+    color: #fff;
+    background: var(--brand);
+  }
+
+  .cycle-note {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: var(--r-control);
+    font-size: 15px;
+    line-height: 20px;
+    background: var(--sheet-group-bg);
+  }
+
+  .cycle-note.is-loading {
+    color: var(--muted);
+  }
+
+  .cycle-warn {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--danger);
+  }
+
+  .cycle-warn .ic {
+    margin-top: 1px;
+    font-size: 16px;
+  }
+}

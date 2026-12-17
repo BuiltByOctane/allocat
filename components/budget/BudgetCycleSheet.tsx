@@ -9,7 +9,6 @@ import {
   Drawer,
   DrawerContent,
   DrawerDescription,
-  DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/Button";
@@ -95,7 +94,7 @@ export function BudgetCycleSheet({
     if (!o) onClose();
   };
   const content = (
-    <DrawerContent className="max-h-[90dvh]">
+    <DrawerContent>
       <CycleSheetBody onClose={onClose} firstTime={firstTime} onSaved={onSaved} />
     </DrawerContent>
   );
@@ -245,14 +244,14 @@ function CycleSheetBody({
   let preview: ReactNode = null;
   if (!loaded) {
     preview = (
-      <div className="rounded-2xl bg-tile px-4 py-3 text-[12.5px] font-medium text-muted-foreground animate-pulse">
+      <div className="cycle-note is-loading">
         Checking your budgets…
       </div>
     );
   } else if (!plan && unchosen && selected !== null) {
     preview = (
-      <div className="rounded-2xl bg-tile px-4 py-3">
-        <p className="text-[12.5px] font-medium leading-snug text-foreground">
+      <div className="cycle-note">
+        <p>
           Your budgets will run {cycleRangeText(selected)}.
         </p>
       </div>
@@ -260,15 +259,15 @@ function CycleSheetBody({
   } else if (plan) {
     const cur = plan.current;
     preview = (
-      <div className="rounded-2xl bg-tile px-4 py-3 space-y-1.5">
-        <p className="text-[12.5px] font-medium leading-snug text-foreground">{switchPreviewText(plan)}</p>
+      <div className="cycle-note">
+        <p>{switchPreviewText(plan)}</p>
         {cur &&
           plan.deleteLabels.map((l) => (
             <p
               key={`${l.year}-${l.month}`}
-              className="flex items-start gap-1.5 text-[12px] font-semibold leading-snug text-neg"
+              className="cycle-warn"
             >
-              <Icon name="solar:danger-triangle-linear" className="text-[16px] mt-px" />
+              <Icon name="solar:danger-triangle-linear" />
               {absorbedWarning(l, cur)}
             </p>
           ))}
@@ -277,18 +276,18 @@ function CycleSheetBody({
   }
 
   return (
-    <div className="flex flex-col overflow-y-auto overscroll-contain">
-      <DrawerHeader className="text-left">
+    <div className="cycle-sheet">
+      <div className="cycle-head">
         <DrawerTitle>{firstTime ? "When does your salary arrive?" : "Budget cycle"}</DrawerTitle>
         <DrawerDescription>
           {firstTime
             ? "Your budget will start on this day. You can change it later in Profile."
             : "Pick the day each budget starts — usually your payday."}
         </DrawerDescription>
-      </DrawerHeader>
+      </div>
 
-      <div className="px-4 pb-6 space-y-4">
-        <div className="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label="Budget start day">
+      <div className="cycle-body">
+        <div className="cycle-days" role="radiogroup" aria-label="Budget start day">
           {DAYS.map((d) => {
             const isSelected = d === selected;
             const isCurrent = d === current;
@@ -304,23 +303,9 @@ function CycleSheetBody({
                   setError(null);
                   setPicked(d);
                 }}
-                className={`relative flex aspect-square items-center justify-center rounded-[11px] text-[13px] font-bold transition-all active:scale-95 disabled:opacity-50 ${
-                  isSelected
-                    ? "bg-accent text-[var(--accent-ink)]"
-                    : isCurrent
-                      ? "bg-tile text-foreground ring-1 ring-foreground/40"
-                      : "bg-tile text-muted-foreground"
-                }`}
+                className={`cycle-day${isCurrent ? " is-current" : ""}`}
               >
-                <span className="figure">{d}</span>
-                {isCurrent && (
-                  <span
-                    aria-hidden
-                    className={`absolute bottom-1 size-1 rounded-full ${
-                      isSelected ? "bg-[var(--accent-ink)]" : "bg-foreground"
-                    }`}
-                  />
-                )}
+                {d}
               </button>
             );
           })}
@@ -328,13 +313,15 @@ function CycleSheetBody({
 
         {preview}
 
-        {syncBusy && canSave && (
-          <p className="text-[12px] font-medium text-muted-foreground">{SYNC_BLOCK_COPY}</p>
+        {syncBusy && canSave && <p className="section-footer">{SYNC_BLOCK_COPY}</p>}
+        {error && (
+          <p className="sheet-error" role="alert">
+            {error}
+          </p>
         )}
-        {error && <p className="text-[12px] font-semibold text-neg">{error}</p>}
 
         <Button
-          variant="lime"
+          variant="primary"
           block
           loading={saving}
           disabled={!canSave || syncBusy || saving}

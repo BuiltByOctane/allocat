@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
-import { ChevronLeft, Inbox } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
+import { Callout, Empty, IconBtn, NavBar, Page, PageHead, Section, Segmented, Sheet } from "@/components/kit";
+import { Icon } from "@/components/ui/Icon";
+import { ConfirmDrawer } from "@/components/ui/ConfirmDrawer";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
+import { describeMerchant, initials, suggestedItemId } from "@/lib/sms/display";
 import { formatCurrency } from "@/lib/number-format";
 import {
   usePendingSms,
@@ -29,7 +30,7 @@ import {
   ItemDetailSheet,
   NEW_ITEM_ID,
 } from "@/components/budget/ItemDetailSheet";
-import { AllocateSheet } from "@/components/sms/AllocateSheet";
+import { AllocateSheet, ItemTile } from "@/components/sms/AllocateSheet";
 import {
   ALLOCATE_PICKER_KEY,
   useAllocatePicker,
@@ -52,18 +53,25 @@ function money(row: SmsTransactionRow): string {
   });
 }
 
-function txnDate(row: SmsTransactionRow): string | null {
+/** "5 Dec · 11:40 am" in the given locale, or null when the SMS had no time. */
+function txnDate(row: SmsTransactionRow, locale?: string): string | null {
   if (!row.occurred_at) return null;
   const d = new Date(row.occurred_at);
   if (isNaN(d.getTime())) return null;
-  return d.toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
+  return `${d.toLocaleDateString(locale, { day: "numeric", month: "short" })} · ${d.toLocaleTimeString(locale, {
+    hour: "numeric",
     minute: "2-digit",
-    hour12: true,
-  });
+  })}`;
 }
+
+function sourceLabel(row: SmsTransactionRow): string {
+  return (row.source ?? "sms") === "manual" ? "Manual" : "SMS";
+}
+
+type Tab = "pending" | "allocated" | "blocked";
+
+/** A delete / not-a-transaction waiting on the user's confirm. */
+type PendingConfirm = { kind: "delete" | "report"; txn: SmsTransactionRow } | null;
 
 export default function SmsPage() {
   const qc = useQueryClient();
@@ -82,7 +90,12 @@ export default function SmsPage() {
   const { data: merchantRules } = useMerchantRules();
   const addItem = useAddBudgetItem();
 
-  const [tab, setTab] = useState<"pending" | "allocated" | "blocked">("pending");
+  const { def } = useCurrency();
+  const locale = def.locale;
+  const [tab, setTab] = useState<Tab>("pending");
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
+  // Allocated row whose action sheet (edit / delete / not a transaction) is open.
+  const [actionTxn, setActionTxn] = useState<SmsTransactionRow | null>(null);
 
   // iPhone web/PWA users get the Shortcuts-based capture setup instead of the
   // Android SMS permission flow. Resolved after mount (navigator is client-only).
@@ -306,8 +319,19 @@ export default function SmsPage() {
     }
   }
 
+  // One tap from the "Looks like …" suggestion on a pending card.
+  async function allocateSuggested(txn: SmsTransactionRow, budgetItemId: string) {
+    setAllocError(null);
+    try {
+      await categorize.mutateAsync({ txnId: txn.id, budgetItemId, rememberRule: true });
+    } catch (err) {
+      console.error("[SmsPage] suggested allocate failed:", err);
+      setAllocError(err instanceof Error ? err.message : "Couldn't allocate. Try again.");
+      setAllocateTxn(txn);
+    }
+  }
+
   async function handleDelete(txn: SmsTransactionRow) {
-    if (!window.confirm("Delete this transaction? Its amount will be removed from the budget.")) return;
     setAllocError(null);
     try {
       await del.mutateAsync(txn.id);
@@ -318,7 +342,6 @@ export default function SmsPage() {
   }
 
   async function handleReport(txn: SmsTransactionRow) {
-    if (!window.confirm("Stop tracking this kind of SMS?")) return;
     setAllocError(null);
     try {
       const res = await report.mutateAsync(txn.id);
@@ -416,316 +439,382 @@ export default function SmsPage() {
   }
   const allocMonthLabel = formatPeriodLabel(allocPeriod, startDay);
 
+  const pickerItems = pickerData?.items ?? [];
+  const pickerById = new Map(pickerItems.map((it) => [it.id, it]));
+  const pickableIds = new Set(pickerById.keys());
+  const pendingCount = pending?.length ?? 0;
+  const blockedCount = blocklist?.length ?? 0;
+
+  const count = (n: number | undefined) => (n ? <span>{n}</span> : null);
+
   return (
-    <div className="px-4 pt-4 flex flex-col gap-3">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-1 pt-1">
-        <Link
-          href="/profile"
-          aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-foreground"
-        >
-          <ChevronLeft size={18} strokeWidth={2} />
-        </Link>
-        <div>
-          <h1 className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] text-foreground">
-            Transactions
-          </h1>
-          <p className="text-[11px] font-medium text-muted-foreground mt-1">
-            {tab === "pending"
-              ? `Awaiting allocation${!isLoading && pending ? ` · ${pending.length}` : ""}`
-              : tab === "allocated"
-                ? `Allocated${allocCount !== undefined ? ` · ${allocCount}` : ""}`
-                : `Blocked SMS types${blocklist ? ` · ${blocklist.length}` : ""}`}
-          </p>
-        </div>
-      </div>
+    <Page className="sms">
+      <NavBar backHref="/profile" />
+      <PageHead title="Transactions" />
 
       {sms_enabled && iosSetup.show && <ShortcutSetup defaultOpen={iosSetup.open} />}
 
-      {/* Pending / Allocated tabs */}
-      <div id="sms-tabs" className="flex gap-1 rounded-pill border border-border bg-card p-1">
-        {(["pending", "allocated", "blocked"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`flex-1 h-9 rounded-pill text-[13px] font-bold capitalize transition-colors ${
-              tab === t
-                ? "bg-[var(--pill)] text-[var(--pill-foreground)]"
-                : "text-muted-foreground"
-            }`}
-          >
-            {t === "blocked" && blocklist && blocklist.length > 0
-              ? `Blocked · ${blocklist.length}`
-              : t}
-          </button>
-        ))}
+      <div id="sms-tabs">
+        <Segmented<Tab>
+          label="Transactions shown"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "pending", label: <>Pending{count(isLoading ? undefined : pendingCount)}</> },
+            { value: "allocated", label: <>Allocated{count(allocCount)}</> },
+            { value: "blocked", label: <>Blocked{count(blockedCount)}</> },
+          ]}
+        />
       </div>
 
-      {/* Allocate failure (e.g. a stale notification deep-link) */}
-      {allocError ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-neg/30 bg-neg/10 px-3 py-2 text-xs font-medium text-neg"
-        >
-          {allocError}
-        </p>
-      ) : null}
-
-      {/* Pending list */}
+      {/* Pending — one card per SMS spend still to sort */}
       {tab === "pending" && (
-      <section id="sms-list" className="flex flex-col gap-3">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground px-1">Loading…</p>
-        ) : !pending || pending.length === 0 ? (
-          <Card className="flex flex-col items-center gap-2 py-12 text-center">
-            <div className="flex size-12 items-center justify-center rounded-[14px] bg-tile text-muted-foreground mb-1">
-              <Inbox size={24} strokeWidth={1.7} />
+        <div className="sms-panel segmented-panel" id="sms-list">
+          {allocError && (
+            <Callout tone="danger" icon="solar:danger-triangle-bold">
+              {allocError}
+            </Callout>
+          )}
+          {isLoading ? (
+            <div className="skel-stack" aria-busy="true" aria-label="Loading">
+              <span className="skel" style={{ height: 150, borderRadius: 24 }} />
+              <span className="skel" style={{ height: 150, borderRadius: 24 }} />
             </div>
-            <p className="text-sm font-bold text-foreground">Nothing to allocate</p>
-            <p className="text-xs text-muted-foreground">
-              When a bank or UPI payment SMS arrives, AlloCat reads it and lists it
-              here so you can drop it into a budget category.
-              {iosSetup.show
-                ? " On iPhone, set up auto-capture above."
-                : " (Android app, or iPhone via Shortcuts.)"}
-            </p>
-          </Card>
-        ) : (
-          pending.map((txn) => {
-            const when = txnDate(txn);
-            const meta = [when, txn.direction].filter(Boolean).join(" · ");
-            return (
-              <Card key={txn.id}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col">
-                    <span className="figure text-[26px] text-foreground">{money(txn)}</span>
-                    <span className="mt-0.5 min-w-0 truncate text-[13px] font-bold text-foreground">
-                      {txn.merchant_raw ?? "Unknown merchant"}
-                    </span>
-                  </div>
-                  {meta && <Chip tone="neutral">{meta}</Chip>}
-                </div>
+          ) : pendingCount === 0 ? (
+            <Empty
+              icon="solar:inbox-linear"
+              title="Nothing to allocate"
+              text={`When a bank or UPI payment SMS arrives, AlloCat lists it here so you can drop it into a budget item.${
+                iosSetup.show ? " On iPhone, set up auto-capture above." : " (Android app, or iPhone via Shortcuts.)"
+              }`}
+            />
+          ) : (
+            <div className="sms-stack">
+              {pending!.map((txn) => {
+                const { name, upi } = describeMerchant(txn.merchant_raw);
+                const when = txnDate(txn, locale);
+                const meta = [when, upi ? "UPI transfer" : sourceLabel(txn)].filter(Boolean).join(" · ");
+                const suggestId = suggestedItemId(txn.merchant_normalized, txn.merchant_raw, merchantRules, pickableIds);
+                const suggest = suggestId ? pickerById.get(suggestId) : undefined;
+                const openSheet = () => {
+                  setAllocError(null);
+                  setAllocateTxn(txn);
+                };
+                return (
+                  <article key={txn.id} className="card sms-card">
+                    <div className="sms-card-top">
+                      <span className="sms-avatar" aria-hidden>
+                        {initials(name)}
+                      </span>
+                      <span className="row-body">
+                        <span className="row-title row-title--strong sms-name">{name}</span>
+                        {meta && <span className="row-subtitle">{meta}</span>}
+                      </span>
+                      <span className="sms-amount">{money(txn)}</span>
+                    </div>
 
-                <div className="flex flex-wrap gap-2.5 mt-3.5">
-                  <button
-                    onClick={() => {
-                      setAllocError(null);
-                      setAllocateTxn(txn);
-                    }}
-                    className="flex-1 h-[42px] rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] text-sm font-bold active:scale-[0.98] transition-transform"
-                  >
-                    Allocate
-                  </button>
-                  <button
-                    onClick={() => ignore.mutate(txn.id)}
-                    className="h-[42px] px-5 rounded-pill border border-border text-sm font-semibold text-muted-foreground active:scale-[0.98] transition-transform"
-                  >
-                    Ignore
-                  </button>
-                  <button
-                    onClick={() => handleReport(txn)}
-                    disabled={report.isPending}
-                    className="h-[42px] px-5 rounded-pill border border-neg/30 text-sm font-semibold text-neg active:scale-[0.98] transition-transform"
-                  >
-                    Not a transaction
-                  </button>
-                </div>
-              </Card>
-            );
-          })
-        )}
+                    {suggest ? (
+                      <div className="sms-suggest">
+                        <ItemTile item={suggest} />
+                        <span className="sms-suggest-text">
+                          <span className="sms-suggest-label">Looks like</span>
+                          <span className="sms-suggest-name">{suggest.itemName}</span>
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn--sm btn--primary sms-suggest-allocate"
+                          disabled={categorize.isPending}
+                          onClick={() => void allocateSuggested(txn, suggest.id)}
+                        >
+                          Allocate
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="btn btn--primary sms-choose" onClick={openSheet}>
+                        Choose item
+                      </button>
+                    )}
 
-        <p className="text-center text-[11.5px] font-medium text-muted-foreground mt-2">
-          Spends from SMS land here for one-tap budgeting.
-        </p>
-      </section>
+                    <div className="sms-more">
+                      {suggest && (
+                        <button type="button" className="sms-link sms-other" onClick={openSheet}>
+                          Choose another item
+                        </button>
+                      )}
+                      <span className="sms-quiet">
+                        <button type="button" className="sms-link" onClick={() => ignore.mutate(txn.id)}>
+                          Ignore
+                        </button>
+                        <button
+                          type="button"
+                          className="sms-link sms-block"
+                          disabled={report.isPending}
+                          onClick={() => setPendingConfirm({ kind: "report", txn })}
+                        >
+                          Not a spend
+                        </button>
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          <p className="section-footer sms-footnote">Spends from SMS land here for one-tap budgeting.</p>
+        </div>
       )}
 
-      {/* Allocated list — grouped by budget item, with edit/unallocate/delete */}
+      {/* Allocated — grouped by the budget item each spend landed in */}
       {tab === "allocated" && (
-        <section className="flex flex-col gap-3">
-          {/* Month picker — a txn belongs to the month of the budget item it's
-              allocated to, not its own SMS timestamp. Forward nav caps at the
-              current month; past months are browsable but read-mostly. */}
-          <div className="flex items-center justify-between rounded-card border border-border bg-card px-2 py-2">
-            <button
+        <div className="sms-panel sms-allocated segmented-panel">
+          {allocError && (
+            <Callout tone="danger" icon="solar:danger-triangle-bold">
+              {allocError}
+            </Callout>
+          )}
+          {/* A txn belongs to the cycle of the budget item it's allocated to,
+              not its own SMS timestamp. Forward nav caps at the current cycle. */}
+          <div className="sms-period">
+            <IconBtn
+              icon="solar:alt-arrow-left-linear"
+              label="Previous cycle"
+              size="sm"
               onClick={() => shiftAllocPeriod(-1)}
-              aria-label="Previous month"
-              className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-            >
-              <span className="material-symbols-outlined text-[20px]">chevron_left</span>
-            </button>
-            <span className="font-display text-[15px] font-bold text-foreground">
-              {allocMonthLabel}
-            </span>
-            <button
-              onClick={() => shiftAllocPeriod(1)}
-              aria-label="Next month"
+            />
+            <span className="sms-period-label">{allocMonthLabel}</span>
+            <IconBtn
+              icon="solar:alt-arrow-right-linear"
+              label="Next cycle"
+              size="sm"
               disabled={isCurrentAllocPeriod}
-              className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition-colors active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
-            >
-              <span className="material-symbols-outlined text-[20px]">chevron_right</span>
-            </button>
+              onClick={() => shiftAllocPeriod(1)}
+            />
           </div>
 
           {!allocGroups || allocGroups.length === 0 ? (
-            <Card className="flex flex-col items-center gap-2 py-12 text-center">
-              <div className="flex size-12 items-center justify-center rounded-[14px] bg-tile text-muted-foreground mb-1">
-                <Inbox size={24} strokeWidth={1.7} />
-              </div>
-              <p className="text-sm font-bold text-foreground">
-                {isCurrentAllocPeriod ? "No allocated spends yet" : "Nothing allocated this month"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Once you allocate a transaction from the Pending tab, it shows here
-                with the budget category it landed in.
-              </p>
-            </Card>
+            <Empty
+              icon="solar:inbox-linear"
+              title={isCurrentAllocPeriod ? "No allocated spends yet" : "Nothing allocated this cycle"}
+              text="Once you allocate a transaction from the Pending tab, it shows here with the budget item it landed in."
+            />
           ) : (
-            allocGroups.map((group) => (
-              <Card key={group.itemId} className="flex flex-col gap-2.5">
-                <div className="flex items-center gap-2 border-b border-border pb-2">
-                  {group.item?.icon && (
-                    <span className="text-lg leading-none shrink-0">
-                      {group.item.icon}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-bold text-foreground">
-                      {group.item?.itemName ?? "Unknown / deleted item"}
-                    </p>
-                    {group.item?.categoryName && (
-                      <p className="text-[11px] text-muted-foreground">{group.item.categoryName}</p>
-                    )}
-                  </div>
-                </div>
-
-                {group.txns.map((txn) => {
-                  const when = txnDate(txn);
-                  return (
-                    <div key={txn.id} className="flex flex-col gap-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 flex-col">
-                          <span className="min-w-0 truncate text-sm font-bold text-foreground">
-                            {txn.label || txn.merchant_raw || "Unknown"}
-                          </span>
-                          {when && (
-                            <span className="text-[11px] text-muted-foreground mt-0.5">{when}</span>
-                          )}
-                        </div>
-                        <span className="figure text-[17px] text-foreground shrink-0">{money(txn)}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {/* Edit/Move is hidden for past months — its picker only
-                            offers current-month targets, so it can't move a txn
-                            correctly here. Unallocate/Delete/Not-a-transaction
-                            still operate on the txn's stored budget_item_id and
-                            stay available. */}
-                        {isCurrentAllocPeriod && (
-                          <button
-                            onClick={() => {
-                              setAllocError(null);
-                              setReallocTxn(txn);
-                            }}
-                            className="h-8 px-3 rounded-pill border border-border text-xs font-semibold text-foreground active:scale-[0.98] transition-transform"
-                          >
-                            Edit / Move
-                          </button>
-                        )}
-                        <button
-                          onClick={() => unallocate.mutate(txn.id)}
-                          className="h-8 px-3 rounded-pill border border-border text-xs font-semibold text-muted-foreground active:scale-[0.98] transition-transform"
-                        >
-                          Unallocate
-                        </button>
-                        <button
-                          onClick={() => handleDelete(txn)}
-                          className="h-8 px-3 rounded-pill border border-neg/30 text-xs font-semibold text-neg active:scale-[0.98] transition-transform"
-                        >
-                          Delete
-                        </button>
-                        <button
-                          onClick={() => handleReport(txn)}
-                          disabled={report.isPending}
-                          className="h-8 px-3 rounded-pill border border-neg/30 text-xs font-semibold text-neg active:scale-[0.98] transition-transform"
-                        >
-                          Not a transaction
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </Card>
-            ))
+            allocGroups.map((group) => {
+              const tileItem = group.item
+                ? { emoji: null, icon: group.item.icon, categoryName: group.item.categoryName }
+                : { emoji: null, icon: null, categoryName: "" };
+              return (
+                <Section key={group.itemId}>
+                  <h2 className="section-caption sms-group-head">
+                    {group.item?.itemName ?? "Unknown / deleted item"}
+                    {group.item?.categoryName ? <span>{group.item.categoryName}</span> : null}
+                  </h2>
+                  <ul className="list">
+                    {group.txns.map((txn) => {
+                      const title = txn.label || describeMerchant(txn.merchant_raw).name;
+                      const sub = [txnDate(txn, locale), sourceLabel(txn)].filter(Boolean).join(" · ");
+                      return (
+                        <li key={txn.id}>
+                          <div className="row">
+                            <ItemTile item={pickerById.get(txn.budget_item_id ?? "") ?? tileItem} />
+                            <button
+                              type="button"
+                              className="row-body sms-row-open"
+                              aria-haspopup="dialog"
+                              onClick={() => {
+                                setAllocError(null);
+                                setActionTxn(txn);
+                              }}
+                            >
+                              <span className="row-title">{title}</span>
+                              <span className="row-subtitle">{sub}</span>
+                            </button>
+                            <span className="sms-trail">
+                              <span className="row-amount">{money(txn)}</span>
+                              <button type="button" className="sms-undo" onClick={() => unallocate.mutate(txn.id)}>
+                                Unallocate
+                              </button>
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Section>
+              );
+            })
           )}
-        </section>
+        </div>
       )}
 
-      {/* Blocked list — reported "not a transaction" SMS templates, with unblock */}
+      {/* Blocked — "not a transaction" SMS kinds, with unblock */}
       {tab === "blocked" && (
-        <section className="flex flex-col gap-3">
-          {!blocklist || blocklist.length === 0 ? (
-            <Card className="flex flex-col items-center gap-2 py-12 text-center">
-              <div className="flex size-12 items-center justify-center rounded-[14px] bg-tile text-muted-foreground mb-1">
-                <Inbox size={24} strokeWidth={1.7} />
-              </div>
-              <p className="text-sm font-bold text-foreground">No blocked SMS types</p>
-              <p className="text-xs text-muted-foreground">
-                When you tap &ldquo;Not a transaction&rdquo; on a message, that kind
-                of SMS is blocked and listed here so you can undo it later.
-              </p>
-            </Card>
+        <div className="sms-panel segmented-panel">
+          {blockedCount === 0 ? (
+            <Empty
+              icon="solar:inbox-linear"
+              title="No blocked SMS types"
+              text="When you tap Not a spend on a message, that kind of SMS is blocked and listed here so you can undo it."
+            />
           ) : (
             <>
-              <p className="rounded-xl border border-border bg-card px-3 py-2.5 text-[11.5px] font-medium text-muted-foreground">
-                Unblocking lets future messages of this type be tracked again.
-                Already-removed transactions won&apos;t return.
-              </p>
-              {blocklist.map((b) => {
-                const created = new Date(b.created_at);
-                const when = isNaN(created.getTime())
-                  ? null
-                  : created.toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    });
-                return (
-                  <Card key={b.id} className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-[13px] font-bold text-foreground">
-                        {b.sample_label || "Blocked message"}
-                      </span>
-                      {when && (
-                        <span className="text-[11px] text-muted-foreground mt-0.5">
-                          Blocked {when}
+              <ul className="list">
+                {blocklist!.map((b) => {
+                  const created = new Date(b.created_at);
+                  const when = isNaN(created.getTime())
+                    ? null
+                    : created.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+                  return (
+                    <li key={b.id}>
+                      <div className="row">
+                        <span className="row-icon tone-gray">
+                          <Icon name="solar:forbidden-circle-bold" />
                         </span>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => unblock.mutate(b.id)}
-                      disabled={unblock.isPending}
-                      className="h-9 px-4 shrink-0 rounded-pill border border-border text-xs font-bold text-foreground active:scale-[0.98] transition-transform disabled:opacity-40"
-                    >
-                      Unblock
-                    </button>
-                  </Card>
-                );
-              })}
+                        <span className="row-body">
+                          <span className="row-title">{b.sample_label || "Blocked message"}</span>
+                          {when && <span className="row-subtitle">Blocked {when}</span>}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn--sm btn--tinted"
+                          disabled={unblock.isPending}
+                          onClick={() => unblock.mutate(b.id)}
+                        >
+                          Unblock
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="section-footer">
+                Unblocking lets future messages of this type be tracked again. Already removed transactions will
+                not return.
+              </p>
             </>
           )}
-        </section>
+        </div>
       )}
 
-      <div className="h-28 md:h-12" />
+      {/* Allocated row actions */}
+      <Sheet
+        open={!!actionTxn}
+        onOpenChange={(o) => !o && setActionTxn(null)}
+        title={actionTxn ? actionTxn.label || describeMerchant(actionTxn.merchant_raw).name : "Transaction"}
+      >
+        {actionTxn && (
+          <>
+            <p className="sheet-text sms-actions-summary">
+              {[money(actionTxn), txnDate(actionTxn, locale)].filter(Boolean).join(" · ")}
+            </p>
+            <ul className="list sms-actions-list">
+              {/* Edit/Move only for the current cycle — its picker offers
+                  current-cycle targets, so it can't move a past txn correctly. */}
+              {isCurrentAllocPeriod && (
+                <li>
+                  <button
+                    type="button"
+                    className="row"
+                    onClick={() => {
+                      const t = actionTxn;
+                      setActionTxn(null);
+                      setReallocTxn(t);
+                    }}
+                  >
+                    <span className="row-icon tone-blue">
+                      <Icon name="solar:pen-2-bold" />
+                    </span>
+                    <span className="row-body">
+                      <span className="row-title">Edit or move</span>
+                      <span className="row-subtitle">Rename it or pick another item</span>
+                    </span>
+                    <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+                  </button>
+                </li>
+              )}
+              <li>
+                <button
+                  type="button"
+                  className="row"
+                  onClick={() => {
+                    unallocate.mutate(actionTxn.id);
+                    setActionTxn(null);
+                  }}
+                >
+                  <span className="row-icon tone-gray">
+                    <Icon name="solar:inbox-in-bold" />
+                  </span>
+                  <span className="row-body">
+                    <span className="row-title">Unallocate</span>
+                    <span className="row-subtitle">Send it back to Pending</span>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="row row--danger"
+                  onClick={() => {
+                    const t = actionTxn;
+                    setActionTxn(null);
+                    setPendingConfirm({ kind: "report", txn: t });
+                  }}
+                >
+                  <span className="row-icon tone-orange">
+                    <Icon name="solar:forbidden-circle-bold" />
+                  </span>
+                  <span className="row-body">
+                    <span className="row-title">Not a transaction</span>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="row row--danger"
+                  onClick={() => {
+                    const t = actionTxn;
+                    setActionTxn(null);
+                    setPendingConfirm({ kind: "delete", txn: t });
+                  }}
+                >
+                  <span className="row-icon tone-red">
+                    <Icon name="solar:trash-bin-trash-bold" />
+                  </span>
+                  <span className="row-body">
+                    <span className="row-title">Delete</span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </>
+        )}
+      </Sheet>
+
+      <ConfirmDrawer
+        isOpen={!!pendingConfirm}
+        onClose={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          const c = pendingConfirm;
+          setPendingConfirm(null);
+          if (!c) return;
+          if (c.kind === "delete") void handleDelete(c.txn);
+          else void handleReport(c.txn);
+        }}
+        title={pendingConfirm?.kind === "delete" ? "Delete this transaction?" : "Stop tracking this kind of SMS?"}
+        description={
+          pendingConfirm?.kind === "delete"
+            ? "Its amount will be removed from the budget."
+            : "This transaction is removed and future messages like it are ignored. You can undo it from Blocked."
+        }
+        confirmText={pendingConfirm?.kind === "delete" ? "Delete" : "Not a spend"}
+      />
 
       {/* Allocate flow — pick an existing item, or jump to create-new */}
       <AllocateSheet
         txn={allocateTxn}
         amountLabel={allocateTxn ? money(allocateTxn) : ""}
         amount={allocateTxn && typeof allocateTxn.amount === "number" ? allocateTxn.amount : null}
-        items={pickerData?.items ?? []}
+        items={pickerItems}
         categories={pickerData?.categories ?? []}
         onAllocate={handleAllocate}
         onCreateNew={handleCreateNew}
@@ -741,7 +830,7 @@ export default function SmsPage() {
         txn={reallocTxn}
         amountLabel={reallocTxn ? money(reallocTxn) : ""}
         amount={reallocTxn && typeof reallocTxn.amount === "number" ? reallocTxn.amount : null}
-        items={pickerData?.items ?? []}
+        items={pickerItems}
         categories={pickerData?.categories ?? []}
         onAllocate={handleReallocate}
         onCreateNew={() => {}}
@@ -786,6 +875,6 @@ export default function SmsPage() {
         onSave={async () => {}}
         onDelete={() => {}}
       />
-    </div>
+    </Page>
   );
 }

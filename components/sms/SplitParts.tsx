@@ -188,7 +188,7 @@ export function SplitParts({
     return (
       <>
         <PickHeader title="Pick an item" onBack={() => setView({ kind: "parts" })} />
-        <div className="overflow-y-auto overscroll-contain flex-1 px-4 pb-safe">
+        <div>
           <AllocateItemList
             items={items.filter((i) => !usedElsewhere.has(i.id))}
             chosenId={state.parts[idx]?.budgetItemId ?? ""}
@@ -210,7 +210,7 @@ export function SplitParts({
     return (
       <>
         <PickHeader title="Add to which category?" onBack={() => setView({ kind: "pick-item", index: idx })} />
-        <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3 pb-safe">
+        <div className="mt-3">
           <CategoryPickList
             categories={categories}
             onPick={(categoryId) => onCreateNew?.(categoryId, idx)}
@@ -223,7 +223,7 @@ export function SplitParts({
 
   return (
     <>
-      <div className="sheet-header shrink-0 px-4">
+      <div className="sheet-header">
         <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Back" onClick={onBack}>
           <Icon name="solar:alt-arrow-left-linear" />
         </button>
@@ -231,7 +231,7 @@ export function SplitParts({
         {merchant && <span className="chip chip--neutral max-w-[40%] truncate">{merchant}</span>}
       </div>
 
-      <div className="overflow-y-auto overscroll-contain flex-1 px-4 pb-safe">
+      <div>
         <section className="log-split">
           <h3 className="section-caption">Parts</h3>
           <div className="card log-split-card">
@@ -249,7 +249,7 @@ export function SplitParts({
           <p className="section-footer">The last part gets whatever is left.</p>
         </section>
 
-        <label className="field mt-4 block">
+        <label className="field allocate-name">
           <span className="field-label">Name</span>
           <input
             type="text"
@@ -287,7 +287,7 @@ export function SplitParts({
 
 function PickHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <div className="sheet-header picker-head shrink-0 px-4">
+    <div className="sheet-header picker-head">
       <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Back" onClick={onBack}>
         <Icon name="solar:alt-arrow-left-linear" />
       </button>

@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Copy, ExternalLink, Smartphone } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { ConfirmDrawer } from "@/components/ui/ConfirmDrawer";
 import {
   createShortcutKey,
@@ -24,7 +22,7 @@ import { getWebPushState, enableWebPush, type WebPushState } from "@/lib/push/we
 
 const POLL_MS = 4000;
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, locale?: string): string {
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return "just now";
   const m = Math.round(s / 60);
@@ -33,7 +31,7 @@ function timeAgo(iso: string): string {
   if (h < 24) return `${h}h ago`;
   const d = Math.round(h / 24);
   if (d < 7) return `${d}d ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
 function rememberSetup(active: boolean) {
@@ -69,13 +67,13 @@ async function copyPending(text: Promise<string>): Promise<boolean> {
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <li className="flex gap-3">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-tile text-[12px] font-bold text-foreground">
+    <li className="shortcut-step">
+      <span className="shortcut-step-num" aria-hidden>
         {n}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <p className="text-[13px] font-bold text-foreground">{title}</p>
-        <div className="text-xs leading-relaxed text-muted-foreground">{children}</div>
+      <div className="shortcut-step-body">
+        <p className="shortcut-step-title">{title}</p>
+        {children}
       </div>
     </li>
   );
@@ -201,124 +199,109 @@ export function ShortcutSetup({ defaultOpen = false }: { defaultOpen?: boolean }
         : "Log spends from bank SMS automatically";
 
   return (
-    <Card className="flex flex-col gap-3">
+    <section className="card shortcut-card sms-setup">
       <button
         type="button"
         onClick={() => {
           if (!open) track("shortcut_setup_opened");
           setOpen((o) => !o);
         }}
-        className="flex items-center gap-3 text-left"
+        className="row shortcut-toggle"
         aria-expanded={open}
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-tile text-foreground">
-          <Smartphone size={20} strokeWidth={1.8} />
+        <span className="row-icon tone-gray">
+          <Icon name="solar:smartphone-2-bold" />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-bold text-foreground">iPhone auto-capture</span>
-          <span
-            className={`text-xs ${connected ? "text-pos font-semibold" : "text-muted-foreground"}`}
-          >
-            {summary}
-          </span>
+        <span className="row-body">
+          <span className="row-title">iPhone auto-capture</span>
+          <span className={`row-subtitle shortcut-status${connected ? " is-connected" : ""}`}>{summary}</span>
         </span>
-        <ChevronDown
-          size={18}
-          className={`shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
-        />
+        <Icon name="solar:alt-arrow-down-linear" className="shortcut-toggle-caret" />
       </button>
 
       {open && (
-        <div className="flex flex-col gap-4 border-t border-border pt-4">
-          <p className="text-xs leading-relaxed text-muted-foreground">
+        <div className="shortcut-body">
+          <p className="shortcut-intro">
             iPhones don&apos;t let apps read SMS, but Apple&apos;s Shortcuts app can. Set it
             up once and every bank debit SMS lands here on its own. The message is read to
             find the amount and merchant, then thrown away.
           </p>
 
-          <ol className="flex flex-col gap-4">
+          <ol className="shortcut-steps">
             <Step n={1} title="Get your key">
               {key ? (
-                <div className="flex flex-col gap-2">
-                  <code className="block break-all rounded-xl border border-border bg-background px-3 py-2 font-mono text-[11px] text-foreground">
-                    {key}
-                  </code>
-                  <Button size="sm" variant="outline" onClick={copyAgain}>
-                    {copied ? <Check size={14} /> : <Copy size={14} />}
+                <>
+                  <code className="shortcut-key">{key}</code>
+                  <button type="button" className="btn btn--tinted btn--sm" onClick={copyAgain}>
+                    {copied ? <Icon name="solar:check-read-linear" /> : <Icon name="solar:copy-linear" />}
                     {copied ? "Copied" : "Copy key"}
-                  </Button>
+                  </button>
                   <span>
                     This key is shown once. It can only add spends to your account, never read
                     them. Don&apos;t share it.
                   </span>
-                </div>
+                </>
               ) : (
-                <div className="flex flex-col gap-2">
+                <>
                   {status?.active && (
                     <span>
                       You already have a key ({status.prefix}…). Making a new one switches the
                       old one off, so you&apos;ll paste the new one into the shortcut.
                     </span>
                   )}
-                  <Button
-                    size="sm"
-                    variant={status?.active ? "outline" : "lime"}
-                    loading={busy}
+                  <button
+                    type="button"
+                    className={`btn btn--sm ${status?.active ? "btn--tinted" : "btn--primary"}`}
+                    aria-busy={busy || undefined}
                     disabled={busy || !status}
                     onClick={() => (status?.active ? setConfirm("regenerate") : void makeKey())}
                   >
                     {status?.active ? "Make a new key" : "Create & copy my key"}
-                  </Button>
-                </div>
+                  </button>
+                </>
               )}
             </Step>
 
             <Step n={2} title="Add the shortcut and paste your key">
-              <div className="flex flex-col gap-2">
-                {IOS_SHORTCUT_URL ? (
-                  // Plain anchor, new tab: iCloud hands off to the Shortcuts app,
-                  // and the installed PWA stays where it was.
-                  <a
-                    href={IOS_SHORTCUT_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-pill bg-[var(--pill)] px-4 text-[13px] font-bold text-[var(--pill-foreground)] active:scale-[0.98]"
-                  >
-                    <ExternalLink size={14} />
-                    Add “{IOS_SHORTCUT_NAME}” shortcut
-                  </a>
-                ) : (
-                  <span className="font-semibold text-foreground">
-                    The shortcut link is coming soon.
-                  </span>
-                )}
-                <span>
-                  Tap <b>Add Shortcut</b>. Then in Shortcuts, tap <b>•••</b> on “
-                  {IOS_SHORTCUT_NAME}”, tap the text <b>PASTE-YOUR-ALLOCAT-KEY-HERE</b>, select
-                  all and <b>Paste</b>.
-                </span>
-              </div>
+              {IOS_SHORTCUT_URL ? (
+                // Plain anchor, new tab: iCloud hands off to the Shortcuts app,
+                // and the installed PWA stays where it was.
+                <a
+                  href={IOS_SHORTCUT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--tinted btn--sm"
+                >
+                  <Icon name="solar:square-share-line-linear" />
+                  Add “{IOS_SHORTCUT_NAME}” shortcut
+                </a>
+              ) : (
+                <b>The shortcut link is coming soon.</b>
+              )}
+              <span>
+                Tap <b>Add Shortcut</b>. Then in Shortcuts, tap <b>•••</b> on “
+                {IOS_SHORTCUT_NAME}”, tap the text <b>PASTE-YOUR-ALLOCAT-KEY-HERE</b>, select
+                all and <b>Paste</b>.
+              </span>
             </Step>
 
             <Step n={3} title="Test it once">
-              Tap ▶ on “{IOS_SHORTCUT_NAME}” and choose <b>Always Allow</b> for allocat.xyz. You
-              should see “AlloCat is connected”, and this card turns green.
+              <span>
+                Tap ▶ on “{IOS_SHORTCUT_NAME}” and choose <b>Always Allow</b> for allocat.xyz. You
+                should see “AlloCat is connected”, and this card turns green.
+              </span>
             </Step>
 
             <Step n={4} title="Turn on AlloCat notifications">
               {push === "on" ? (
-                <span className="font-semibold text-pos">
-                  ✓ On. Tapping a spend notification opens AlloCat.
-                </span>
+                <span className="shortcut-ok">On. Tapping a spend notification opens AlloCat.</span>
               ) : push === "off" ? (
-                <div className="flex flex-col gap-2">
-                  <span>
-                    So tapping a spend notification opens AlloCat, right at the transaction.
-                  </span>
-                  <Button size="sm" variant="outline" onClick={turnOnPush}>
+                <>
+                  <span>So tapping a spend notification opens AlloCat, right at the transaction.</span>
+                  <button type="button" className="btn btn--tinted btn--sm" onClick={turnOnPush}>
                     Turn on notifications
-                  </Button>
-                </div>
+                  </button>
+                </>
               ) : push === "denied" ? (
                 <span>
                   Notifications are blocked. Turn them on in iPhone Settings → Notifications →
@@ -336,32 +319,25 @@ export function ShortcutSetup({ defaultOpen = false }: { defaultOpen?: boolean }
             </Step>
 
             <Step n={5} title="Create the automation">
-              Shortcuts → <b>Automation</b> → <b>+</b> → <b>Message</b> → Message Contains{" "}
-              <b>{IOS_KEYWORDS[0].word}</b> → <b>Run Immediately</b> → Next → pick “
-              {IOS_SHORTCUT_NAME}”. Repeat with <b>{IOS_KEYWORDS[1].word}</b>. Leave Sender
-              empty — iOS often fails to match bank sender IDs.
+              <span>
+                Shortcuts → <b>Automation</b> → <b>+</b> → <b>Message</b> → Message Contains{" "}
+                <b>{IOS_KEYWORDS[0].word}</b> → <b>Run Immediately</b> → Next → pick “
+                {IOS_SHORTCUT_NAME}”. Repeat with <b>{IOS_KEYWORDS[1].word}</b>. Leave Sender
+                empty — iOS often fails to match bank sender IDs.
+              </span>
             </Step>
           </ol>
 
           {error && (
-            <p role="alert" className="rounded-xl border border-neg/30 bg-neg/10 px-3 py-2 text-xs font-medium text-neg">
+            <p className="sheet-error" role="alert">
               {error}
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link
-              href={IOS_GUIDE_PATH}
-              className="text-xs font-bold text-foreground underline underline-offset-4 decoration-border"
-            >
-              Full guide with screenshots →
-            </Link>
+          <div className="shortcut-foot">
+            <Link href={IOS_GUIDE_PATH}>Full guide with screenshots</Link>
             {status?.active && (
-              <button
-                type="button"
-                onClick={() => setConfirm("revoke")}
-                className="text-xs font-bold text-neg"
-              >
+              <button type="button" onClick={() => setConfirm("revoke")} className="shortcut-off">
                 Turn off
               </button>
             )}
@@ -386,6 +362,6 @@ export function ShortcutSetup({ defaultOpen = false }: { defaultOpen?: boolean }
         }
         confirmText={confirm === "revoke" ? "Turn off" : "Make new key"}
       />
-    </Card>
+    </section>
   );
 }

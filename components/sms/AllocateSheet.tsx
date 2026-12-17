@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { Drawer } from "vaul";
-import { hasNumericText, formatCurrency } from "@/lib/number-format";
+import { hasNumericText, formatCurrency, formatCurrencyParts } from "@/lib/number-format";
+import { sanitizeAmountInput } from "@/lib/utils/amountInput";
+import { fitFontSize } from "@/lib/utils/fitText";
+import { describeMerchant } from "@/lib/sms/display";
+import { SwitchRow } from "@/components/profile/SwitchRow";
 import type { SmsTransactionRow } from "@/lib/db";
 import type { SplitPartDraft } from "@/lib/sms/split";
 import { SplitParts } from "@/components/sms/SplitParts";
@@ -73,6 +77,17 @@ interface AllocateSheetProps {
 
 type View = "items" | "pick-category" | "split";
 
+/** The currency's own symbol ("₹", "$", "€") for the amount field. */
+function currencySymbol(code: string): string {
+  return formatCurrencyParts(0, { code }).find((p) => p.type === "currency")?.value ?? code;
+}
+
+/**
+ * v2 allocate sheet (transactions.html "Allocate to"): editable amount over
+ * the merchant, the item list (search + create new), an optional name,
+ * remember-merchant and split. Splitting and the create-new category pick are
+ * sub-views of the same sheet.
+ */
 export function AllocateSheet({
   txn,
   amountLabel,
@@ -114,6 +129,7 @@ export function AllocateSheet({
   }
 
   const merchant = txn?.merchant_raw ?? "Unknown merchant";
+  const merchantName = describeMerchant(txn?.merchant_raw).name;
   const labelTrimmed = label.trim();
   const currency = txn?.currency ?? "INR";
   const parsedAmount = parseFloat(amountText);
@@ -121,135 +137,128 @@ export function AllocateSheet({
   const editedAmount =
     amountValid && parsedAmount !== amount ? parsedAmount : undefined;
   const canSplit = !isReallocate && !!onSplit;
+  const amountFont = fitFontSize(amountText || amountLabel || "0", 28, 18, 10);
+
+  const closeBtn = (
+    <Drawer.Close className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
+      <Icon name="solar:close-linear" />
+    </Drawer.Close>
+  );
 
   return (
-    <Drawer.Root repositionInputs={false}
+    <Drawer.Root
+      repositionInputs={false}
       open={!!txn}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Drawer.Content
-          aria-describedby={undefined}
-          className="fixed bottom-0 left-0 right-0 z-50 flex flex-col rounded-t-sheet bg-card sheet-3q focus:outline-none"
-        >
-          {/* Drag handle */}
-          <div className="flex justify-center pt-3 pb-1 shrink-0">
-            <div className="mx-auto w-9 h-1 bg-border rounded-full" />
-          </div>
+        <Drawer.Overlay className="sheet-backdrop" />
+        <Drawer.Content aria-describedby={undefined} className="sheet allocate-sheet">
+          <div className="sheet-handle" aria-hidden />
 
           {view === "items" ? (
             <>
-              {/* Header — editable amount + merchant */}
-              <div className="px-5 pt-2 pb-4 border-b border-border shrink-0">
-                <div className="flex items-center justify-between gap-3">
+              <header className="sheet-header">
+                <Drawer.Title className="sheet-title">{isReallocate ? "Move to" : "Allocate to"}</Drawer.Title>
+                {closeBtn}
+              </header>
+
+              <div className="allocate-summary">
+                <label className="allocate-amount">
+                  <span className="visually-hidden">Amount</span>
+                  <span className="allocate-amount-symbol">{currencySymbol(currency)}</span>
                   <input
+                    className="allocate-amount-input"
                     type="text"
                     inputMode="decimal"
+                    autoComplete="off"
                     value={amountText}
-                    onChange={(e) => setAmountText(e.target.value)}
-                    aria-label="Amount"
-                    placeholder={amountLabel}
-                    className="figure min-w-0 flex-1 bg-transparent text-[26px] font-bold text-foreground focus:outline-none"
+                    onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value))}
+                    placeholder="0"
+                    style={{ fontSize: amountFont, lineHeight: `${Math.round(amountFont * 1.2)}px` }}
                   />
-                  <span className="shrink-0 truncate text-[13px] font-bold text-foreground">
-                    {merchant}
-                  </span>
-                </div>
-                {!amountValid && (
-                  <p className="mt-1 text-[11px] font-medium text-neg">
-                    Enter an amount greater than 0.
-                  </p>
-                )}
-                <Drawer.Title className="mt-3 t-label text-muted-foreground m-0">
-                  {isReallocate ? "Move to" : "Allocate to"}
-                </Drawer.Title>
-                {canSplit && (
-                  <button
-                    type="button"
-                    disabled={!amountValid}
-                    onClick={() => setView("split")}
-                    className="mt-2 flex items-center gap-1 text-xs font-semibold text-accent-strong disabled:opacity-40"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">call_split</span>
-                    Split this
-                  </button>
-                )}
+                </label>
+                <p className="allocate-merchant">{merchantName}</p>
+                {!amountValid && <p className="sheet-error">Enter an amount greater than 0.</p>}
               </div>
 
-              {/* Scrollable list */}
-              <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3">
+              <div className="allocate-items">
                 <AllocateItemList
                   items={items}
                   chosenId={chosenItem}
                   onChoose={setChosenItem}
                   onCreateNew={isReallocate ? undefined : () => setView("pick-category")}
                   currency={currency}
+                  searchable={items.length > 6}
                 />
               </div>
 
-              {/* Footer — name + remember + actions */}
-              <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
+              <label className="field allocate-name">
+                <span className="field-label">
+                  Name this transaction <span>Optional</span>
+                </span>
                 <input
+                  className="field-input"
                   type="text"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   maxLength={80}
-                  placeholder={`Name this transaction (e.g. ${merchant})`}
-                  className="w-full h-[42px] rounded-tile border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-strong"
+                  autoComplete="off"
+                  placeholder={`e.g. ${merchantName}`}
                 />
-                {(!isReallocate || txn?.merchant_normalized) && (
-                  <button
-                    type="button"
-                    onClick={() => setRemember((v) => !v)}
-                    className="flex items-center gap-2 w-full py-2 text-left"
-                  >
-                    <span
-                      className={`material-symbols-outlined text-[20px] ${
-                        remember ? "text-accent-strong" : "text-muted-foreground"
-                      }`}
-                      style={{
-                        fontVariationSettings: remember ? "'FILL' 1" : "'FILL' 0",
-                      }}
-                    >
-                      {remember ? "check_box" : "check_box_outline_blank"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Remember this merchant for future transactions
-                    </span>
-                  </button>
-                )}
-                <div className="flex gap-2 pt-2 pb-3">
-                  <button
-                    type="button"
-                    disabled={!chosenItem || !amountValid || isPending}
-                    onClick={() =>
-                      onAllocate(
-                        chosenItem,
-                        remember,
-                        labelTrimmed || null,
-                        editedAmount,
-                      )
-                    }
-                    className="flex-1 h-[48px] rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] text-sm font-bold disabled:opacity-40 active:scale-[0.98] transition-all"
-                  >
-                    {isPending ? (isReallocate ? "Saving…" : "Allocating…") : isReallocate ? "Save" : "Allocate"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="h-[48px] rounded-pill bg-muted px-5 text-sm font-semibold text-foreground active:scale-[0.98] transition-all"
-                  >
-                    Cancel
-                  </button>
-                </div>
+              </label>
+
+              {((!isReallocate || txn?.merchant_normalized) || canSplit) && (
+                <ul className="list allocate-opts">
+                  {(!isReallocate || txn?.merchant_normalized) && (
+                    <SwitchRow
+                      icon="solar:bookmark-bold"
+                      tone="green"
+                      title="Remember this merchant"
+                      subtitle="Use this item for its future spends"
+                      checked={remember}
+                      onChange={setRemember}
+                    />
+                  )}
+                  {canSplit && (
+                    <li>
+                      <button
+                        type="button"
+                        className="row"
+                        disabled={!amountValid}
+                        onClick={() => setView("split")}
+                      >
+                        <span className="row-icon tone-indigo">
+                          <Icon name="solar:routing-2-bold" />
+                        </span>
+                        <span className="row-body">
+                          <span className="row-title">Split this</span>
+                          <span className="row-subtitle">Spread one payment across items</span>
+                        </span>
+                        <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              )}
+
+              <div className="sheet-actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  disabled={!chosenItem || !amountValid || isPending}
+                  aria-busy={isPending || undefined}
+                  onClick={() => onAllocate(chosenItem, remember, labelTrimmed || null, editedAmount)}
+                >
+                  {isPending ? (isReallocate ? "Saving…" : "Allocating…") : isReallocate ? "Save" : "Allocate"}
+                </button>
               </div>
             </>
           ) : view === "split" && canSplit ? (
             <>
-              <Drawer.Title className="sr-only">Split transaction</Drawer.Title>
+              <Drawer.Title className="visually-hidden">Split transaction</Drawer.Title>
               <SplitParts
                 total={parsedAmount}
                 currency={currency}
@@ -267,31 +276,24 @@ export function AllocateSheet({
             </>
           ) : (
             <>
-              {/* Pick-category header */}
-              <div className="px-3 pt-2 pb-3 border-b border-border shrink-0 flex items-center gap-1">
+              <header className="sheet-header picker-head">
                 <button
                   type="button"
-                  onClick={() => setView("items")}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted/50 active:bg-muted transition-colors shrink-0"
+                  className="icon-btn icon-btn--sm icon-btn--plain"
                   aria-label="Back"
+                  onClick={() => setView("items")}
                 >
-                  <span className="material-symbols-outlined text-[20px]">
-                    arrow_back
-                  </span>
+                  <Icon name="solar:alt-arrow-left-linear" />
                 </button>
-                <Drawer.Title className="t-label text-muted-foreground m-0">
-                  Add to which category?
-                </Drawer.Title>
-              </div>
-
-              {/* Category list */}
-              <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3 pb-safe">
+                <Drawer.Title className="sheet-title">Add to which category?</Drawer.Title>
+                {closeBtn}
+              </header>
+              <div className="mt-3">
                 <CategoryPickList
                   categories={categories}
                   onPick={onCreateNew}
                   emptyText="No categories yet. Create a budget first, then come back to add this transaction."
                 />
-                <div className="h-6" />
               </div>
             </>
           )}

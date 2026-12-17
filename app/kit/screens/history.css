@@ -1,0 +1,125 @@
+/* Transaction history (/transactions) — ported from allocat-design/history.css:
+   search, select chips, source segmented, day-grouped rows with a source tag.
+   The detail sheet (.sheet-kicker, .history-sheet-*, .detail-list) is in ui.css. */
+@layer components {
+.history-filters {
+  margin-top: 16px;
+}
+
+.search-field .field-input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-field .field-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* Select menus dressed as filter chips. */
+.history-selects {
+  margin-top: 12px;
+}
+
+.select-chip {
+  position: relative;
+  max-width: 70%;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.select-chip > .ic:first-child {
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.select-chip select {
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  padding-right: 18px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  field-sizing: content;
+}
+
+.select-chip select option {
+  color: initial;
+}
+
+.select-chip-caret {
+  position: absolute;
+  right: 12px;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.select-chip.is-set {
+  color: var(--phone-bg);
+  background-color: var(--text);
+  box-shadow: none;
+}
+
+.select-chip.is-set > .ic:first-child {
+  color: inherit;
+}
+
+.select-chip:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--brand) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.history-filters .segmented {
+  margin-top: 12px;
+}
+
+.history-list,
+.history-empty {
+  margin-top: 24px;
+}
+
+/* Rows */
+.history-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.history-row-title .row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-row .row-amount {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-row.is-unallocated .row-icon {
+  --row-color: #8e8e93;
+}
+
+.history-row.is-unallocated .row-subtitle {
+  color: var(--gold);
+}
+
+.history-sheet-amount .figure {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+}

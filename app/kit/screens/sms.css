@@ -1,0 +1,477 @@
+/* SMS "to sort" screen (/sms) — ported from allocat-design/transactions.css:
+   pending cards, allocated/blocked rows, allocate sheet. Also the iPhone
+   Shortcuts setup card. Kit components come from ui.css. */
+@layer components {
+.sms-panel {
+  margin-top: 20px;
+}
+
+.sms-panel .section:first-child {
+  margin-top: 0;
+}
+
+.sms-panel > .callout {
+  margin-bottom: 16px;
+}
+
+/* ---------- Pending ---------- */
+
+.sms-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sms-card {
+  padding: 16px;
+}
+
+.sms-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sms-card-top .row-body {
+  min-width: 0;
+}
+
+.sms-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sms-amount {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sms-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--fill-strong);
+}
+
+/* Suggested item: the one obvious action. */
+.sms-suggest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 16px;
+  background: var(--fill-subtle);
+}
+
+.sms-suggest .row-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 19px;
+}
+
+.sms-suggest-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.sms-suggest-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.sms-suggest-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+}
+
+.sms-suggest-allocate {
+  flex-shrink: 0;
+}
+
+.sms-choose {
+  width: 100%;
+  margin-top: 14px;
+  height: 46px;
+}
+
+/* Quieter choices under the main action. */
+.sms-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 0 2px;
+}
+
+.sms-quiet {
+  display: flex;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.sms-link {
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sms-link:disabled {
+  opacity: 0.5;
+}
+
+.sms-other {
+  color: var(--link);
+}
+
+.sms-block {
+  color: color-mix(in srgb, var(--danger) 85%, var(--muted));
+}
+
+.sms-footnote {
+  margin-top: 16px;
+  text-align: center;
+}
+
+/* ---------- Allocated ---------- */
+
+.sms-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sms-period-label {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.sms-period .icon-btn:disabled {
+  opacity: 0.35;
+}
+
+.sms-group-head span::before {
+  content: " · ";
+}
+
+.sms-allocated .list {
+  --sep-inset: 68px;
+}
+
+.sms-row-open {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  color: inherit;
+}
+
+.sms-row-open .row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sms-trail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 45%;
+}
+
+.sms-trail .row-amount {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sms-undo {
+  margin: 2px -8px -6px 0;
+  padding: 4px 8px 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--link);
+}
+
+.sms-undo:active {
+  opacity: 0.5;
+}
+
+/* ---------- Allocate sheet ---------- */
+
+.allocate-summary {
+  margin-top: 8px;
+}
+
+.allocate-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  cursor: text;
+}
+
+.allocate-amount-symbol {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.allocate-amount-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  caret-color: var(--brand);
+}
+
+.allocate-merchant {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.allocate-items {
+  max-height: 284px;
+  margin-top: 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.allocate-items::-webkit-scrollbar {
+  display: none;
+}
+
+.allocate-items .picker-search {
+  margin-top: 0;
+}
+
+.allocate-items .picker-items {
+  margin-top: 12px;
+}
+
+.allocate-items .row[aria-pressed="true"] {
+  background: var(--brand-tint);
+}
+
+.allocate-name {
+  margin-top: 16px;
+}
+
+.allocate-opts {
+  margin-top: 16px;
+}
+
+/* ---------- Action sheet for an allocated row ---------- */
+
+.sms-actions-summary {
+  margin-top: 4px;
+}
+
+.sms-actions-list {
+  margin-top: 16px;
+}
+
+/* ---------- iPhone Shortcuts setup ---------- */
+
+.shortcut-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.shortcut-card > .row {
+  border-radius: 0;
+}
+
+.shortcut-status.is-connected {
+  color: var(--positive-text);
+  font-weight: 600;
+}
+
+.shortcut-toggle-caret {
+  font-size: 18px;
+  color: var(--muted);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.shortcut-toggle[aria-expanded="true"] .shortcut-toggle-caret {
+  transform: rotate(180deg);
+}
+
+.shortcut-body {
+  padding: 4px 16px 18px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.shortcut-intro {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.shortcut-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.shortcut-step {
+  display: flex;
+  gap: 12px;
+}
+
+.shortcut-step-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--brand);
+}
+
+.shortcut-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.shortcut-step-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.shortcut-step-body b {
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.shortcut-step-body .btn {
+  align-self: flex-start;
+}
+
+.shortcut-key {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text);
+  background: var(--fill-subtle);
+}
+
+.shortcut-ok {
+  font-weight: 600;
+  color: var(--positive-text);
+}
+
+.shortcut-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.shortcut-foot a {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--link);
+}
+
+.shortcut-off {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.sms-setup {
+  margin-bottom: 16px;
+}
+
+/* ---------- Loading skeleton (shared by the Profile sub-pages: SMS, history, notifications, activity) ---------- */
+
+.skel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skel-stack .skel {
+  display: block;
+  border-radius: 8px;
+  background: var(--fill-subtle);
+  animation: inbox-skel 1.4s ease-in-out infinite;
+}
+
+@keyframes inbox-skel {
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel-stack .skel {
+    animation: none;
+  }
+}
+}

@@ -32,6 +32,8 @@ export const PROTECTED_PREFIXES = [
   "/net-worth",
   "/debt",
   "/goals",
+  "/wealth",
+  "/chat",
   "/profile",
   "/activity",
   "/sms",

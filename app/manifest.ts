@@ -55,7 +55,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: 'Goals',
         short_name: 'Goals',
-        url: '/goals',
+        url: '/wealth?tab=goals',
         description: 'Track savings goals',
       },
     ],

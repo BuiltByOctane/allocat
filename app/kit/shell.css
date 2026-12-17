@@ -261,3 +261,128 @@ a {
   -webkit-backdrop-filter: var(--glass-thick-blur);
   backdrop-filter: var(--glass-thick-blur);
 }
+
+/* ---------- Desktop sidebar (md+) ---------- */
+@layer components {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    width: 256px;
+    min-height: 100vh;
+    flex-shrink: 0;
+    padding: 28px 14px 20px;
+    border-right: 0.5px solid var(--separator);
+    background: color-mix(in srgb, var(--phone-bg) 60%, transparent);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  .sidebar-brand {
+    display: block;
+    padding: 0 10px 24px;
+    color: var(--text);
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+
+  .sidebar-link .ic {
+    font-size: 22px;
+    color: var(--muted);
+  }
+
+  .sidebar-link:hover {
+    background: var(--fill-subtle);
+  }
+
+  .sidebar-link.is-active {
+    background: var(--brand-tint);
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  .sidebar-link.is-active .ic {
+    color: var(--brand);
+  }
+
+  .sidebar-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 4px;
+  }
+
+  .sidebar-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px !important;
+  }
+
+  .sidebar-hint-icon {
+    margin-top: 2px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  .sidebar-hint-title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .sidebar-hint-text,
+  .sidebar-copy {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--muted);
+  }
+}
+
+/* ---------- Festive (Christmas) re-skin of the shell ---------- */
+html[data-festive] .tab.is-active,
+html[data-festive] .sidebar-link.is-active,
+html[data-festive] .sidebar-link.is-active .ic {
+  color: #d6312f;
+}
+
+html[data-festive] .sidebar-link.is-active {
+  background: color-mix(in srgb, #d6312f 14%, transparent);
+}
+
+html[data-festive] .tab-ai-button {
+  background: linear-gradient(160deg, #e8574c, #c4221f);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 20px -6px rgba(196, 34, 31, 0.8),
+    0 0 0 5px rgba(214, 49, 47, 0.14);
+}
+
+@layer components {
+  .wealth-view {
+    margin-top: 16px;
+  }
+
+  .wealth-panel {
+    margin-top: 20px;
+  }
+}

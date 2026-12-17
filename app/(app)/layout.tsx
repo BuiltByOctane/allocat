@@ -31,7 +31,7 @@ export default async function AppLayout({
     <CurrencyProvider>
     <QuickActionProvider>
       <div
-        className="relative isolate flex flex-col min-h-[100dvh] w-full max-w-[480px] mx-auto md:max-w-full md:flex-row bg-background overflow-x-hidden md:overflow-x-visible"
+        className="relative isolate flex flex-col min-h-[100dvh] w-full max-w-[480px] mx-auto md:max-w-full md:flex-row overflow-x-hidden md:overflow-x-visible"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <FestiveBackdrop />
@@ -39,7 +39,7 @@ export default async function AppLayout({
         {/* Mobile scrolls at the document level (not an inner overflow container)
             so the fixed glass dock's backdrop-filter can actually sample the
             page content behind it. Desktop keeps its own h-screen scroller. */}
-        <main className="flex-1 pb-28 md:pb-0 no-scrollbar md:h-screen md:overflow-y-auto w-full relative">
+        <main className="flex-1 no-scrollbar md:h-screen md:overflow-y-auto w-full relative">
           <PullToRefresh>
             <PagerGate>{children}</PagerGate>
           </PullToRefresh>

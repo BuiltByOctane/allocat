@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-// @ts-expect-error — plain .mjs helper shared with the build script
 import { collectSolarNames } from "../../scripts/icons/collect.mjs";
 
 const root = join(__dirname, "..", "..");

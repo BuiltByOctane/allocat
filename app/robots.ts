@@ -11,6 +11,8 @@ export default function robots(): MetadataRoute.Robots {
           "/dashboard",
           "/budget",
           "/net-worth",
+          "/wealth",
+          "/chat",
           "/debt",
           "/goals",
           "/profile",

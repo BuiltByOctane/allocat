@@ -3,17 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { navItems } from "@/lib/nav/navItems";
+import { PAGER_TABS as navItems } from "@/lib/nav/navItems";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { QuickActionActiveProvider } from "@/lib/providers/QuickActionProvider";
 import DashboardScreen from "@/app/(app)/dashboard/page";
 import BudgetScreen from "@/app/(app)/budget/page";
-import NetWorthScreen from "@/app/(app)/net-worth/page";
-import DebtScreen from "@/app/(app)/debt/page";
+import WealthScreen from "@/app/(app)/wealth/page";
 import ProfileScreen from "@/components/profile/ProfilePage";
 
-// MUST stay in the same order as navItems.
-const SCREENS = [DashboardScreen, BudgetScreen, NetWorthScreen, DebtScreen, ProfileScreen];
+// MUST stay in the same order as PAGER_TABS (the tabs minus the AI button).
+const SCREENS = [DashboardScreen, BudgetScreen, WealthScreen, ProfileScreen];
 
 const SNAP = { type: "spring", stiffness: 380, damping: 40, mass: 0.85 } as const;
 const AXIS_LOCK_PX = 8; // movement before we decide horizontal vs vertical
@@ -22,7 +21,7 @@ const VELOCITY_PROJECT = 0.15; // seconds of momentum added to the release point
 const EDGE_RESIST = 0.35; // rubber-band factor past the first/last tab
 
 /**
- * Single-sheet horizontal pager over the 5 primary tabs. The page body tracks
+ * Single-sheet horizontal pager over the 4 swipeable tabs (AI is tap-only). The page body tracks
  * the finger as you drag and snaps to the neighbouring tab on release — one
  * continuous sheet, not a route-to-route slide.
  *
@@ -227,7 +226,7 @@ export function TabPager() {
           >
             {mounted.has(i) ? (
               <QuickActionActiveProvider active={i === index}>
-                <div className="md:max-w-5xl md:mx-auto w-full pb-28">
+                <div className="w-full">
                   <Screen />
                 </div>
               </QuickActionActiveProvider>

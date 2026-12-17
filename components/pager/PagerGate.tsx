@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "motion/react";
-import { navItems } from "@/lib/nav/navItems";
+import { PAGER_TABS } from "@/lib/nav/navItems";
 import { useIsNative } from "@/lib/hooks/useIsNative";
 import { TabPager } from "./TabPager";
 
@@ -19,9 +19,9 @@ export function PagerGate({ children }: { children: ReactNode }) {
   const isNative = useIsNative();
   const reduce = useReducedMotion();
   const pathname = usePathname();
-  const isTab = navItems.some((item) => item.href === pathname);
+  const isTab = PAGER_TABS.some((item) => item.href === pathname);
 
   if (isNative && !reduce && isTab) return <TabPager />;
 
-  return <div className="md:max-w-5xl md:mx-auto w-full pb-10">{children}</div>;
+  return <>{children}</>;
 }

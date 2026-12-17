@@ -91,7 +91,7 @@ export function useFirstRun(
       icon: "savings",
       title: "Add an asset",
       description: "Bank balance, cash, or investments you hold.",
-      href: "/net-worth",
+      href: "/wealth?tab=net-worth",
       done: assetDone,
     },
     {
@@ -99,7 +99,7 @@ export function useFirstRun(
       icon: "credit_card",
       title: "Track a debt or a loan you gave",
       description: "Money you owe, or money someone owes you.",
-      href: "/debt",
+      href: "/wealth?tab=debt",
       done: hasDebt,
     },
     {
@@ -107,7 +107,7 @@ export function useFirstRun(
       icon: "flag",
       title: "Set a savings goal",
       description: "Something you're putting money aside for.",
-      href: "/goals",
+      href: "/wealth?tab=goals",
       done: goalDone,
     },
     ...(iosShortcut.eligible

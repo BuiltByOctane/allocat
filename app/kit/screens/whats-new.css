@@ -1,0 +1,138 @@
+/* What's new (/whats-new) — ported from allocat-design/whats-new.css:
+   changelog entry cards, tag chips, markdown body and entry image. Cards,
+   chips and the empty state come from ui.css. The .md body is also used by
+   the admin editor preview. */
+@layer components {
+.wn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wn-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-top: calc(var(--status-height) + 18px);
+  transition: box-shadow 0.3s ease;
+}
+
+.wn-entry.is-highlighted {
+  box-shadow:
+    inset 0 0 0 2px var(--brand),
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 4px var(--brand-tint),
+    var(--glass-shadow);
+}
+
+.wn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wn-meta .chip,
+.wn-tag.chip {
+  height: 24px;
+  padding: 0 9px;
+}
+
+.wn-date {
+  margin-left: auto;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.wn-title {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* Entry image (uploaded in /admin/whats-new). */
+.wn-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 4px 0 2px;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 0.5px var(--glass-border);
+  background: var(--fill-subtle);
+}
+
+/* Markdown body */
+.md {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.md h3,
+.md h4 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.md ul,
+.md ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+}
+
+.md ul {
+  list-style: disc;
+}
+
+.md ol {
+  list-style: decimal;
+}
+
+.md li::marker {
+  color: var(--brand);
+}
+
+.md strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.md a {
+  font-weight: 600;
+  color: var(--link);
+  text-decoration: none;
+}
+
+.md code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--fill-subtle);
+}
+
+.md blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--separator);
+  color: var(--muted);
+}
+
+.md img {
+  max-width: 100%;
+  border-radius: 14px;
+}
+
+.wn-empty,
+.wn-error {
+  margin-top: 60px;
+}
+}

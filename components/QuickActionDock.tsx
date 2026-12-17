@@ -6,11 +6,11 @@ import { useQuickAction } from "@/lib/providers/QuickActionProvider";
 import { useFestive } from "@/lib/hooks/useFestive";
 import { FESTIVE_DOCK_VARS, FESTIVE_INK } from "@/lib/festive/colors";
 
-// The paw SVG is a flat black shape — render it as a CSS mask so it picks up
+// The cat mark SVG is a flat shape — render it as a CSS mask so it picks up
 // currentColor and stays visible against the glass dock in both light and dark.
 const PAW_MASK: React.CSSProperties = {
-  WebkitMaskImage: "url(/profile/paw.svg)",
-  maskImage: "url(/profile/paw.svg)",
+  WebkitMaskImage: "url(/brand/allocat-mark.svg)",
+  maskImage: "url(/brand/allocat-mark.svg)",
   WebkitMaskRepeat: "no-repeat",
   maskRepeat: "no-repeat",
   WebkitMaskPosition: "center",

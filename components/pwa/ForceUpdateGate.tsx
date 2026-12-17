@@ -62,11 +62,8 @@ export function ForceUpdateGate() {
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background/95 backdrop-blur-md px-6 text-center">
       <div className="flex w-full max-w-sm flex-col items-center">
-        <img
-          src="/allocat-logo.png"
-          alt="AlloCat"
-          className="mb-6 size-20 rounded-2xl"
-        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon-192x192.png" alt="AlloCat" className="mb-6 size-20" />
         <h1 className="text-2xl font-bold text-foreground leading-tight">
           Update required
         </h1>

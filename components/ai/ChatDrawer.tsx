@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { Drawer } from "vaul";
 import { X } from "lucide-react";
-import PawLogo from "./PawLogo";
+import { BrandMark } from "@/components/brand/Brand";
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import SuggestedPrompts from "./SuggestedPrompts";
@@ -149,7 +149,7 @@ export default function ChatDrawer({ open, onClose }: ChatDrawerProps) {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <PawLogo size={32} className="h-8 w-8" />
+              <BrandMark className="h-8 w-auto text-foreground" />
               <div>
                 <Drawer.Title className="font-display text-[18px] font-bold leading-none tracking-[-0.02em] text-foreground">
                   AlloCat AI

@@ -3,8 +3,8 @@
 
     <!--
       Android 12+ system splash. The platform shows a centered, circular-masked
-      icon (the paw) on a solid background, plus an optional branding image at
-      the bottom (the wordmark). The full paw+wordmark lockup in @drawable/splash
+      icon (the cat mark) on a solid background, plus an optional branding image at
+      the bottom. The mark-only splash in @drawable/splash
       is only used pre-12; on 12+ this split is the closest match the OS allows.
     -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">

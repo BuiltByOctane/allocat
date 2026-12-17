@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { Capacitor } from "@capacitor/core";
-import PawLogo from "@/components/ai/PawLogo";
+import { BrandMark } from "@/components/brand/Brand";
 import { Button } from "@/components/ui/Button";
 
 interface AuthShellProps {
@@ -82,7 +82,7 @@ export function AuthShell({
 
           <div className="relative flex items-center gap-3">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--accent-ink)]/12 backdrop-blur-sm">
-              <PawLogo size={34} priority className="h-[34px] w-[34px]" />
+              <BrandMark className="h-[34px] w-auto text-foreground" />
             </div>
             <span className="font-display text-[20px] font-extrabold tracking-[-0.03em]">
               AlloCat

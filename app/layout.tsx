@@ -72,7 +72,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     images: [
       {
-        url: "/allocat-logo.png",
+        url: "/brand/og.png",
         width: 1200,
         height: 630,
         alt: "AlloCat - Personal Finance PWA",
@@ -84,7 +84,7 @@ export const metadata: Metadata = {
     title: "AlloCat - Personal Finance & Budgeting",
     description:
       "Offline-first personal finance PWA. Budgets, debts, goals, net worth - with AI insights.",
-    images: ["/allocat-logo.png"],
+    images: ["/brand/og.png"],
   },
   robots: {
     index: true,
@@ -123,7 +123,7 @@ const jsonLd = {
       "@id": "https://allocat.xyz/#organization",
       name: "AlloCat",
       url: "https://allocat.xyz",
-      logo: "https://allocat.xyz/allocat-logo.png",
+      logo: "https://allocat.xyz/icon-512x512.png",
       sameAs: ["https://grow.allocat.xyz"],
     },
     {

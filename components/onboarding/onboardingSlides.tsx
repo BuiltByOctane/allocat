@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { OnboardingCard } from "./OnboardingCard";
+import { BrandMark } from "@/components/brand/Brand";
 
 export interface TeachingSlide {
   key: string;
@@ -35,7 +36,7 @@ function WelcomeVisual() {
       />
       <div className="flex size-24 items-center justify-center rounded-[28px] bg-accent">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/paw-white.png" alt="AlloCat" className="size-14 opacity-90 [filter:brightness(0)_saturate(100%)]" />
+        <BrandMark className="h-14 w-auto text-foreground" />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BrandMark } from "@/components/brand/Brand";
 
 export const dynamic = "force-static";
 
@@ -23,14 +24,7 @@ export default function OfflinePage() {
   return (
     <div className="min-h-dvh flex items-center justify-center bg-background text-foreground px-6">
       <div className="max-w-sm w-full flex flex-col items-center text-center gap-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/paw.png"
-          alt="AlloCat"
-          width={72}
-          height={72}
-          className="opacity-90"
-        />
+        <BrandMark className="h-[72px] w-auto text-foreground" />
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-2xl font-semibold">You&apos;re offline</h1>
           <p className="text-sm text-foreground/60 leading-relaxed">

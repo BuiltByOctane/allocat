@@ -1,6 +1,6 @@
 "use client";
 
-import PawLogo from "./PawLogo";
+import { BrandMark } from "@/components/brand/Brand";
 
 const SUGGESTED_PROMPTS = [
   "How is my budget looking this month? 📊",
@@ -19,7 +19,7 @@ export default function SuggestedPrompts({ onSelect }: SuggestedPromptsProps) {
   return (
     <div className="px-4 pb-2">
       <div className="mb-6 text-center">
-        <PawLogo size={56} className="mx-auto mb-3 h-14 w-14" />
+        <BrandMark className="mx-auto mb-3 h-14 w-auto text-foreground" />
         <p className="font-display text-[22px] font-bold tracking-[-0.02em] text-foreground">
           Hey! I&apos;m AlloCat 🐈
         </p>

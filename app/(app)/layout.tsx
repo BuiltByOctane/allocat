@@ -1,7 +1,6 @@
 import BottomDock from "@/components/BottomDock";
 import SidebarNav from "@/components/SidebarNav";
 import { SyncProvider } from "@/lib/providers/SyncProvider";
-import { QuickActionProvider } from "@/lib/providers/QuickActionProvider";
 import { InstallPrompt } from "@/components/ui/InstallPrompt";
 import { AppBadgeReset } from "@/components/pwa/AppBadgeReset";
 import { PushPermissionPrompt } from "@/components/pwa/PushPermissionPrompt";
@@ -29,7 +28,6 @@ export default async function AppLayout({
     <TourProvider>
     <SyncProvider>
     <CurrencyProvider>
-    <QuickActionProvider>
       <div
         className="relative isolate flex flex-col min-h-[100dvh] w-full max-w-[480px] mx-auto md:max-w-full md:flex-row overflow-x-hidden md:overflow-x-visible"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
@@ -57,7 +55,6 @@ export default async function AppLayout({
         <BudgetReminderController />
         <BottomDock />
       </div>
-    </QuickActionProvider>
     </CurrencyProvider>
     </SyncProvider>
     </TourProvider>

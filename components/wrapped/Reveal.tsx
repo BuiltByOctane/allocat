@@ -1,7 +1,7 @@
 "use client";
 
 import { Capacitor } from "@capacitor/core";
-import { Download, RotateCcw, Share2 } from "lucide-react";
+import { Icon } from "@/components/ui/Icon";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics/client";
 import { fetchCardFile } from "@/lib/wrapped/share";
@@ -128,24 +128,24 @@ export function Reveal({ data, onReplay }: { data: WrappedPayload; onReplay: () 
       <div className={s.actions}>
         {native ? (
           <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={share}>
-            <Download size={18} strokeWidth={2.4} /> Save image
+            <Icon name="solar:download-minimalistic-linear" style={{ fontSize: 18 }} /> Save image
           </button>
         ) : failed ? (
           <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={retry}>
-            <RotateCcw size={18} strokeWidth={2.4} /> Try again
+            <Icon name="solar:restart-linear" style={{ fontSize: 18 }} /> Try again
           </button>
         ) : (
           <>
             <button type="button" className={`${s.btn} ${s.btnPrimary}`} onClick={share} disabled={preparing}>
-              <Share2 size={18} strokeWidth={2.4} /> {preparing ? "Preparing…" : "Share"}
+              <Icon name="solar:share-linear" style={{ fontSize: 18 }} /> {preparing ? "Preparing…" : "Share"}
             </button>
             <button type="button" className={`${s.btn} ${s.btnSecondary}`} onClick={save} disabled={preparing}>
-              <Download size={18} strokeWidth={2.4} /> Save
+              <Icon name="solar:download-minimalistic-linear" style={{ fontSize: 18 }} /> Save
             </button>
           </>
         )}
         <button type="button" aria-label="Replay" className={`${s.btn} ${s.btnSecondary}`} style={{ flex: "0 0 50px" }} onClick={onReplay}>
-          <RotateCcw size={18} strokeWidth={2.4} />
+          <Icon name="solar:restart-linear" style={{ fontSize: 18 }} />
         </button>
       </div>
       {native && <div className={s.hint}>Opens in your browser. Long-press the image to save or share it.</div>}

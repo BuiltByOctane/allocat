@@ -78,7 +78,7 @@ export default async function AdminOverviewPage() {
         <div className="card p-4">
           <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Daily active · 30d</div>
           <div className="figure text-[22px] font-mono mb-2">{num(o.active.dau)}</div>
-          <Sparkline values={active} height={52} stroke="var(--info)" />
+          <Sparkline values={active} height={52} stroke="var(--brand)" />
           {/* History starts at the migration — there is nothing to backfill,
               since per-day activity was never recorded before it. */}
           {active.every((v) => v === 0) && (

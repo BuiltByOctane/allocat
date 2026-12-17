@@ -69,8 +69,8 @@ Hosted at **[allocat.xyz](https://allocat.xyz)**. Works on mobile, desktop, and 
 | AI | OpenRouter streaming chat |
 | PWA | Serwist (`@serwist/next`) |
 | Tour | Driver.js |
-| Icons | Lucide + Material Symbols Outlined |
-| Fonts | Inter Tight, Bricolage Grotesque, JetBrains Mono |
+| Icons | Solar, bundled offline subset (`components/ui/Icon`) |
+| Fonts | Bricolage Grotesque (titles), system font (body) |
 
 ## Architecture
 

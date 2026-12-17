@@ -128,7 +128,7 @@ export default async function AdminGrowthPage({
         </div>
         <div className="card p-4">
           <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Active</div>
-          <Sparkline values={series.map((d) => d.active_users)} height={48} stroke="var(--info)" />
+          <Sparkline values={series.map((d) => d.active_users)} height={48} stroke="var(--brand)" />
         </div>
         <div className="card p-4">
           <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">AI messages</div>

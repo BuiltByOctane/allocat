@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, type MouseEvent } from "react";
 import { track } from "@/lib/analytics/client";
-import { X } from "lucide-react";
+import { Icon } from "@/components/ui/Icon";
 import { wrappedFontVars } from "./fonts";
 import { FitCanvas } from "./FitCanvas";
 import s from "./banner.module.css";
@@ -67,7 +67,7 @@ export default function WrappedBannerArt({ onDismiss }: { onDismiss: () => void 
         letter ↘
       </span>
       <button type="button" aria-label="Dismiss" className={s.close} onClick={dismiss}>
-        <X size={18} strokeWidth={2.2} />
+        <Icon name="solar:close-linear" style={{ fontSize: 18 }} />
       </button>
       </div>
       </FitCanvas>

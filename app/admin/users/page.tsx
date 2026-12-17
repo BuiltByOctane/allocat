@@ -179,7 +179,7 @@ export default async function AdminUsersPage({
         {pageCount > 1 && (
           <nav className="flex items-center gap-2" aria-label="Pagination">
             <PageLink href={href({ page: page - 1 })} disabled={page <= 1} icon="solar:alt-arrow-left-linear" label="Previous" />
-            <span className="text-[13px] leading-[18px] text-muted-foreground tabular-nums">
+            <span className="text-[13px] leading-[18px] text-muted-foreground">
               Page {num(page)} / {num(pageCount)}
             </span>
             <PageLink

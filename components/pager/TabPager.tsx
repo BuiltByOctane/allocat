@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { PAGER_TABS as navItems } from "@/lib/nav/navItems";
 import { useHaptic } from "@/lib/hooks/useHaptic";
-import { QuickActionActiveProvider } from "@/lib/providers/QuickActionProvider";
 import DashboardScreen from "@/app/(app)/dashboard/page";
 import BudgetScreen from "@/app/(app)/budget/page";
 import WealthScreen from "@/app/(app)/wealth/page";
@@ -225,11 +224,9 @@ export function TabPager() {
             }}
           >
             {mounted.has(i) ? (
-              <QuickActionActiveProvider active={i === index}>
-                <div className="w-full">
-                  <Screen />
-                </div>
-              </QuickActionActiveProvider>
+              <div className="w-full">
+                <Screen />
+              </div>
             ) : null}
           </div>
         ))}

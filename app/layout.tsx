@@ -163,23 +163,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={bricolageGrotesque.variable} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Material Symbols icon font is self-hosted (@font-face in globals.css,
-            /fonts/material-symbols-outlined.woff2). The previous Google Fonts
-            <link rel="stylesheet" ...> was removed because the async CDN swap
-            raced first paint in the native WebView and intermittently left
-            ligature names ("expand_more") as plain text. */}
-        {/* Preload the local glyph font so it's ready before icons paint. */}
-        <link
-          rel="preload"
-          href="/fonts/material-symbols-outlined.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        {/* Festive gold accent before first paint (unless the user opted out on
-            this device). FestiveAccentSync removes it if the admin flag is off. */}
+        {/* Festive shell highlight before first paint (unless the user opted out
+            on this device). FestiveAccentSync removes it if the admin flag is off. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{if(localStorage.getItem(${JSON.stringify(

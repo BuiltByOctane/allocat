@@ -15,7 +15,7 @@ export function BarSeries({
     return (
       <div
         style={{ height }}
-        className={`flex items-center justify-center rounded-tile bg-tile t-body-sm text-muted-foreground ${className}`}
+        className={`flex items-center justify-center rounded-[var(--r-tile)] bg-[var(--fill-subtle)] text-[13px] leading-[18px] text-muted-foreground ${className}`}
       >
         No data yet
       </div>
@@ -34,12 +34,12 @@ export function BarSeries({
             title={`${d.label} · +${d.up}${d.down !== undefined ? ` / −${d.down}` : ""}`}
           >
             <div
-              className="rounded-[2px] bg-[var(--pos)]"
+              className="rounded-[2px] bg-[var(--positive)]"
               style={{ height: `${(d.up / max) * (height - 20)}px` }}
             />
             {d.down !== undefined && d.down > 0 && (
               <div
-                className="rounded-[2px] bg-[var(--neg)] opacity-70"
+                className="rounded-[2px] bg-[var(--danger)] opacity-70"
                 style={{ height: `${(d.down / max) * (height - 20)}px` }}
               />
             )}

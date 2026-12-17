@@ -9,7 +9,7 @@ import { pushDefaults } from "@/lib/whats-new/format";
 import type { WhatsNewEntry } from "@/lib/whats-new/types";
 
 const field =
-  "w-full rounded-tile bg-background px-3.5 py-2.5 t-body-sm border border-border outline-none focus:border-foreground/40";
+  "field-input";
 
 /** Push an entry to every subscribed device, behind an explicit confirm step. */
 export function WhatsNewNotify({
@@ -60,7 +60,7 @@ export function WhatsNewNotify({
   const valid = title.trim().length > 0 && body.trim().length > 0;
 
   return (
-    <div className="flex flex-col gap-2 rounded-tile bg-tile p-3.5">
+    <div className="flex flex-col gap-2 rounded-[var(--r-control)] bg-[var(--fill-subtle)] p-3.5">
       <input
         className={field}
         value={title}
@@ -84,7 +84,7 @@ export function WhatsNewNotify({
       <div className="flex flex-wrap items-center gap-2">
         {confirming ? (
           <>
-            <span className="t-body-sm font-semibold">
+            <span className="text-[13px] leading-[18px] font-semibold">
               {entry.notified_at
                 ? `Already notified ${ago(entry.notified_at)} — send again to ${devices}?`
                 : `Send to ${devices}?`}
@@ -120,7 +120,7 @@ export function WhatsNewNotify({
           </>
         )}
       </div>
-      {msg && <p className="t-body-sm font-semibold">{msg}</p>}
+      {msg && <p className="text-[13px] leading-[18px] font-semibold">{msg}</p>}
     </div>
   );
 }

@@ -19,25 +19,20 @@ export default async function AdminSupportPage({
     showFounding ? listFoundingMembers() : Promise.resolve(null),
   ]);
 
-  const tabClass = (active: boolean) =>
-    [
-      "rounded-pill px-4 py-2 t-body-sm font-bold",
-      active ? "bg-[var(--pill)] text-[var(--pill-foreground)]" : "bg-card text-muted-foreground hover:text-foreground",
-    ].join(" ");
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/admin/support" className={tabClass(!showFounding)}>
+        <Link href="/admin/support" className="chip-filter" aria-current={!showFounding ? "page" : undefined}>
           Feedback
         </Link>
-        <Link href="/admin/support?tab=founding" className={tabClass(showFounding)}>
+        <Link href="/admin/support?tab=founding" className="chip-filter" aria-current={showFounding ? "page" : undefined}>
           Founding members
         </Link>
         {!showFounding && (
           <Link
             href={includeResolved ? "/admin/support" : "/admin/support?resolved=1"}
-            className="ml-auto t-body-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
+            className="ml-auto text-[13px] leading-[18px] text-muted-foreground hover:text-foreground underline underline-offset-4"
           >
             {includeResolved ? "Hide resolved" : "Show resolved"}
           </Link>

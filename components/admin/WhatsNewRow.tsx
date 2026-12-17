@@ -36,12 +36,12 @@ export function WhatsNewRow({ entry, recipients }: { entry: WhatsNewEntry; recip
     <div className="px-4 py-3 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="t-body-sm font-semibold">{entry.title}</span>
+          <span className="text-[13px] leading-[18px] font-semibold">{entry.title}</span>
           {entry.tags.map((t) => (
             <TagPill key={t} tag={t} />
           ))}
         </div>
-        <span className="t-body-sm text-muted-foreground font-mono">
+        <span className="text-[13px] leading-[18px] text-muted-foreground font-mono">
           {date(entry.published_at)} · {entry.notified_at ? `Notified ${ago(entry.notified_at)}` : "Not notified"}
         </span>
       </div>
@@ -73,7 +73,7 @@ export function WhatsNewRow({ entry, recipients }: { entry: WhatsNewEntry; recip
           <Button size="sm" variant="danger" disabled={busy} loading={busy} onClick={remove}>
             Delete
           </Button>
-          {msg && <p className="t-body-sm font-semibold">{msg}</p>}
+          {msg && <p className="text-[13px] leading-[18px] font-semibold">{msg}</p>}
         </div>
       )}
       {mode === "edit" && <WhatsNewEditor entry={entry} onDone={() => setMode("view")} />}

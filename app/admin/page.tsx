@@ -45,7 +45,7 @@ export default async function AdminOverviewPage() {
   return (
     <div className="flex flex-col gap-5">
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">People</h2>
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">People</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Tile
             label="Total users"
@@ -70,19 +70,19 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section className="grid md:grid-cols-2 gap-2.5">
-        <div className="rounded-stat bg-card p-4">
-          <div className="t-label-sm text-muted-foreground mb-1">Signups · 30d</div>
+        <div className="card p-4">
+          <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Signups · 30d</div>
           <div className="figure text-[22px] font-mono mb-2">{num(signups.reduce((a, b) => a + b, 0))}</div>
           <Sparkline values={signups} height={52} />
         </div>
-        <div className="rounded-stat bg-card p-4">
-          <div className="t-label-sm text-muted-foreground mb-1">Daily active · 30d</div>
+        <div className="card p-4">
+          <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Daily active · 30d</div>
           <div className="figure text-[22px] font-mono mb-2">{num(o.active.dau)}</div>
           <Sparkline values={active} height={52} stroke="var(--info)" />
           {/* History starts at the migration — there is nothing to backfill,
               since per-day activity was never recorded before it. */}
           {active.every((v) => v === 0) && (
-            <p className="t-body-sm text-muted-foreground mt-1">
+            <p className="text-[13px] leading-[18px] text-muted-foreground mt-1">
               Fills in as users open the app; no history before the rollout.
             </p>
           )}
@@ -90,7 +90,7 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">Reach &amp; usage</h2>
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Reach &amp; usage</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Tile
             label="Play installs"
@@ -124,7 +124,7 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">Support</h2>
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Support</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Link href="/admin/support?tab=founding">
             <Tile label="Founding members" value={founding === null ? "—" : num(founding)} sub="claimed spots" />
@@ -149,14 +149,14 @@ export default async function AdminOverviewPage() {
       </section>
 
       {attention.length > 0 && (
-        <section className="rounded-stat bg-[var(--warn-dim)] p-4">
-          <h2 className="t-label text-warn mb-2">Needs attention</h2>
+        <section className="callout callout--warning flex-col">
+          <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-[var(--warning)]">Needs attention</h2>
           <ul className="flex flex-col gap-1.5">
             {attention.map((a) => (
               <li key={a.text}>
                 <Link
                   href={a.href}
-                  className="t-body-sm font-semibold text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground"
+                  className="text-[13px] leading-[18px] font-semibold text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground"
                 >
                   {a.text}
                 </Link>
@@ -166,7 +166,7 @@ export default async function AdminOverviewPage() {
         </section>
       )}
 
-      <p className="t-body-sm text-muted-foreground">
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
         Generated {ago(o.generated_at)}. All figures are live reads — no caching.
       </p>
     </div>

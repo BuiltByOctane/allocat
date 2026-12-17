@@ -28,7 +28,7 @@ export function SyncInstallsButton() {
       >
         Sync now
       </Button>
-      {msg && <span className="t-body-sm font-semibold">{msg}</span>}
+      {msg && <span className="text-[13px] leading-[18px] font-semibold">{msg}</span>}
     </div>
   );
 }

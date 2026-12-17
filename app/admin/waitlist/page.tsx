@@ -20,11 +20,11 @@ export default async function AdminWaitlistPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="t-heading text-foreground">iOS waitlist</h2>
+        <h2 className="text-[17px] leading-[22px] font-semibold text-foreground">iOS waitlist</h2>
         {w.total > 0 && (
           <a
             href="/api/admin/waitlist/csv"
-            className="ml-auto rounded-pill bg-card px-3.5 py-2 t-body-sm font-bold text-foreground hover:bg-muted"
+            className="ml-auto btn btn--glass btn--sm"
           >
             Export CSV
           </a>
@@ -44,41 +44,36 @@ export default async function AdminWaitlistPage() {
       </div>
 
       {w.total === 0 ? (
-        <p className="t-body-sm text-muted-foreground">No signups yet.</p>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">No signups yet.</p>
       ) : (
         <>
-          <div className="rounded-card bg-card divide-y divide-border">
+          <div className="card p-0 divide-y divide-border">
             {w.rows.map((r) => (
               <div key={r.email} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                <span className="t-body-sm font-semibold truncate">{r.email}</span>
+                <span className="text-[13px] leading-[18px] font-semibold truncate">{r.email}</span>
                 <div className="flex items-center gap-2">
                   <span
-                    className={[
-                      "rounded-pill px-2.5 py-1 t-micro",
-                      r.preference === "native"
-                        ? "bg-accent text-[var(--accent-ink)]"
-                        : "bg-tile text-muted-foreground",
-                    ].join(" ")}
+                    className={`chip ${r.preference === "native" ? "chip--brand" : "chip--neutral"}`}
                   >
                     {PREFERENCE_LABEL[r.preference] ?? r.preference}
                   </span>
                   {r.platform && (
-                    <span className="rounded-pill bg-tile text-muted-foreground px-2.5 py-1 t-micro">
+                    <span className="chip chip--neutral">
                       {r.platform}
                     </span>
                   )}
                   {r.source && (
-                    <span className="rounded-pill bg-tile text-muted-foreground px-2.5 py-1 t-micro">
+                    <span className="chip chip--neutral">
                       {r.source === "home_section" ? "home" : r.source}
                     </span>
                   )}
-                  <span className="t-body-sm text-muted-foreground">{ago(r.created_at)}</span>
+                  <span className="text-[13px] leading-[18px] text-muted-foreground">{ago(r.created_at)}</span>
                 </div>
               </div>
             ))}
           </div>
           {w.rows.length < w.total && (
-            <p className="t-body-sm text-muted-foreground">
+            <p className="text-[13px] leading-[18px] text-muted-foreground">
               Showing the newest {w.rows.length} of {w.total}. Export CSV for all.
             </p>
           )}

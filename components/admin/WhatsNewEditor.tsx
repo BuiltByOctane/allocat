@@ -9,7 +9,7 @@ import { WHATS_NEW_TAGS, type WhatsNewEntry, type WhatsNewTag } from "@/lib/what
 import { createWhatsNewEntry, updateWhatsNewEntry } from "@/lib/admin/whatsNew";
 
 const field =
-  "w-full rounded-tile bg-background px-3.5 py-2.5 t-body-sm border border-border outline-none focus:border-foreground/40";
+  "field-input";
 
 /**
  * Create or edit one changelog entry. Without `entry` it is the "New entry"
@@ -101,7 +101,7 @@ export function WhatsNewEditor({
             aria-pressed={tags.includes(t)}
             onClick={() => toggle(t)}
             className={[
-              "rounded-pill p-1 transition-opacity",
+              "rounded-full p-1 transition-opacity",
               tags.includes(t) ? "opacity-100 ring-2 ring-foreground/40" : "opacity-40 hover:opacity-70",
             ].join(" ")}
           >
@@ -118,11 +118,11 @@ export function WhatsNewEditor({
           onChange={(e) => setBody(e.target.value)}
           placeholder="Body (markdown)"
         />
-        <div className="rounded-tile border border-dashed border-border p-3.5 min-h-[220px] overflow-auto">
+        <div className="rounded-[var(--r-control)] border border-dashed border-border p-3.5 min-h-[220px] overflow-auto">
           {body.trim() ? (
             <Markdown source={body} />
           ) : (
-            <p className="t-body-sm text-muted-foreground">Preview</p>
+            <p className="text-[13px] leading-[18px] text-muted-foreground">Preview</p>
           )}
         </div>
       </div>
@@ -130,7 +130,7 @@ export function WhatsNewEditor({
       <div className="flex flex-wrap items-center gap-3">
         {imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- remote changelog image, unknown dimensions
-          <img src={imageUrl} alt="" className="h-16 w-auto rounded-tile border border-border" />
+          <img src={imageUrl} alt="" className="h-16 w-auto rounded-[var(--r-tile)] border border-border" />
         )}
         <input
           ref={fileRef}
@@ -163,7 +163,7 @@ export function WhatsNewEditor({
             Cancel
           </Button>
         )}
-        {msg && <p className="t-body-sm font-semibold">{msg}</p>}
+        {msg && <p className="text-[13px] leading-[18px] font-semibold">{msg}</p>}
       </div>
     </div>
   );

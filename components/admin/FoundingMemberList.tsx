@@ -16,7 +16,7 @@ export function FoundingMemberList({ data }: { data: FoundingMembersSummary }) {
   const { total, rows } = data;
 
   if (total === 0) {
-    return <p className="t-body-sm text-muted-foreground">No founding members yet.</p>;
+    return <p className="text-[13px] leading-[18px] text-muted-foreground">No founding members yet.</p>;
   }
 
   const groups = [
@@ -27,16 +27,16 @@ export function FoundingMemberList({ data }: { data: FoundingMembersSummary }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <div className="rounded-card bg-card p-4">
-          <div className="t-label-sm text-muted-foreground">Founding members</div>
+        <div className="card p-4">
+          <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Founding members</div>
           <div className="font-display text-[32px] font-bold leading-none mt-2">{total}</div>
         </div>
         {groups.map((g) => (
-          <div key={g.title} className="rounded-card bg-card p-4">
-            <div className="t-label-sm text-muted-foreground">{g.title}</div>
+          <div key={g.title} className="card p-4">
+            <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">{g.title}</div>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {g.items.map(([label, n]) => (
-                <span key={label} className="rounded-pill bg-tile px-2.5 py-1 t-micro">
+                <span key={label} className="chip chip--neutral">
                   {label} · <span className="font-mono">{n}</span>
                 </span>
               ))}
@@ -45,29 +45,29 @@ export function FoundingMemberList({ data }: { data: FoundingMembersSummary }) {
         ))}
       </div>
 
-      <div className="rounded-card bg-card divide-y divide-border">
+      <div className="card p-0 divide-y divide-border">
         {rows.map((r) => (
           <div key={r.user_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <Link
               href={`/admin/users/${r.user_id}`}
-              className="t-body-sm font-semibold truncate hover:underline underline-offset-4"
+              className="text-[13px] leading-[18px] font-semibold truncate hover:underline underline-offset-4"
             >
               {r.email}
             </Link>
             <div className="flex items-center gap-2">
               {r.source === "kofi" && (
-                <span className="rounded-pill bg-accent text-[var(--accent-ink)] px-2.5 py-1 t-micro">ko-fi</span>
+                <span className="chip chip--brand">ko-fi</span>
               )}
               {r.platform && (
-                <span className="rounded-pill bg-tile text-muted-foreground px-2.5 py-1 t-micro">{r.platform}</span>
+                <span className="chip chip--neutral">{r.platform}</span>
               )}
-              <span className="t-body-sm text-muted-foreground">{ago(r.claimed_at)}</span>
+              <span className="text-[13px] leading-[18px] text-muted-foreground">{ago(r.claimed_at)}</span>
             </div>
           </div>
         ))}
       </div>
       {rows.length < total && (
-        <p className="t-body-sm text-muted-foreground">Showing the newest {rows.length} of {total}.</p>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">Showing the newest {rows.length} of {total}.</p>
       )}
     </div>
   );

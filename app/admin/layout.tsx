@@ -23,18 +23,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await requireAdmin();
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh">
       <div className="mx-auto max-w-[1180px] px-4 py-5 md:px-8 md:py-8">
         <header className="flex items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="t-label-sm text-muted-foreground">AlloCat</div>
-            <h1 className="t-title text-foreground">Admin</h1>
-          </div>
+          <h1 className="page-title">Admin</h1>
           <div className="text-right">
-            <div className="t-body-sm text-muted-foreground">{user.email}</div>
+            <div className="text-[13px] leading-[18px] text-muted-foreground">{user.email}</div>
             <Link
               href="/dashboard"
-              className="t-body-sm font-semibold text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground"
+              className="text-[15px] leading-[20px] font-semibold text-[var(--link)]"
             >
               Back to app
             </Link>

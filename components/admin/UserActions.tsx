@@ -47,9 +47,9 @@ export function UserActions({
         </Button>
       </div>
 
-      <div className="rounded-tile border border-[var(--neg)] border-dashed p-3 flex flex-col gap-2">
-        <div className="t-label-sm text-neg">Danger zone</div>
-        <p className="t-body-sm text-muted-foreground">
+      <div className="rounded-[var(--r-control)] border border-[var(--danger)] border-dashed p-3 flex flex-col gap-2">
+        <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-[var(--danger)]">Danger zone</div>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           Deleting removes the auth user; every table cascades. Irreversible. Type{" "}
           <span className="font-mono">{email}</span> to enable.
         </p>
@@ -58,7 +58,7 @@ export function UserActions({
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             placeholder={email}
-            className="flex-1 min-w-[220px] rounded-pill bg-background px-4 py-2 t-body-sm border border-border outline-none focus:border-foreground/40"
+            className="field-input flex-1 min-w-[220px]"
           />
           <Button
             size="sm"
@@ -77,7 +77,7 @@ export function UserActions({
         </div>
       </div>
 
-      {msg && <p className="t-body-sm font-semibold">{msg}</p>}
+      {msg && <p className="text-[13px] leading-[18px] font-semibold">{msg}</p>}
     </div>
   );
 }

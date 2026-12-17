@@ -9,7 +9,7 @@
 export function Sparkline({
   values,
   height = 40,
-  stroke = "var(--accent-strong)",
+  stroke = "var(--brand)",
   fill = true,
   className = "",
 }: {

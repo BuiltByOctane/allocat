@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { searchUsers, ADMIN_USER_SORTS, type AdminUserSort, type SortDir } from "@/lib/admin/queries";
 import { ago, date, num } from "@/lib/admin/format";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { MaterialSymbol } from "@/components/ui/MaterialSymbol";
+import { Icon, type SolarIconName } from "@/components/ui/Icon";
 
 const PAGE_SIZE = 25;
 
@@ -52,10 +52,15 @@ function SortTh({ label, col, state }: { label: string; col: AdminUserSort; stat
         className={`inline-flex items-center gap-0.5 hover:text-foreground ${active ? "text-foreground" : ""}`}
       >
         {label}
-        <MaterialSymbol
-          icon={active ? (state.dir === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"}
-          className={`text-[14px] leading-none ${active ? "" : "opacity-35"}`}
-        />
+        {active ? (
+          state.dir === "asc" ? (
+            <Icon name="solar:alt-arrow-up-linear" className="text-[14px]" />
+          ) : (
+            <Icon name="solar:alt-arrow-down-linear" className="text-[14px]" />
+          )
+        ) : (
+          <Icon name="solar:sort-vertical-linear" className="text-[14px] opacity-35" />
+        )}
       </Link>
     </th>
   );
@@ -95,14 +100,14 @@ export default async function AdminUsersPage({
           name="q"
           defaultValue={q}
           placeholder="Email, name or user id"
-          className="flex-1 rounded-pill bg-card px-4 py-2.5 t-body-sm outline-none border border-border focus:border-foreground/40"
+          className="field-input flex-1"
         />
         {/* A new search resets to page 1; sort is worth carrying over. */}
         {sort !== "created_at" && <input type="hidden" name="sort" value={sort} />}
         {dir !== "desc" && <input type="hidden" name="dir" value={dir} />}
         <button
           type="submit"
-          className="rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] px-5 t-body-sm font-bold"
+          className="btn btn--primary"
         >
           Search
         </button>
@@ -118,10 +123,10 @@ export default async function AdminUsersPage({
           action={total > 0 ? { label: "Back to page 1", href: href({ page: 1 }) } : undefined}
         />
       ) : (
-        <div className="rounded-card bg-card overflow-x-auto">
+        <div className="card p-0 overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="t-label-sm text-muted-foreground">
+              <tr className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
                 <SortTh label="User" col="email" state={state} />
                 <SortTh label="Joined" col="created_at" state={state} />
                 <SortTh label="Last seen" col="last_seen_at" state={state} />
@@ -133,27 +138,27 @@ export default async function AdminUsersPage({
               {rows.map((u) => (
                 <tr key={u.id} className="border-t border-border">
                   <td className="px-4 py-3">
-                    <Link href={`/admin/users/${u.id}`} className="t-body-sm font-semibold hover:underline underline-offset-4">
+                    <Link href={`/admin/users/${u.id}`} className="text-[13px] leading-[18px] font-semibold hover:underline underline-offset-4">
                       {u.email}
                     </Link>
-                    <div className="t-body-sm text-muted-foreground">{u.full_name}</div>
+                    <div className="text-[13px] leading-[18px] text-muted-foreground">{u.full_name}</div>
                   </td>
-                  <td className="px-4 py-3 t-body-sm text-muted-foreground font-mono">{date(u.created_at)}</td>
-                  <td className="px-4 py-3 t-body-sm text-muted-foreground">{ago(u.last_seen_at)}</td>
-                  <td className="px-4 py-3 t-body-sm text-muted-foreground">{u.last_app_mode ?? "web"}</td>
+                  <td className="px-4 py-3 text-[13px] leading-[18px] text-muted-foreground font-mono">{date(u.created_at)}</td>
+                  <td className="px-4 py-3 text-[13px] leading-[18px] text-muted-foreground">{ago(u.last_seen_at)}</td>
+                  <td className="px-4 py-3 text-[13px] leading-[18px] text-muted-foreground">{u.last_app_mode ?? "web"}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-1.5 flex-wrap">
                       {!u.is_onboarded && (
-                        <span className="rounded-pill bg-[var(--warn-dim)] text-warn px-2 py-0.5 t-micro">
+                        <span className="chip chip--warning">
                           not onboarded
                         </span>
                       )}
                       {u.is_supporter && (
-                        <span className="rounded-pill bg-accent text-[var(--accent-ink)] px-2 py-0.5 t-micro">
+                        <span className="chip chip--brand">
                           supporter
                         </span>
                       )}
-                      <span className="rounded-pill bg-tile text-muted-foreground px-2 py-0.5 t-micro">
+                      <span className="chip chip--neutral">
                         {u.currency}
                       </span>
                     </div>
@@ -166,21 +171,21 @@ export default async function AdminUsersPage({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="t-body-sm text-muted-foreground">
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           {total === 0 ? "No users" : `${num(first)}–${num(last)} of ${num(total)}`}
           {q ? "" : " · newest accounts first by default"}
         </p>
 
         {pageCount > 1 && (
           <nav className="flex items-center gap-2" aria-label="Pagination">
-            <PageLink href={href({ page: page - 1 })} disabled={page <= 1} icon="chevron_left" label="Previous" />
-            <span className="t-body-sm text-muted-foreground tabular-nums">
+            <PageLink href={href({ page: page - 1 })} disabled={page <= 1} icon="solar:alt-arrow-left-linear" label="Previous" />
+            <span className="text-[13px] leading-[18px] text-muted-foreground tabular-nums">
               Page {num(page)} / {num(pageCount)}
             </span>
             <PageLink
               href={href({ page: page + 1 })}
               disabled={page >= pageCount}
-              icon="chevron_right"
+              icon="solar:alt-arrow-right-linear"
               label="Next"
             />
           </nav>
@@ -198,20 +203,20 @@ function PageLink({
 }: {
   href: string;
   disabled: boolean;
-  icon: string;
+  icon: SolarIconName;
   label: string;
 }) {
-  const base = "flex items-center justify-center size-9 rounded-pill bg-card border border-border";
+  const base = "icon-btn";
   if (disabled) {
     return (
-      <span className={`${base} text-muted-foreground opacity-40`} aria-disabled="true" aria-label={label}>
-        <MaterialSymbol icon={icon} className="text-[18px]" />
+      <span className={`${base} opacity-40`} aria-disabled="true" aria-label={label}>
+        <Icon name={icon} />
       </span>
     );
   }
   return (
-    <Link href={href} className={`${base} text-foreground hover:border-foreground/40`} aria-label={label}>
-      <MaterialSymbol icon={icon} className="text-[18px]" />
+    <Link href={href} className={base} aria-label={label}>
+      <Icon name={icon} />
     </Link>
   );
 }

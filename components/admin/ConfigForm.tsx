@@ -67,29 +67,27 @@ export function ConfigForm({
   };
 
   const field =
-    "rounded-tile bg-background px-3.5 py-2.5 t-body-sm border border-border outline-none focus:border-foreground/40";
+    "field-input";
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-card bg-card p-5 flex flex-col gap-3">
-        <h2 className="t-label text-muted-foreground">Kill switches</h2>
+      <section className="card p-5 flex flex-col gap-3">
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Kill switches</h2>
         {(Object.keys(FLAG_COPY) as Array<keyof AppFlags>).map((key) => {
           const copy = FLAG_COPY[key];
           const value = flags[key];
           return (
             <div key={key} className="flex items-start justify-between gap-4 border-t border-border pt-3 first:border-0 first:pt-0">
               <div className="min-w-0">
-                <div className="t-body-sm font-semibold">{copy.label}</div>
-                <p className="t-body-sm text-muted-foreground">{copy.hint}</p>
+                <div className="text-[13px] leading-[18px] font-semibold">{copy.label}</div>
+                <p className="text-[13px] leading-[18px] text-muted-foreground">{copy.hint}</p>
               </div>
               {typeof value === "boolean" ? (
                 <button
                   type="button"
                   onClick={() => setFlags((f) => ({ ...f, [key]: !value }))}
-                  className={[
-                    "shrink-0 rounded-pill px-3.5 py-2 t-body-sm font-bold",
-                    value ? "bg-accent text-[var(--accent-ink)]" : "bg-[var(--neg-dim)] text-neg",
-                  ].join(" ")}
+                  aria-pressed={value}
+                  className={`shrink-0 btn btn--sm ${value ? "btn--tinted" : "btn--danger-tinted"}`}
                 >
                   {value ? "On" : "Off"}
                 </button>
@@ -109,9 +107,9 @@ export function ConfigForm({
         })}
       </section>
 
-      <section className="rounded-card bg-card p-5 flex flex-col gap-3">
-        <h2 className="t-label text-muted-foreground">Android force-update</h2>
-        <p className="t-body-sm text-muted-foreground">
+      <section className="card p-5 flex flex-col gap-3">
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Android force-update</h2>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           Builds with a lower <span className="font-mono">versionCode</span> are hard-blocked by
           ForceUpdateGate. Set to 0 to disable.
         </p>
@@ -135,7 +133,7 @@ export function ConfigForm({
         <Button variant="lime" disabled={pending} loading={pending} onClick={save}>
           Save config
         </Button>
-        {msg && <span className="t-body-sm font-semibold">{msg}</span>}
+        {msg && <span className="text-[13px] leading-[18px] font-semibold">{msg}</span>}
       </div>
     </div>
   );

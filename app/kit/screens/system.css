@@ -545,3 +545,12 @@
     margin-top: 4px;
   }
 }
+
+@layer components {
+  /* Filter chips used as links (admin tabs): the current page reads as pressed. */
+  .chip-filter[aria-current="page"] {
+    color: var(--phone-bg);
+    background-color: var(--text);
+    box-shadow: none;
+  }
+}

@@ -21,20 +21,20 @@ export function Tile({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-stat bg-card p-4 flex flex-col gap-1">
-      <div className="t-label-sm text-muted-foreground">{label}</div>
+    <div className="card p-4 flex flex-col gap-1">
+      <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">{label}</div>
       <div
         className={[
           "figure text-[26px] font-mono",
-          tone === "accent" ? "text-[var(--accent-strong)]" : "",
-          tone === "warn" ? "text-warn" : "",
+          tone === "accent" ? "text-[var(--brand)]" : "",
+          tone === "warn" ? "text-[var(--warning)]" : "",
         ]
           .filter(Boolean)
           .join(" ")}
       >
         {value}
       </div>
-      {sub && <div className="t-body-sm text-muted-foreground">{sub}</div>}
+      {sub && <div className="text-[13px] leading-[18px] text-muted-foreground">{sub}</div>}
       {children}
     </div>
   );

@@ -27,19 +27,19 @@ export default async function AdminWhatsNewPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="rounded-card bg-card p-5">
-        <h2 className="t-label text-muted-foreground mb-3">New entry</h2>
+      <section className="card p-5">
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-3">New entry</h2>
         <WhatsNewEditor />
       </section>
 
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">Entries</h2>
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Entries</h2>
         {error ? (
-          <p className="t-body-sm text-neg">✕ {error.message}</p>
+          <p className="text-[13px] leading-[18px] text-[var(--danger)]">✕ {error.message}</p>
         ) : entries.length === 0 ? (
-          <p className="t-body-sm text-muted-foreground">Nothing published yet.</p>
+          <p className="text-[13px] leading-[18px] text-muted-foreground">Nothing published yet.</p>
         ) : (
-          <div className="rounded-card bg-card divide-y divide-border">
+          <div className="card p-0 divide-y divide-border">
             {entries.map((e) => (
               <WhatsNewRow key={e.id} entry={e} recipients={reach.total} />
             ))}

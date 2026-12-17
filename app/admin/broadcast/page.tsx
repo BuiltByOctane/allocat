@@ -12,20 +12,20 @@ export default async function AdminBroadcastPage() {
       <BroadcastForm />
 
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">Past campaigns</h2>
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Past campaigns</h2>
         {campaigns.length === 0 ? (
-          <p className="t-body-sm text-muted-foreground">Nothing sent yet.</p>
+          <p className="text-[13px] leading-[18px] text-muted-foreground">Nothing sent yet.</p>
         ) : (
-          <div className="rounded-card bg-card divide-y divide-border">
+          <div className="card p-0 divide-y divide-border">
             {campaigns.map((c) => (
               <div key={c.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="t-body-sm font-semibold">{c.title}</span>
-                  <span className="t-body-sm text-muted-foreground font-mono">
+                  <span className="text-[13px] leading-[18px] font-semibold">{c.title}</span>
+                  <span className="text-[13px] leading-[18px] text-muted-foreground font-mono">
                     {num(c.sent_count)} sent · {num(c.failed_count)} failed · {c.segment} · {ago(c.created_at)}
                   </span>
                 </div>
-                <p className="t-body-sm text-muted-foreground">{c.body}</p>
+                <p className="text-[13px] leading-[18px] text-muted-foreground">{c.body}</p>
               </div>
             ))}
           </div>

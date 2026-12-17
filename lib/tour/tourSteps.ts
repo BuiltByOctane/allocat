@@ -6,9 +6,9 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#dashboard-budget-summary",
       popover: {
-        title: "Monthly Budget",
+        title: "Your budget",
         description:
-          "Your total income allocation for the month. Tap the number to edit it inline. The progress bar shows how much has been spent so far.",
+          "How much is left to spend this cycle, how many days are left, and whether you're on track, spending fast or over.",
         side: "bottom",
         align: "start",
       },
@@ -16,21 +16,11 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
     {
       element: "#dashboard-budget-progress",
       popover: {
-        title: "Spending Progress",
+        title: "Spending gauge",
         description:
-          "Each tick represents ~3% of your budget. Fills left to right as you log spending across categories. Red means you've gone over.",
-        side: "top",
-        align: "start",
-      },
-    },
-    {
-      element: "#dashboard-top-spending",
-      popover: {
-        title: "Top spending",
-        description:
-          "Your biggest item spends this month at a glance. Items near or over their limit are flagged in color - tap any tile to drill in.",
-        side: "top",
-        align: "start",
+          "The arc fills as you spend. Green is on track, amber means you're spending faster than the cycle, red means you're over.",
+        side: "bottom",
+        align: "center",
       },
     },
     {
@@ -44,23 +34,23 @@ export const TOUR_STEPS: Record<TourPage, DriveStep[]> = {
       },
     },
     {
-      element: "#dashboard-net-worth-section",
+      element: "#dashboard-category-tiles",
       popover: {
-        title: "Net Worth Snapshot",
+        title: "Categories",
         description:
-          "Total Assets minus Total Liabilities. The percentage shows change from the previous month. Goes up as you save and pay down debt.",
-        side: "bottom",
+          "Each ring shows how much of that category is left this cycle. Tap one to log a spend straight into it.",
+        side: "top",
         align: "start",
       },
     },
     {
-      element: "#dashboard-goals-card",
+      element: '.tab-bar a[href="/wealth"]',
       popover: {
-        title: "Goals Summary",
+        title: "Net worth and goals",
         description:
-          "Your top 3 active savings goals at a glance. Each bar shows progress toward the target. Tap to go to the full Goals page.",
+          "Your assets, debts, net worth and savings goals live in the Wealth tab.",
         side: "top",
-        align: "start",
+        align: "center",
       },
     },
   ],

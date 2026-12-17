@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Crown, X } from "lucide-react";
+import { Icon } from "@/components/ui/Icon";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
 import { useClaimFounding, useIsFoundingMember } from "@/lib/hooks/useFoundingMember";
 import { useHaptic } from "@/lib/hooks/useHaptic";
@@ -64,43 +64,42 @@ export function FoundingBanner() {
   const error = claimErrorCopy(state);
 
   return (
-    <div className="relative flex items-center gap-2.5 rounded-card border border-border bg-card px-3 py-2.5">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-accent/15 text-accent">
-        <Crown size={15} strokeWidth={2} />
-      </div>
-      <p className="flex-1 min-w-0 text-[11.5px] font-semibold leading-snug text-foreground">
-        {claimed ? (
-          FOUNDING_CONFIRMATION
-        ) : error ? (
-          <span className="text-muted-foreground">{error}</span>
-        ) : (
-          <>
-            Premium is coming.{" "}
-            <Link href="/support" className="text-muted-foreground underline underline-offset-2">
-              Lock founding-member pricing
-            </Link>
-          </>
-        )}
-      </p>
-      {!claimed && state !== "closed" && (
-        <button
-          type="button"
-          onClick={onClaim}
-          disabled={state === "claiming"}
-          className="shrink-0 rounded-pill bg-accent px-3 py-1.5 text-[11px] font-bold text-accent-ink active:scale-95 transition-transform disabled:opacity-60"
-        >
-          {state === "claiming" ? "…" : "Claim"}
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label="Dismiss"
-        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground active:scale-90 transition-transform"
-      >
-        <X size={14} strokeWidth={2.2} />
-      </button>
-    </div>
+    <ul className="list home-promo">
+      <li>
+        <div className="row">
+          <span className="row-icon tone-yellow">
+            <Icon name="solar:crown-bold" />
+          </span>
+          <span className="row-body">
+            <span className="row-title">
+              {claimed ? (
+                FOUNDING_CONFIRMATION
+              ) : error ? (
+                <span className="text-[var(--muted)]">{error}</span>
+              ) : (
+                <>
+                  Premium is coming. <Link href="/support">Lock founding-member pricing</Link>
+                </>
+              )}
+            </span>
+          </span>
+          {!claimed && state !== "closed" && (
+            <button
+              type="button"
+              className="btn btn--tinted btn--sm"
+              onClick={onClaim}
+              disabled={state === "claiming"}
+              aria-busy={state === "claiming" || undefined}
+            >
+              {state === "claiming" ? "…" : "Claim"}
+            </button>
+          )}
+          <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" onClick={dismiss} aria-label="Dismiss">
+            <Icon name="solar:close-linear" />
+          </button>
+        </div>
+      </li>
+    </ul>
   );
 }
 

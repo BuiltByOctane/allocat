@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import type { MouseEvent } from "react";
-import { ChevronRight, Sparkles, X } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 import { TagPill } from "@/components/whats-new/TagPill";
 import { useWhatsNewUnseen } from "@/lib/hooks/useWhatsNew";
 import { WHATS_NEW_URL } from "@/lib/whats-new/format";
@@ -27,31 +26,26 @@ export function WhatsNewCard() {
   const tag = latest.tags[0];
 
   return (
-    <Link href={WHATS_NEW_URL} className="block active:scale-[0.99] transition-transform">
-      <Card compact className="relative overflow-hidden flex items-center gap-3 border border-accent/60">
-        {/* Tint layered over Card's own bg-card (two bg utilities would race on CSS order). */}
-        <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent/10" />
-        <div className="relative flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-accent text-accent-ink">
-          <Sparkles size={19} strokeWidth={2} />
-        </div>
-        <div className="relative flex-1 min-w-0">
-          <div className="t-label text-muted-foreground">New in AlloCat</div>
-          <div className="mt-0.5 flex items-center gap-1.5">
-            <span className="truncate text-[14px] font-bold text-foreground">{latest.title}</span>
-            {tag && <TagPill tag={tag} />}
-          </div>
-        </div>
-        <ChevronRight size={16} strokeWidth={2} className="relative shrink-0 text-muted-foreground" />
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Dismiss"
-          className="relative flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground active:scale-90 transition-transform"
-        >
-          <X size={14} strokeWidth={2.2} />
-        </button>
-      </Card>
-    </Link>
+    <ul className="list home-promo">
+      <li>
+        <Link href={WHATS_NEW_URL} className="row">
+          <span className="row-icon tone-purple">
+            <Icon name="solar:stars-bold" />
+          </span>
+          <span className="row-body">
+            <span className="row-subtitle">New in AlloCat</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="row-title row-title--strong truncate">{latest.title}</span>
+              {tag && <TagPill tag={tag} />}
+            </span>
+          </span>
+          <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" onClick={dismiss} aria-label="Dismiss">
+            <Icon name="solar:close-linear" />
+          </button>
+          <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+        </Link>
+      </li>
+    </ul>
   );
 }
 

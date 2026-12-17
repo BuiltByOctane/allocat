@@ -6,9 +6,13 @@ import { hasNumericText, formatCurrency } from "@/lib/number-format";
 import type { SmsTransactionRow } from "@/lib/db";
 import type { SplitPartDraft } from "@/lib/sms/split";
 import { SplitParts } from "@/components/sms/SplitParts";
+import { Icon } from "@/components/ui/Icon";
+import { categoryIcon } from "@/lib/icons/categoryIcon";
 
 export interface AllocatePickerItem {
   id: string;
+  /** Owning category (lets a sheet limit the choice to one category). */
+  categoryId?: string;
   itemName: string;
   categoryName: string;
   /** Category icon (fallback glyph). */
@@ -176,7 +180,7 @@ export function AllocateSheet({
               </div>
 
               {/* Scrollable list */}
-              <div className="overflow-y-auto overscroll-contain flex-1">
+              <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3">
                 <AllocateItemList
                   items={items}
                   chosenId={chosenItem}
@@ -281,7 +285,7 @@ export function AllocateSheet({
               </div>
 
               {/* Category list */}
-              <div className="overflow-y-auto overscroll-contain flex-1 pb-safe">
+              <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3 pb-safe">
                 <CategoryPickList
                   categories={categories}
                   onPick={onCreateNew}
@@ -304,6 +308,58 @@ interface AllocateItemListProps {
   /** Shows the "Create new item" row when set. */
   onCreateNew?: () => void;
   currency: string;
+  /** Shows an iOS search field above the list. */
+  searchable?: boolean;
+  /** Text when there are no items at all. */
+  emptyText?: string;
+}
+
+/** Item tile: the item's emoji, else a Solar glyph for its category. */
+export function ItemTile({
+  item,
+  className = "",
+}: {
+  item: Pick<AllocatePickerItem, "emoji" | "icon" | "categoryName">;
+  className?: string;
+}) {
+  if (item.emoji) {
+    return (
+      <span className={`row-icon row-icon--tint item-emoji ${className}`.trim()} aria-hidden>
+        {item.emoji}
+      </span>
+    );
+  }
+  return (
+    <span className={`row-icon row-icon--tint ${className}`.trim()} aria-hidden>
+      <Icon name={categoryIcon(item.icon, item.categoryName)} />
+    </span>
+  );
+}
+
+/** A "choose item" button styled like a field: tile + name + chevron. */
+export function ItemField({
+  item,
+  onClick,
+  label,
+  className = "",
+}: {
+  item: AllocatePickerItem | undefined;
+  onClick: () => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={`item-field ${item ? "" : "is-empty"} ${className}`.trim()}
+      aria-label={label}
+      onClick={onClick}
+    >
+      {item && <ItemTile item={item} />}
+      <span className="item-field-name">{item ? item.itemName : "Choose item"}</span>
+      <Icon name="solar:alt-arrow-right-linear" />
+    </button>
+  );
 }
 
 /** Existing budget items (+ optional create-new row) for an allocate picker. */
@@ -313,92 +369,84 @@ export function AllocateItemList({
   onChoose,
   onCreateNew,
   currency,
+  searchable = false,
+  emptyText,
 }: AllocateItemListProps) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shown = needle ? items.filter((it) => it.itemName.toLowerCase().includes(needle)) : items;
+
   return (
-    <ul className="px-2 py-2 space-y-0.5">
-      {/* Create-new — for spends not in the budget yet */}
-      {onCreateNew && (
-        <li>
-          <button
-            type="button"
-            onClick={onCreateNew}
-            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-tile text-left border border-dashed border-border text-foreground hover:bg-muted/50 active:bg-muted transition-colors"
-          >
-            <span className="material-symbols-outlined text-[20px] shrink-0">
-              add
-            </span>
-            <div>
-              <span className="text-sm font-medium block">
-                Create new item
-              </span>
-              <span className="text-[11px] text-muted-foreground block mt-0.5">
-                Not in your budget? Add it here.
-              </span>
-            </div>
-          </button>
-        </li>
+    <>
+      {searchable && (
+        <label className="picker-search">
+          <Icon name="solar:magnifier-linear" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search items"
+            autoComplete="off"
+            aria-label="Search items"
+          />
+        </label>
       )}
 
-      {items.length === 0 ? (
-        <li className="px-4 py-6 text-center text-xs text-muted-foreground">
-          No budget items this month yet.{onCreateNew ? " Create one above." : ""}
-        </li>
-      ) : (
-        items.map((it) => {
-          const isSelected = it.id === chosenId;
-          // No hint for an item with nothing planned — "₹0 left" reads as spent out.
-          const left =
-            it.planned != null && it.actual != null && it.planned > 0
-              ? Math.max(0, it.planned - it.actual)
-              : null;
-          return (
-            <li key={it.id}>
-              <button
-                type="button"
-                onClick={() => onChoose(it.id)}
-                className={`w-full flex items-center justify-between gap-2 px-4 py-3.5 rounded-tile text-left transition-colors ${
-                  isSelected
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:bg-muted/50 active:bg-muted"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  {(it.emoji || it.icon) && (
-                    <span className="text-lg leading-none shrink-0">
-                      {it.emoji || it.icon}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <span className="text-sm font-medium block truncate">
-                      {it.itemName}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground block mt-0.5 truncate">
-                      {it.categoryName}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {left != null && (
-                    <span className="figure text-[11px] text-muted-foreground">
-                      {formatCurrency(left, {
-                        code: currency,
-                        maximumFractionDigits: 0,
-                      })}{" "}
-                      left
-                    </span>
-                  )}
-                  {isSelected && (
-                    <span className="material-symbols-outlined text-foreground text-[18px]">
-                      check
-                    </span>
-                  )}
-                </div>
-              </button>
-            </li>
-          );
-        })
+      {/* Create-new — for spends not in the budget yet */}
+      {onCreateNew && (
+        <ul className="list">
+          <li>
+            <button type="button" className="row picker-create" onClick={onCreateNew}>
+              <span className="row-icon tone-blue">
+                <Icon name="solar:add-circle-bold" />
+              </span>
+              <span className="row-body">
+                <span className="row-title">Create new item</span>
+                <span className="row-subtitle">Not in your budget? Add it here.</span>
+              </span>
+            </button>
+          </li>
+        </ul>
       )}
-    </ul>
+
+      <ul className="list picker-items">
+        {shown.length === 0 ? (
+          <li className="picker-empty">
+            {needle
+              ? "No items match your search."
+              : (emptyText ?? `No budget items this month yet.${onCreateNew ? " Create one above." : ""}`)}
+          </li>
+        ) : (
+          shown.map((it) => {
+            const isSelected = it.id === chosenId;
+            // No hint for an item with nothing planned — "0 left" reads as spent out.
+            const left =
+              it.planned != null && it.actual != null && it.planned > 0 ? it.planned - it.actual : null;
+            const fmt = (n: number) => formatCurrency(n, { code: currency, maximumFractionDigits: 0, minimumFractionDigits: 0 });
+            return (
+              <li key={it.id}>
+                <button
+                  type="button"
+                  className="row"
+                  aria-pressed={isSelected}
+                  onClick={() => onChoose(it.id)}
+                >
+                  <ItemTile item={it} />
+                  <span className="row-body">
+                    <span className="row-title">{it.itemName}</span>
+                    <span className={`row-subtitle ${left != null && left < 0 ? "is-over" : ""}`}>
+                      {it.categoryName}
+                      {left != null && (left < 0 ? ` · ${fmt(-left)} over` : ` · ${fmt(left)} left`)}
+                    </span>
+                  </span>
+                  {isSelected && <Icon name="solar:check-circle-bold" className="picker-check" />}
+                </button>
+              </li>
+            );
+          })
+        )}
+      </ul>
+    </>
   );
 }
 
@@ -411,29 +459,20 @@ interface CategoryPickListProps {
 /** Category list for the create-new-item branch of an allocate picker. */
 export function CategoryPickList({ categories, onPick, emptyText }: CategoryPickListProps) {
   if (categories.length === 0) {
-    return (
-      <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-        {emptyText}
-      </p>
-    );
+    return <p className="picker-empty">{emptyText}</p>;
   }
   return (
-    <ul className="px-2 py-2 space-y-0.5">
+    <ul className="list">
       {categories.map((cat) => (
         <li key={cat.id}>
-          <button
-            type="button"
-            onClick={() => onPick(cat.id)}
-            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-tile text-left text-muted-foreground hover:bg-muted/50 active:bg-muted transition-colors"
-          >
-            {cat.icon && (
-              <span className="text-lg leading-none shrink-0">
-                {cat.icon}
-              </span>
-            )}
-            <span className="text-sm font-medium text-foreground">
-              {cat.name}
+          <button type="button" className="row" onClick={() => onPick(cat.id)}>
+            <span className="row-icon row-icon--tint" aria-hidden>
+              <Icon name={categoryIcon(cat.icon, cat.name)} />
             </span>
+            <span className="row-body">
+              <span className="row-title">{cat.name}</span>
+            </span>
+            <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
           </button>
         </li>
       ))}

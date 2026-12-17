@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getDB } from "@/lib/db";
 import { useHaptic } from "@/lib/hooks/useHaptic";
-import { MaterialSymbol } from "@/components/ui/MaterialSymbol";
+import { Icon, type SolarIconName } from "@/components/ui/Icon";
+import { Meter, type RowTone } from "@/components/kit";
 import type { DashboardEmptySource } from "@/lib/utils/dashboard-empty";
 import { readDraftPlan } from "@/lib/budget/quizDraft";
 import { IOS_SETUP_HREF, useIosShortcut } from "@/lib/shortcut/useIosShortcut";
@@ -13,7 +14,8 @@ const DISMISS_KEY = "allocat-firstrun-dismissed";
 
 export interface FirstRunItem {
   id: string;
-  icon: string;
+  icon: SolarIconName;
+  tone: RowTone;
   title: string;
   description: string;
   href: string;
@@ -77,7 +79,8 @@ export function useFirstRun(
   const items: FirstRunItem[] = [
     {
       id: "budget",
-      icon: "account_balance_wallet",
+      icon: "solar:wallet-bold",
+      tone: "blue",
       title: hasUnfinishedDraft ? `Finish your ${draftPlanName}` : "Set up your budget",
       description: hasUnfinishedDraft
         ? "We already did the math - just confirm the amounts."
@@ -88,7 +91,8 @@ export function useFirstRun(
     },
     {
       id: "asset",
-      icon: "savings",
+      icon: "solar:safe-2-bold",
+      tone: "green",
       title: "Add an asset",
       description: "Bank balance, cash, or investments you hold.",
       href: "/wealth?tab=net-worth",
@@ -96,7 +100,8 @@ export function useFirstRun(
     },
     {
       id: "debt",
-      icon: "credit_card",
+      icon: "solar:card-bold",
+      tone: "orange",
       title: "Track a debt or a loan you gave",
       description: "Money you owe, or money someone owes you.",
       href: "/wealth?tab=debt",
@@ -104,7 +109,8 @@ export function useFirstRun(
     },
     {
       id: "goal",
-      icon: "flag",
+      icon: "solar:flag-bold",
+      tone: "pink",
       title: "Set a savings goal",
       description: "Something you're putting money aside for.",
       href: "/wealth?tab=goals",
@@ -114,7 +120,8 @@ export function useFirstRun(
       ? [
           {
             id: "ios-shortcut",
-            icon: "sms",
+            icon: "solar:smartphone-bold" as const,
+            tone: "teal" as const,
             title: "Auto-log spends from bank SMS",
             description: "A one-time iPhone Shortcuts setup.",
             href: IOS_SETUP_HREF,
@@ -157,87 +164,56 @@ export default function FirstRunChecklist({
   }
 
   return (
-    <div className="mt-8 rounded-card bg-card border border-border overflow-hidden">
-      <div className="flex items-start justify-between gap-3 px-5 pt-5">
-        <div>
-          <h2 className="font-display text-[19px] font-bold tracking-[-0.02em] text-foreground">
-            Set up your money
-          </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            A few quick steps to make AlloCat yours.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleDismiss}
-          aria-label="Dismiss setup guide"
-          className="shrink-0 -mr-1 -mt-1 flex size-8 items-center justify-center rounded-full text-muted-foreground active:scale-95 transition"
-        >
-          <MaterialSymbol icon="close" className="text-[20px]" />
-        </button>
-      </div>
-
-      <div className="px-5 pt-4">
-        <div className="flex items-center gap-2">
-          <div className="h-1.5 flex-1 rounded-full bg-tile overflow-hidden">
-            <div
-              className="h-full rounded-full bg-accent transition-all"
-              style={{ width: `${(doneCount / items.length) * 100}%` }}
-            />
+    <section className="section">
+      <div className="card">
+        <div className="firstrun-head">
+          <div>
+            <h2 className="card-title">Set up your money</h2>
+            <p className="card-text">A few quick steps to make AlloCat yours.</p>
           </div>
-          <span className="text-[11px] font-bold tabular-nums text-muted-foreground">
+          <button
+            type="button"
+            className="icon-btn icon-btn--sm icon-btn--plain"
+            onClick={handleDismiss}
+            aria-label="Dismiss setup guide"
+          >
+            <Icon name="solar:close-linear" />
+          </button>
+        </div>
+        <div className="firstrun-progress">
+          <Meter value={doneCount / items.length} label="Setup progress" />
+          <span className="firstrun-count">
             {doneCount}/{items.length}
           </span>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 p-4">
+      <ul className="list firstrun-list mt-3">
         {items.map((item) => (
-          <Link
-            key={item.id}
-            href={item.href}
-            onClick={() => haptic.selection()}
-            className={`flex items-center gap-3 rounded-[14px] border p-3 transition active:scale-[0.99] ${
-              item.done
-                ? "border-border bg-tile/40 opacity-70"
-                : item.primary
-                  ? "border-transparent bg-accent/10 ring-1 ring-[var(--accent-strong)]/40"
-                  : "border-border bg-card active:bg-tile/50"
-            }`}
-          >
-            <div
-              className={`flex size-10 shrink-0 items-center justify-center rounded-[12px] ${
-                item.done
-                  ? "bg-accent text-[var(--accent-ink)]"
-                  : "bg-tile text-foreground"
-              }`}
+          <li key={item.id}>
+            <Link
+              href={item.href}
+              onClick={() => haptic.selection()}
+              className={`row row--wrap${item.done ? " is-done" : ""}`}
             >
-              <MaterialSymbol
-                icon={item.done ? "check" : item.icon}
-                className="text-[22px]"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p
-                className={`text-[14px] font-bold text-foreground ${
-                  item.done ? "line-through decoration-muted-foreground/50" : ""
-                }`}
-              >
-                {item.title}
-              </p>
-              <p className="text-[12px] text-muted-foreground leading-snug">
-                {item.description}
-              </p>
-            </div>
-            {!item.done && (
-              <MaterialSymbol
-                icon="chevron_right"
-                className="shrink-0 text-[22px] text-muted-foreground"
-              />
-            )}
-          </Link>
+              <span className={`row-icon tone-${item.done ? "gray" : item.tone}`}>
+                <Icon name={item.icon} />
+              </span>
+              <span className="row-body">
+                <span className={`row-title${item.primary && !item.done ? " row-title--strong" : ""}`}>
+                  {item.title}
+                </span>
+                <span className="row-subtitle">{item.description}</span>
+              </span>
+              {item.done ? (
+                <Icon name="solar:check-circle-bold" className="firstrun-check" label="Done" />
+              ) : (
+                <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+              )}
+            </Link>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

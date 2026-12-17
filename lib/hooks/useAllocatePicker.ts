@@ -58,6 +58,7 @@ export async function loadPickerData(): Promise<PickerData> {
     for (const item of catItems) {
       items.push({
         id: item.id,
+        categoryId: cat.id,
         itemName: item.name,
         categoryName: cat.name,
         icon: cat.icon,

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Smartphone, X } from "lucide-react";
+import { Icon } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { IOS_SETUP_HREF, useIosShortcut } from "@/lib/shortcut/useIosShortcut";
 
@@ -37,28 +37,23 @@ export function IosShortcutPrompt() {
   };
 
   return (
-    <div className="flex items-center gap-2.5 rounded-card border border-border bg-card px-3 py-2.5">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-accent/15 text-accent">
-        <Smartphone size={15} strokeWidth={2} />
-      </div>
-      <p className="flex-1 min-w-0 text-[11.5px] font-semibold leading-snug text-foreground">
-        Log spends from bank SMS automatically on iPhone.
-      </p>
-      <Link
-        href={IOS_SETUP_HREF}
-        onClick={() => haptic.light()}
-        className="shrink-0 rounded-pill bg-accent px-3 py-1.5 text-[11px] font-bold text-accent-ink active:scale-95 transition-transform"
-      >
-        Set up
-      </Link>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label="Dismiss"
-        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground active:scale-90 transition-transform"
-      >
-        <X size={14} strokeWidth={2.2} />
-      </button>
-    </div>
+    <ul className="list home-promo">
+      <li>
+        <div className="row">
+          <span className="row-icon tone-green">
+            <Icon name="solar:smartphone-bold" />
+          </span>
+          <span className="row-body">
+            <span className="row-title">Log spends from bank SMS automatically on iPhone.</span>
+          </span>
+          <Link href={IOS_SETUP_HREF} onClick={() => haptic.light()} className="btn btn--tinted btn--sm">
+            Set up
+          </Link>
+          <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" onClick={dismiss} aria-label="Dismiss">
+            <Icon name="solar:close-linear" />
+          </button>
+        </div>
+      </li>
+    </ul>
   );
 }

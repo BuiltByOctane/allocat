@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { CalendarDays, X } from "lucide-react";
+import { Icon } from "@/components/ui/Icon";
 import { BudgetCycleSheet } from "@/components/budget/BudgetCycleSheet";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
 import { useHaptic } from "@/lib/hooks/useHaptic";
@@ -51,31 +51,30 @@ export function BudgetCycleCard() {
   return (
     <>
       {!dismissed && !storedDismissed && eligible && (
-        <div className="relative flex items-center gap-2.5 rounded-card border border-border bg-card px-3 py-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              haptic.light();
-              setOpen(true);
-            }}
-            className="flex flex-1 min-w-0 items-center gap-2.5 text-left active:scale-[0.99] transition-transform"
-          >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-accent/15 text-accent">
-              <CalendarDays size={15} strokeWidth={2} />
-            </span>
-            <span className="flex-1 min-w-0 text-[11.5px] font-semibold leading-snug text-foreground">
-              Salary not on the 1st? Match your budget to payday.
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={dismiss}
-            aria-label="Dismiss"
-            className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground active:scale-90 transition-transform"
-          >
-            <X size={14} strokeWidth={2.2} />
-          </button>
-        </div>
+        <ul className="list home-promo">
+          <li>
+            <div className="row">
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.light();
+                  setOpen(true);
+                }}
+                className="pressable flex flex-1 min-w-0 items-center gap-3 text-left"
+              >
+                <span className="row-icon tone-orange">
+                  <Icon name="solar:calendar-bold" />
+                </span>
+                <span className="row-body">
+                  <span className="row-title">Salary not on the 1st? Match your budget to payday.</span>
+                </span>
+              </button>
+              <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" onClick={dismiss} aria-label="Dismiss">
+                <Icon name="solar:close-linear" />
+              </button>
+            </div>
+          </li>
+        </ul>
       )}
       <BudgetCycleSheet open={open} onClose={() => setOpen(false)} />
     </>

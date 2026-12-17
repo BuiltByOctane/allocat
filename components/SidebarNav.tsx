@@ -2,11 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { navItems, hrefForPath } from "@/lib/nav/navItems";
 import { Icon } from "@/components/ui/Icon";
 import { BrandLockup } from "@/components/brand/Brand";
+
+const HINT_KEY = "mobile-hint-dismissed";
+const HINT_EVENT = "allocat-mobile-hint";
+const readHintVisible = () => !localStorage.getItem(HINT_KEY);
+const subscribeHint = (cb: () => void) => {
+  window.addEventListener(HINT_EVENT, cb);
+  return () => window.removeEventListener(HINT_EVENT, cb);
+};
 
 /** Desktop (md+) navigation: a glass sidebar in the v2 kit style. */
 export default function SidebarNav() {
@@ -14,19 +22,15 @@ export default function SidebarNav() {
   const activeHref = hrefForPath(pathname);
   const haptic = useHaptic();
   const router = useRouter();
-  const [showMobileHint, setShowMobileHint] = useState(false);
-
-  useEffect(() => {
-    if (!localStorage.getItem("mobile-hint-dismissed")) setShowMobileHint(true);
-  }, []);
+  const showMobileHint = useSyncExternalStore(subscribeHint, readHintVisible, () => false);
 
   useEffect(() => {
     navItems.forEach((item) => router.prefetch(item.href));
   }, [router]);
 
   const dismissHint = () => {
-    localStorage.setItem("mobile-hint-dismissed", "1");
-    setShowMobileHint(false);
+    localStorage.setItem(HINT_KEY, "1");
+    window.dispatchEvent(new Event(HINT_EVENT));
   };
 
   return (

@@ -16,7 +16,7 @@ export interface FeedbackSheetProps {
 }
 
 /** App version shown in the Profile footer and sent with feedback. */
-export const APP_VERSION = "1.0.4";
+export const APP_VERSION = "2.0.0";
 const MAX_LEN = 2000;
 
 const PLACEHOLDERS: Record<FeedbackKind, string> = {

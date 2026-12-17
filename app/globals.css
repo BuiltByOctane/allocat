@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "driver.js/dist/driver.css";
 @import "./kit/tokens.css";
 @import "./kit/shell.css";
 @import "./kit/ui.css";

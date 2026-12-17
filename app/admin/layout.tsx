@@ -16,7 +16,7 @@ export const metadata: Metadata = {
  * Admin portal shell.
  *
  * Deliberately outside `app/(app)` so it inherits none of the user app: no
- * SyncProvider (no Dexie hydration of *your* budget), no TourProvider, no
+ * SyncProvider (no Dexie hydration of *your* budget), no
  * 480px mobile frame, no bottom dock.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

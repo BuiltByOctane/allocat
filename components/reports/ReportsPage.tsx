@@ -9,7 +9,6 @@ import { useMonthlyReport, useSaveReportNotes } from "@/lib/hooks/useReports";
 import { generateMonthlySummary } from "@/lib/actions/monthly-summary";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useHaptic } from "@/lib/hooks/useHaptic";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { Empty, IconBtn, NavBar, Page, PageHead } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
@@ -238,7 +237,6 @@ export default function ReportsPage() {
   const haptic = useHaptic();
   const fmt = useFormatCurrency();
   const { code: currencyCode } = useCurrency();
-  useTourDriver("reports");
 
   // Default = the budget cycle containing today; null until the user steps.
   const { period: current, startDay, isLoading: periodLoading } = useCurrentPeriod();

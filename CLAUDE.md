@@ -92,7 +92,7 @@ Changing the start day is the direct server action `setBudgetStartDay` (not queu
 ### Routing
 
 - `app/admin/*` — internal admin portal (see below). Outside `(app)` on purpose.
-- `app/(app)/*` — protected app shell. Five tabs (`lib/nav/navItems.ts`): Home `/dashboard`, Budget `/budget`, AlloCat AI `/chat` (raised centre tab), Wealth `/wealth` (segmented Net worth / Debt / Goals via `?tab=`), Profile `/profile`. `/net-worth`, `/debt`, `/goals` only `redirect("/wealth?tab=…")` (kept for old links, push payloads, shortcuts); detail pages live under `/wealth/{asset,debt,goal,lent}/…`. Activity, SMS, transactions, reports, notifications, support and what's new are Profile-owned sub-pages (`PROFILE_OWNED`). Home has no first-run checklist and there is no quick-action dock (logging is the Home quick-log card). Layout wraps in `TourProvider` → `SyncProvider`, with mobile-first 480px frame and `md:` desktop layout.
+- `app/(app)/*` — protected app shell. Five tabs (`lib/nav/navItems.ts`): Home `/dashboard`, Budget `/budget`, AlloCat AI `/chat` (raised centre tab), Wealth `/wealth` (segmented Net worth / Debt / Goals via `?tab=`), Profile `/profile`. `/net-worth`, `/debt`, `/goals` only `redirect("/wealth?tab=…")` (kept for old links, push payloads, shortcuts); detail pages live under `/wealth/{asset,debt,goal,lent}/…`. Activity, SMS, transactions, reports, notifications, support and what's new are Profile-owned sub-pages (`PROFILE_OWNED`). Home has no first-run checklist and there is no quick-action dock (logging is the Home quick-log card). Layout wraps in `SyncProvider`, with mobile-first 480px frame and `md:` desktop layout.
 - `app/auth/*` — login / signup / oauth callback.
 - `app/onboarding/page.tsx` — post-signup flow.
 - `app/share-target/` — PWA Web Share Target route (manifest `share_target` posts here); it redirects to `/dashboard?shared=…`, where the Home quick-log card (`components/dashboard/QuickLogCard.tsx`) parses it with `lib/ai/parseSpend.ts`.
@@ -191,10 +191,6 @@ Year-end recap at `/wrapped` (in `PROTECTED_PREFIXES`): graph-paper story slides
 - **Preview** with sample data in dev: `/dev/wrapped?v=full|manual|fresh`, banner at `?v=banner` (404 outside `next dev`).
 - 3D stickers: 3dicons.co premium (CC0) in `public/wrapped/3d/`.
 
-### Onboarding tour
-
-Driver.js tour managed by `lib/tour/` — `TourContext` persists `{ enabled, seenPages }` in `localStorage` under `allocat-tour-state`. Add new pages by extending `tourSteps.ts` + `types.ts`.
-
 ### Native Android + SMS transaction tracking (Android-only)
 
 The native app runs in **remote-URL WebView mode** (`capacitor.config.ts`): the shell loads the deployed Next.js app over the network, so SSR, server actions and the offline-first IDB layer work unchanged — no web assets are bundled (`webDir: "public"` is a CLI formality). `components/pwa/NativeShell.tsx` calls `SplashScreen.hide()` once mounted (auto-hide is disabled so users don't see a blank WebView during load).
@@ -225,7 +221,7 @@ Keep commit messages short and precise. No detailed explanations/bodies needed f
 
 v2 iOS-style kit. Design source of truth: `../allocat-design` (static HTML mockups + page CSS; rules in `../allocat-design/KIT.md` — read it before UI work).
 
-- **CSS kit** in `app/kit/`: `tokens.css` (colours, glass, type, radii, motion), `ui.css` (shared components: `.card`, `.list > li > .row`, `.btn--*`, `.chip`, `.segmented`, `.meter`, `.field`, `.sheet`, `.empty`, `.callout`…), `shell.css` (page frame, tab bar, sidebar, sheets as fixed overlays), `screens/<screen>.css` (one per screen, class names identical to the design; `system.css` = prompts, gates, tour popover, festive). All imported from `app/globals.css`, which also keeps a few legacy Tailwind aliases (`bg-card`, `text-muted-foreground`…) mapped onto v2 tokens. Colours only from tokens; never `tabular-nums`; one primary button per view.
+- **CSS kit** in `app/kit/`: `tokens.css` (colours, glass, type, radii, motion), `ui.css` (shared components: `.card`, `.list > li > .row`, `.btn--*`, `.chip`, `.segmented`, `.meter`, `.field`, `.sheet`, `.empty`, `.callout`…), `shell.css` (page frame, tab bar, sidebar, sheets as fixed overlays), `screens/<screen>.css` (one per screen, class names identical to the design; `system.css` = prompts, gates, festive). All imported from `app/globals.css`, which also keeps a few legacy Tailwind aliases (`bg-card`, `text-muted-foreground`…) mapped onto v2 tokens. Colours only from tokens; never `tabular-nums`; one primary button per view.
 - **React layer** `components/kit/index.tsx`: `Page`, `PageHead`, `NavBar`, `Section`, `Caption`, `List`, `Row`, `IconBtn`, `Switch`, `Segmented`, `ChipFilters`, `Meter`, `StatTiles`, `Empty`, `Callout`, `Sheet` (vaul). Tab roots use `<Page tabbed>`, sub-pages `<Page>` + `<NavBar>`.
 - **Icons**: Solar only, via `components/ui/Icon` (`<Icon name="solar:wallet-bold" />`), rendered from the bundled `lib/icons/solar-subset.json` (offline, no fetch). Names must be string literals: `scripts/icons/build-solar-subset.mjs` collects them (runs before `dev`/`build`, or `npm run icons`) and fails on a name Solar lacks. Commit the regenerated JSON. Linear in nav/buttons, bold in row tiles.
 - **Logo**: `components/brand/Brand.tsx` (`BrandMark`, `BrandWordmark`, `BrandLockup`, `currentColor`). `node scripts/brand/build-icons.mjs` regenerates every app icon, favicon and splash from `public/brand/`. Never use another logo image.

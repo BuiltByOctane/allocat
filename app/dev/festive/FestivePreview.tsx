@@ -6,7 +6,7 @@ import BottomNav from "@/components/BottomNav";
 import SidebarNav from "@/components/SidebarNav";
 import { FestiveBackdrop } from "@/components/festive/FestiveBackdrop";
 import { CurrencyProvider } from "@/lib/providers/CurrencyProvider";
-import { mockDashboardData } from "@/lib/tour/mockData";
+import { mockDashboardData } from "./mockDashboard";
 
 /** /dev/festive → Home; /dev/festive?v=profile → Profile (with the Festive toggle). */
 export function FestivePreview({ view }: { view: "dashboard" | "profile" }) {

@@ -179,8 +179,6 @@ interface BudgetPageProps {
   defaultYear: number;
   /** Asks a never-chosen account for its start day before the first row is created. */
   startDayGate: StartDayGate<BudgetCreateIntent>;
-  /** Tour sample data: no IDB reads or writes for its fake categories. */
-  demo?: boolean;
 }
 
 /** `--row-color` for a category: its chosen colour, else the kit tone by position. */
@@ -189,7 +187,7 @@ function categoryPaint(color: string | null | undefined, index: number): { class
   return { className: `tone-${categoryTone(index)}` };
 }
 
-export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGate, demo = false }: BudgetPageProps) {
+export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGate }: BudgetPageProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -410,7 +408,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     queries: data.categories.map((cat) => ({
       queryKey: categoryDataKey(cat.id),
       queryFn: async () => (await getCategoryFromIDB(cat.id)) ?? getCategoryData(cat.id),
-      enabled: !demo,
     })),
   });
 
@@ -457,9 +454,9 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     }
   });
   useEffect(() => {
-    if (demo || !isHydrated || !seedKey) return;
+    if (!isHydrated || !seedKey) return;
     seedStarter();
-  }, [demo, isHydrated, seedKey]);
+  }, [isHydrated, seedKey]);
 
   // ─── Selected category (?category=<id>) ────────────────────────────────────
 
@@ -1015,18 +1012,16 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             )}
           </section>
 
-          {!demo && (
-            <section className="section">
-              <h2 className="section-caption">Template</h2>
-              <TemplateControl
-                budgetId={effectiveBudgetId}
-                templateId={data.templateId}
-                onSaveTemplate={openSaveTemplate}
-                onEditTemplate={openEditTemplate}
-                onUpdateTemplate={openUpdateTemplate}
-              />
-            </section>
-          )}
+          <section className="section">
+            <h2 className="section-caption">Template</h2>
+            <TemplateControl
+              budgetId={effectiveBudgetId}
+              templateId={data.templateId}
+              onSaveTemplate={openSaveTemplate}
+              onEditTemplate={openEditTemplate}
+              onUpdateTemplate={openUpdateTemplate}
+            />
+          </section>
 
           <div
             className={`budget-edit-bar${liveUnassigned < 0 ? " is-over" : liveUnassigned === 0 ? " is-zero" : ""}`}

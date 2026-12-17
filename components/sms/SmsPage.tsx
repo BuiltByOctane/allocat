@@ -25,7 +25,6 @@ import { matchMerchantRule } from "@/lib/sms/match";
 import { useAddBudgetItem } from "@/lib/hooks/useBudget";
 import { useSplitTransaction } from "@/lib/hooks/useSplitTransaction";
 import type { SplitPartDraft } from "@/lib/sms/split";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
 import {
   ItemDetailSheet,
   NEW_ITEM_ID,
@@ -75,7 +74,6 @@ type PendingConfirm = { kind: "delete" | "report"; txn: SmsTransactionRow } | nu
 
 export default function SmsPage() {
   const qc = useQueryClient();
-  useTourDriver("sms");
   const { data: pending, isLoading } = usePendingSms();
   const categorize = useCategorizeSms();
   const split = useSplitTransaction();

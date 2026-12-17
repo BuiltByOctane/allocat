@@ -6,9 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import BudgetPage, { type BudgetCreateIntent } from "@/components/budget/BudgetPage";
 import { useStartDayGate } from "@/components/budget/useStartDayGate";
 import { useBudgetData } from "@/lib/hooks/useBudget";
-import { useTour } from "@/lib/tour/useTour";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
-import { mockBudgetData } from "@/lib/tour/mockData";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
 import { useSync } from "@/lib/hooks/useSync";
 import { getStartDayIDB, getStoredPeriodsIDB } from "@/lib/budget/periodIDB";
@@ -47,9 +44,6 @@ function BudgetSkeleton() {
 
 function BudgetContent() {
   const searchParams = useSearchParams();
-  const tour = useTour();
-  const tourActive = tour.isPageTourActive("budget");
-  useTourDriver("budget");
 
   const router = useRouter();
   const { isHydrated } = useSync();
@@ -93,10 +87,10 @@ function BudgetContent() {
 
   // Without a URL label, wait for the resolved cycle so the calendar-month
   // fallback never fetches (and flashes) the wrong budget.
-  if (waitForPeriod && !tourActive) return <><BudgetSkeleton />{startDayGate.sheet}</>;
-  if (isLoading && !tourActive) return <><BudgetSkeleton />{startDayGate.sheet}</>;
+  if (waitForPeriod) return <><BudgetSkeleton />{startDayGate.sheet}</>;
+  if (isLoading) return <><BudgetSkeleton />{startDayGate.sheet}</>;
 
-  if (isError || (!data && !tourActive)) {
+  if (isError || (!data)) {
     return (
       <Page tabbed className="budget">
         <section className="section">
@@ -112,9 +106,7 @@ function BudgetContent() {
     );
   }
 
-  const displayData = tourActive
-    ? { ...mockBudgetData, month: selectedMonth, year: selectedYear }
-    : data!;
+  const displayData = data!;
 
   return (
     <>
@@ -123,7 +115,6 @@ function BudgetContent() {
         defaultMonth={selectedMonth}
         defaultYear={selectedYear}
         startDayGate={startDayGate}
-        demo={tourActive}
       />
       {startDayGate.sheet}
     </>

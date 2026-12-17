@@ -30,12 +30,12 @@ export function GoalGlyph({ icon }: { icon?: string | null }) {
 }
 
 /** Wealth → Goals panel (allocat-design insights.html #goals-panel). */
-export default function GoalsPage({ overrideGoals }: { overrideGoals?: GoalRow[] }) {
+export default function GoalsPage() {
   const haptic = useHaptic();
   const fmt = useFormatCurrency();
   const dates = useWealthDates();
   const { data: fetched = [], isLoading } = useGoalsData();
-  const goals = (overrideGoals ?? fetched) as GoalRow[];
+  const goals = fetched as GoalRow[];
   const addGoal = useAddGoal();
   const addEntry = useAddAssetEntry();
   const [tab, setTab] = useState<"active" | "achieved">("active");
@@ -75,7 +75,7 @@ export default function GoalsPage({ overrideGoals }: { overrideGoals?: GoalRow[]
     />
   );
 
-  if (isLoading && !overrideGoals) return <PanelSkeleton />;
+  if (isLoading) return <PanelSkeleton />;
 
   if (goals.length === 0) {
     return (

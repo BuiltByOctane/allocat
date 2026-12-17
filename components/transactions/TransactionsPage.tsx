@@ -10,7 +10,6 @@ import { ItemTile } from "@/components/sms/AllocateSheet";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useAllTransactions } from "@/lib/hooks/useSmsTransactions";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
 import { fitFontSize } from "@/lib/utils/fitText";
 import { groupByLabel } from "@/lib/notify/inboxFormat";
 import type { SmsTransactionRow } from "@/lib/db";
@@ -101,7 +100,6 @@ function sourceLabel(t: SmsTransactionRow): string {
 type SourceFilter = "all" | "sms" | "manual";
 
 export default function TransactionsPage() {
-  useTourDriver("transactions");
   const { data: txns, isLoading } = useAllTransactions();
   const { data: lookup } = useQuery({
     queryKey: LOOKUP_KEY,

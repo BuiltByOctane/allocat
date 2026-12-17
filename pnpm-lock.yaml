@@ -59,9 +59,6 @@ importers:
       dexie:
         specifier: ^4.4.1
         version: 4.4.1
-      driver.js:
-        specifier: ^1.4.0
-        version: 1.4.0
       emoji-picker-react:
         specifier: ^4.19.1
         version: 4.19.1(react@19.2.3)
@@ -2027,9 +2024,6 @@ packages:
   dot-prop@9.0.0:
     resolution: {integrity: sha512-1gxPBJpI/pcjQhKgIU91II6Wkay+dLcN3M6rf2uwP8hRur3HtQXjVrdAK3sjC0piaEuxzMwjXChcETiJl47lAQ==}
     engines: {node: '>=18'}
-
-  driver.js@1.4.0:
-    resolution: {integrity: sha512-Gm64jm6PmcU+si21sQhBrTAM1JvUrR0QhNmjkprNLxohOBzul9+pNHXgQaT9lW84gwg9GMLB3NZGuGolsz5uew==}
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
@@ -5815,8 +5809,6 @@ snapshots:
   dot-prop@9.0.0:
     dependencies:
       type-fest: 4.41.0
-
-  driver.js@1.4.0: {}
 
   dunder-proto@1.0.1:
     dependencies:

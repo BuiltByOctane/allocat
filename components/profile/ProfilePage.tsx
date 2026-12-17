@@ -21,7 +21,6 @@ import { signOut, deleteAccount } from "@/lib/actions/auth";
 import { clearClientSession } from "@/lib/auth/clearSession";
 import { useSyncContext } from "@/lib/providers/SyncProvider";
 import { useProfile } from "@/lib/hooks/useProfile";
-import { useTour } from "@/lib/tour/useTour";
 import {
   confirmAutoAllocate,
   setConfirmAutoAllocate,
@@ -48,7 +47,6 @@ const subscribeNoop = () => () => {};
 export default function ProfilePage() {
   const { data: profile } = useProfile();
   const { engine } = useSyncContext();
-  const tour = useTour();
   const isFoundingMember = useIsFoundingMember();
   const iosShortcut = useIosShortcut();
   const { unseen: whatsNewUnseen } = useWhatsNewUnseen();
@@ -186,27 +184,6 @@ export default function ProfilePage() {
           )}
           {/* Custom sound is Android-native; the web Notification API can't set one. */}
           {isNative && <NotificationSoundRow />}
-        </List>
-      </Section>
-
-      <Section>
-        <Caption>Guided tours</Caption>
-        <List>
-          <SwitchRow
-            icon="solar:map-point-bold"
-            tone="mint"
-            title="Show section guides"
-            subtitle="A short walkthrough on first visit"
-            checked={tour.enabled}
-            onChange={(next) => tour.setEnabled(next)}
-          />
-          <Row
-            icon="solar:restart-bold"
-            tone="gray"
-            title="Replay guided tours"
-            onClick={() => tour.resetTour()}
-            chevron
-          />
         </List>
       </Section>
 

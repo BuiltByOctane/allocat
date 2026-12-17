@@ -25,11 +25,7 @@ function monthKey(m: SelectedMonth) {
   return `${m.year}-${m.month}`;
 }
 
-interface ActivityPageProps {
-  overrideLogs?: ActivityLogRow[];
-}
-
-export default function ActivityPage({ overrideLogs }: ActivityPageProps) {
+export default function ActivityPage() {
   const { def } = useCurrency();
   const locale = def.locale;
   const [now] = useState(() => Date.now());
@@ -40,7 +36,7 @@ export default function ActivityPage({ overrideLogs }: ActivityPageProps) {
   const [selectedLog, setSelectedLog] = useState<ActivityLogRow | null>(null);
 
   const { data: fetchedLogs, isLoading, availableMonths } = useActivityLogs(filter);
-  const logs = overrideLogs ?? fetchedLogs ?? [];
+  const logs = fetchedLogs ?? [];
   // Calendar days, like the rest of the activity log (not budget cycles).
   const groups = groupByLabel(logs, (l) => notificationGroup(new Date(l.created_at).getTime(), now, locale));
 
@@ -83,14 +79,14 @@ export default function ActivityPage({ overrideLogs }: ActivityPageProps) {
       </Section>
 
       <div id="activity-log-list" className="activity-list" aria-live="polite">
-        {isLoading && !overrideLogs && (
+        {isLoading && (
           <div className="skel-stack" aria-busy="true" aria-label="Loading">
             <span className="skel" style={{ height: 18, width: 110 }} />
             <span className="skel" style={{ height: 240, borderRadius: 20 }} />
           </div>
         )}
 
-        {!(isLoading && !overrideLogs) && groups.length === 0 && (
+        {!isLoading && groups.length === 0 && (
           <Empty icon="solar:history-bold" title="No activity yet" text="Actions you take will appear here." />
         )}
 

@@ -10,8 +10,6 @@ import { PushRegistration } from "@/components/pwa/PushRegistration";
 import { SheetScrollLock } from "@/components/pwa/SheetScrollLock";
 import { KeyboardInset } from "@/components/pwa/KeyboardInset";
 import { NativeSetup } from "@/components/pwa/NativeSetup";
-import { TourPrompt } from "@/components/tour/TourPrompt";
-import { TourProvider } from "@/lib/tour/TourContext";
 import { CurrencyProvider } from "@/lib/providers/CurrencyProvider";
 import { CarryController } from "@/components/budget/CarryController";
 import { BudgetReminderController } from "@/components/budget/BudgetReminderController";
@@ -25,7 +23,6 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <TourProvider>
     <SyncProvider>
     <CurrencyProvider>
       <div
@@ -48,7 +45,6 @@ export default async function AppLayout({
         <ShortcutReconcilerGate />
         <PushRegistration />
         <SheetScrollLock />
-        <TourPrompt />
         <NativeSetup />
         <AppBadgeReset />
         <CarryController />
@@ -57,6 +53,5 @@ export default async function AppLayout({
       </div>
     </CurrencyProvider>
     </SyncProvider>
-    </TourProvider>
   );
 }

@@ -3,9 +3,6 @@
 import DashboardPage, { HomeHead } from "@/components/dashboard/DashboardPage";
 import { Empty, Page } from "@/components/kit";
 import { useDashboardData } from "@/lib/hooks/useDashboard";
-import { useTour } from "@/lib/tour/useTour";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
-import { mockDashboardData } from "@/lib/tour/mockData";
 
 function DashboardSkeleton() {
   return (
@@ -43,13 +40,10 @@ function DashboardSkeleton() {
 
 export default function Dashboard() {
   const { data, isLoading, isError, refetch } = useDashboardData();
-  const tour = useTour();
-  const tourActive = tour.isPageTourActive("dashboard");
-  useTourDriver("dashboard");
 
-  if (isLoading && !tourActive) return <DashboardSkeleton />;
+  if (isLoading) return <DashboardSkeleton />;
 
-  if (isError || (!data && !tourActive)) {
+  if (isError || (!data)) {
     return (
       <Page tabbed className="home">
         <HomeHead />
@@ -65,7 +59,7 @@ export default function Dashboard() {
     );
   }
 
-  const displayData = tourActive ? mockDashboardData : data!;
+  const displayData = data!;
 
   return <DashboardPage data={displayData} />;
 }

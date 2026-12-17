@@ -1,7 +1,6 @@
 "use client";
 
 import DashboardPage, { HomeHead } from "@/components/dashboard/DashboardPage";
-import FirstRunChecklist, { useFirstRun } from "@/components/dashboard/FirstRunChecklist";
 import { Empty, Page } from "@/components/kit";
 import { useDashboardData } from "@/lib/hooks/useDashboard";
 import { useTour } from "@/lib/tour/useTour";
@@ -47,7 +46,6 @@ export default function Dashboard() {
   const tour = useTour();
   const tourActive = tour.isPageTourActive("dashboard");
   useTourDriver("dashboard");
-  const firstRun = useFirstRun(data);
 
   if (isLoading && !tourActive) return <DashboardSkeleton />;
 
@@ -68,17 +66,6 @@ export default function Dashboard() {
   }
 
   const displayData = tourActive ? mockDashboardData : data!;
-
-  // While the setup guide is active, show ONLY the guide (not the dashboard
-  // underneath) until the user finishes every step or dismisses it.
-  if (!tourActive && firstRun.visible) {
-    return (
-      <Page tabbed className="home">
-        <HomeHead />
-        <FirstRunChecklist items={firstRun.items} doneCount={firstRun.doneCount} onDismiss={firstRun.dismiss} />
-      </Page>
-    );
-  }
 
   return <DashboardPage data={displayData} />;
 }

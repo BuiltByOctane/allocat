@@ -55,7 +55,7 @@ function daysLeftText(n: number): string {
   return n === 1 ? "1 day" : `${n} days`;
 }
 
-/** "Hey {first name}," + bell (and the founding crown). Shared with the first-run guide. */
+/** "Hey {first name}," + bell (and the founding crown). */
 export function HomeHead() {
   const { data: profile } = useProfile();
   const isFoundingMember = useIsFoundingMember();

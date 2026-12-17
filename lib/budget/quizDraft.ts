@@ -2,7 +2,7 @@ import type { QuizPlan } from "@/lib/budget/quizMapping";
 
 /**
  * Lightweight local persistence for a quiz plan the user built but didn't
- * save ("Not now — keep it for later"). Re-offered by FirstRunChecklist and
+ * save ("Not now — keep it for later"). Re-offered on the Budget tab and
  * pre-filled into BudgetQuickSetup. Best-effort: never throws, no-ops on the
  * server (SSR) or when localStorage is unavailable.
  */

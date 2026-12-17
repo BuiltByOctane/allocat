@@ -17,6 +17,16 @@ const nextConfig: NextConfig = {
       "./app/api/wrapped/card/[token]/fonts/*",
     ],
   },
+  // Net worth, Debt and Goals are panels of the Wealth tab now. Redirect at the
+  // edge so old links, push payloads and installed shortcuts land without a
+  // flash (the page files also redirect, as a fallback).
+  async redirects() {
+    return [
+      { source: "/net-worth", destination: "/wealth?tab=net-worth", permanent: false },
+      { source: "/debt", destination: "/wealth?tab=debt", permanent: false },
+      { source: "/goals", destination: "/wealth?tab=goals", permanent: false },
+    ];
+  },
   async rewrites() {
     const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
     const assets = host.replace("://us.i.", "://us-assets.i.").replace("://eu.i.", "://eu-assets.i.");

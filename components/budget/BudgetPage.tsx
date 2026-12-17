@@ -12,7 +12,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { Caption, IconBtn, Meter, NavAction, Page, Sheet } from "@/components/kit";
+import { Caption, IconBtn, NavAction, Page, Sheet } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
 import { BottomSheetSelect } from "@/components/ui/BottomSheetSelect";
@@ -48,6 +48,7 @@ import BudgetEmptyState from "@/components/budget/BudgetEmptyState";
 import { BudgetSetupSheet } from "@/components/budget/BudgetSetupSheet";
 import { BudgetQuickSetup } from "@/components/budget/BudgetQuickSetup";
 import { CategoryRing, categoryTone } from "@/components/budget/CategoryRing";
+import { BudgetHero } from "@/components/budget/BudgetHero";
 import { CategorySheet, type CategorySheetTarget } from "@/components/budget/CategorySheet";
 import { useSyncCategoryAllocation } from "@/components/budget/useBudgetEdits";
 import { readDraftPlan, type QuizDraft } from "@/lib/budget/quizDraft";
@@ -689,40 +690,39 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
 
       {!editing ? (
         <>
-          <section className="section budget-plan-section">
-            <div
-              id="budget-hero-section"
-              className={`card budget-plan-card${overAssigned ? " is-over" : ""}`}
-              aria-label="Budget plan"
-            >
-              <div className="budget-plan-row">
-                <div>
-                  <span className="budget-key">Budget</span>
-                  <TotalField value={data.totalBudget} locale={locale} onSave={handleUpdateBudget} />
-                </div>
-                <div className="budget-plan-end">
-                  <span className="budget-key">{overAssigned ? "Over-assigned" : "Not assigned"}</span>
-                  <span
-                    className="budget-big"
-                    style={{ fontSize: fitFontSize(fmt(Math.abs(unassigned)), 20, 13, 9) }}
-                  >
-                    {fmt(Math.abs(unassigned))}
-                  </span>
-                </div>
+          <BudgetHero
+            month={defaultMonth}
+            year={defaultYear}
+            spent={allItems.reduce((sum, i) => sum + i.actual, 0)}
+            budget={data.totalBudget}
+          />
+
+          {hasCategories && (
+            <section className="section budget-assign-section" id="budget-hero-section">
+              <div className={`card budget-assign${overAssigned ? " is-over" : ""}`} aria-label="Budget plan">
+                <svg className="budget-assign-ring" viewBox="0 0 52 52" aria-hidden>
+                  <circle className="budget-assign-track" cx="26" cy="26" r="22" pathLength={100} />
+                  <circle
+                    className="budget-assign-fill"
+                    cx="26"
+                    cy="26"
+                    r="22"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={100 - Math.min(100, assignedShare * 100)}
+                  />
+                </svg>
+                <p className="budget-assign-title">
+                  {overAssigned ? `${fmt(-unassigned)} over-assigned` : `${fmt(unassigned)} not assigned`}
+                </p>
               </div>
-              <div id="budget-spend-meter">
-                <Meter value={assignedShare} label="Assigned" />
-              </div>
-              <p className="budget-plan-foot">
-                {fmt(assigned)} assigned to {allItems.length} {allItems.length === 1 ? "item" : "items"}
-              </p>
               {totalError && (
                 <p className="budget-plan-error" role="alert">
                   {totalError}
                 </p>
               )}
-            </div>
-          </section>
+            </section>
+          )}
 
           {!hasCategories ? (
             <section className="section">
@@ -740,8 +740,8 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                   {categories.map((cat, i) => {
                     const { planned, spent, left, leftShare } = cat.totals;
                     const over = planned > 0 && left < 0;
-                    const spentText = fmt(spent);
-                    const leftText = planned === 0 ? "No budget" : over ? `${fmt(-left)} over` : `/ ${fmt(left)} left`;
+                    const leftText = planned === 0 ? "No budget" : over ? `${fmt(-left)} over` : `${fmt(left)} left`;
+                    const totalText = planned === 0 ? "Nothing planned" : `/ ${fmt(planned)}`;
                     return (
                       <button
                         key={cat.id}
@@ -750,7 +750,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                         className={`cat-card ${cat.paint.className}${over ? " is-over" : ""}`}
                         style={cat.paint.style}
                         aria-pressed={i === selectedIndex}
-                        aria-label={`${cat.name}: ${spentText} spent, ${leftText.replace(/^\/ /, "")}`}
+                        aria-label={`${cat.name}: ${leftText}${planned > 0 ? ` of ${fmt(planned)}` : ""}, ${fmt(spent)} spent`}
                         onClick={() => selectCategory(cat.id)}
                       >
                         <CategoryRing leftShare={leftShare} over={over}>
@@ -759,10 +759,10 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                           </span>
                         </CategoryRing>
                         <span className="cat-card-name">{cat.name}</span>
-                        <span className="cat-card-spent" style={{ fontSize: fitFontSize(spentText, 20, 12, 9) }}>
-                          {spentText}
+                        <span className="cat-card-left" style={{ fontSize: fitFontSize(leftText, 20, 12, 9) }}>
+                          {leftText}
                         </span>
-                        <span className="cat-card-left">{leftText}</span>
+                        <span className="cat-card-total">{totalText}</span>
                       </button>
                     );
                   })}
@@ -1122,56 +1122,6 @@ function ItemRow({
 }
 
 /** Planning-card total: tap to type a new total, Enter/blur saves. */
-function TotalField({ value, locale, onSave }: { value: number; locale: string; onSave: (v: number) => void }) {
-  const fmt = useFormatCurrency();
-  const haptic = useHaptic();
-  const [text, setText] = useState<string | null>(null);
-  const label = fmt(value);
-
-  if (text === null) {
-    return (
-      <button
-        type="button"
-        className="budget-big"
-        style={{ fontSize: fitFontSize(label, 26, 15, 9) }}
-        aria-label={`Budget total ${label}. Tap to change`}
-        onClick={() => {
-          haptic.light();
-          setText(amountToInput(value, locale));
-        }}
-      >
-        {label}
-      </button>
-    );
-  }
-
-  const save = () => {
-    const next = parseAmountInput(text, locale);
-    setText(null);
-    if (next !== value) {
-      haptic.success();
-      onSave(next);
-    }
-  };
-
-  return (
-    <input
-      className="budget-total-inline"
-      inputMode="decimal"
-      autoComplete="off"
-      autoFocus
-      aria-label="Budget total"
-      placeholder="0"
-      value={text}
-      onChange={(e) => setText(formatAmountInput(e.target.value, locale))}
-      onBlur={save}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") setText(null);
-      }}
-    />
-  );
-}
 
 // ─── Template control (edit mode) ─────────────────────────────────────────────
 

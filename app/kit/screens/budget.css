@@ -243,7 +243,7 @@ button.budget-big {
   font-weight: 500;
 }
 
-.cat-card-spent {
+.cat-card-left {
   max-width: 100%;
   margin-top: auto;
   padding-top: 14px;
@@ -256,7 +256,7 @@ button.budget-big {
   letter-spacing: -0.02em;
 }
 
-.cat-card-left {
+.cat-card-total {
   max-width: 100%;
   margin-top: 2px;
   overflow: hidden;
@@ -268,8 +268,175 @@ button.budget-big {
 }
 
 .cat-card.is-over .cat-card-left {
-  font-weight: 600;
   color: var(--danger);
+}
+
+/* ---------- Spending hero, chart and assignment pill (budget.html) ---------- */
+
+.budget-hero-label {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.budget-hero {
+  margin: 8px calc(var(--gutter) * -1) 0;
+  text-align: center;
+}
+
+.budget-hero-figure {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 54px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.budget-hero-trend {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.budget-chart {
+  display: block;
+  width: 100%;
+  height: 140px;
+  margin-top: 10px;
+  color: var(--brand);
+  overflow: visible;
+}
+
+.budget-chart-area {
+  }
+
+.budget-chart-line {
+  fill: none;
+    stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--brand) 45%, transparent));
+}
+
+.budget-chart-ahead {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 2 6;
+  opacity: 0.6;
+}
+
+.budget-chart-limit {
+  stroke: var(--separator);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.budget-chart-limit-label {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  text-anchor: end;
+}
+
+.budget-chart-halo {
+  fill: currentColor;
+  opacity: 0.18;
+}
+
+.budget-chart-dot {
+  fill: currentColor;
+  stroke: var(--phone-bg);
+  stroke-width: 2;
+}
+
+.budget-chart-axis {
+  position: relative;
+  height: 18px;
+  margin-top: 4px;
+}
+
+.budget-chart-axis[hidden] {
+  display: none;
+}
+
+.budget-chart-tick {
+  position: absolute;
+  top: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.budget-chart-tick.is-middle {
+  transform: translateX(-50%);
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.budget-chart-tick.is-end {
+  transform: translateX(-100%);
+}
+
+.budget-assign-section {
+  margin-top: 12px;
+}
+
+.budget-assign {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+}
+
+.budget-assign-ring {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+
+.budget-assign-track,
+.budget-assign-fill {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.budget-assign-track {
+  stroke: var(--fill-strong);
+}
+
+.budget-assign-fill {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.budget-assign.is-over .budget-assign-fill {
+  stroke: var(--danger);
+}
+
+.budget-assign-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 590;
+}
+
+.budget-assign.is-over .budget-assign-title {
+  color: var(--danger);
+}
+
+.budget-hero-figure {
+  overflow-wrap: anywhere;
+}
+
+.budget-hero-figure.is-muted {
+  color: var(--muted);
 }
 
 /* ---------- Item rows ---------- */

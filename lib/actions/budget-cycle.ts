@@ -25,7 +25,7 @@ export type SetBudgetStartDayResult =
 const GENERIC_ERROR = "Couldn't change your budget cycle. Please try again.";
 
 /**
- * Switch the user's budget cycle start day (1–28) — or save it for the first
+ * Switch the user's budget cycle start day (1–28, or 31 = last day) — or save it for the first
  * time (a profile created after the start-day migration holds null until the
  * user picks; picking 1 is still saved so they are never asked again).
  *
@@ -45,7 +45,7 @@ export async function setBudgetStartDay(
   today: ISODate,
   expected: ExpectedSwitch,
 ): Promise<SetBudgetStartDayResult> {
-  if (clampStartDay(day) !== day) return { ok: false, error: "Pick a day between 1 and 28." };
+  if (clampStartDay(day) !== day) return { ok: false, error: "Pick a day between 1 and 28, or the last day." };
 
   if (!isAcceptableClientDate(today, new Date().toISOString().slice(0, 10))) {
     return { ok: false, error: DEVICE_DATE_ERROR };

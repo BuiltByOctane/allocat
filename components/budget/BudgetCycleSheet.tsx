@@ -17,6 +17,7 @@ import { forceRefreshTable } from "@/lib/db/hydrate";
 import { getStartDayChoiceIDB, getStoredPeriodsIDB } from "@/lib/budget/periodIDB";
 import {
   clampStartDay,
+  LAST_DAY,
   planStartDaySwitch,
   toISODate,
   type StoredBudgetPeriod,
@@ -32,7 +33,8 @@ import { pushSmsMirrorToNative } from "@/lib/sms/nativeMirror";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { track } from "@/lib/analytics/client";
 
-const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+// 1–28 plus 31 = "last day of the month" (lib/budget/period.ts LAST_DAY).
+const DAYS = [...Array.from({ length: 28 }, (_, i) => i + 1), LAST_DAY];
 /**
  * Best-effort pull of the rows the preview depends on, then read them from IDB.
  * Another device may have created budgets this one hasn't seen; the server's
@@ -303,9 +305,10 @@ function CycleSheetBody({
                   setError(null);
                   setPicked(d);
                 }}
-                className={`cycle-day${isCurrent ? " is-current" : ""}`}
+                className={`cycle-day${isCurrent ? " is-current" : ""}${d === LAST_DAY ? " cycle-day--last" : ""}`}
+                aria-label={d === LAST_DAY ? "Last day of the month" : undefined}
               >
-                {d}
+                {d === LAST_DAY ? "Last day of month" : d}
               </button>
             );
           })}

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  LAST_DAY,
   addDays,
   clampStartDay,
   isStartDayChosen,
@@ -420,5 +421,35 @@ describe("period", () => {
       const shifted = { ...rangeForLabel({ month: 10, year: 2026 }, [], 1), start: "2026-09-20" };
       expect(findCoveringBudget(shifted, [legacy])).toBe(legacy);
     });
+  });
+});
+
+describe("last day of the month (start day 31)", () => {
+  it("is a valid stored choice, unlike 29 and 30", () => {
+    expect(LAST_DAY).toBe(31);
+    expect(startDayChoice(31)).toBe(31);
+    expect(startDayChoice(29)).toBeNull();
+    expect(startDayChoice(30)).toBeNull();
+    expect(clampStartDay(31)).toBe(31);
+  });
+
+  it("starts each cycle on the month's last day and ends the day before the next one", () => {
+    expect(computeRange({ month: 1, year: 2027 }, LAST_DAY)).toEqual({ start: "2027-01-31", end: "2027-02-27" });
+    expect(computeRange({ month: 2, year: 2027 }, LAST_DAY)).toEqual({ start: "2027-02-28", end: "2027-03-30" });
+    expect(computeRange({ month: 2, year: 2028 }, LAST_DAY)).toEqual({ start: "2028-02-29", end: "2028-03-30" });
+    expect(computeRange({ month: 4, year: 2027 }, LAST_DAY)).toEqual({ start: "2027-04-30", end: "2027-05-30" });
+    expect(computeRange({ month: 12, year: 2026 }, LAST_DAY)).toEqual({ start: "2026-12-31", end: "2027-01-30" });
+  });
+
+  it("labels a date by the cycle it falls in", () => {
+    expect(labelForDate("2027-02-27", LAST_DAY)).toEqual({ month: 1, year: 2027 });
+    expect(labelForDate("2027-02-28", LAST_DAY)).toEqual({ month: 2, year: 2027 });
+    expect(labelForDate("2027-01-31", LAST_DAY)).toEqual({ month: 1, year: 2027 });
+    expect(labelForDate("2027-01-30", LAST_DAY)).toEqual({ month: 12, year: 2026 });
+  });
+
+  it("leaves days 1–28 exactly as before", () => {
+    expect(computeRange({ month: 1, year: 2027 }, 15)).toEqual({ start: "2027-01-15", end: "2027-02-14" });
+    expect(computeRange({ month: 2, year: 2027 }, 28)).toEqual({ start: "2027-02-28", end: "2027-03-27" });
   });
 });

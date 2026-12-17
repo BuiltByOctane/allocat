@@ -2,7 +2,7 @@
  * Copy helpers for the budget-cycle start-day switch. Pure string formatting
  * over `lib/budget/period.ts` types — no Date objects, so no timezone shifts.
  */
-import { periodDays, type ISODate, type PeriodLabel, type SwitchPlan } from "@/lib/budget/period";
+import { LAST_DAY, periodDays, type ISODate, type PeriodLabel, type SwitchPlan } from "@/lib/budget/period";
 
 const MONTHS_LONG = [
   "January", "February", "March", "April", "May", "June",
@@ -21,9 +21,15 @@ export function ordinal(n: number): string {
   }
 }
 
-/** Start day 15 ⇒ "15th → 14th"; start day 1 ⇒ "1st → month end". */
+/** Start day 15 ⇒ "15th → 14th"; 1 ⇒ "1st → month end"; 31 ⇒ "last day → day before". */
 export function cycleRangeText(startDay: number): string {
+  if (startDay === LAST_DAY) return "last day → day before";
   return startDay === 1 ? "1st → month end" : `${ordinal(startDay)} → ${ordinal(startDay - 1)}`;
+}
+
+/** Settings value: 11 ⇒ "11th of month"; 31 ⇒ "Last day of month". */
+export function startDayText(startDay: number): string {
+  return startDay === LAST_DAY ? "Last day of month" : `${ordinal(startDay)} of month`;
 }
 
 /** "2026-11-14" ⇒ "Nov 14". */

@@ -15,7 +15,7 @@ import CurrencyRow from "@/components/profile/CurrencySelector";
 import NotificationSoundRow from "@/components/profile/NotificationSoundSelector";
 import { BudgetCycleSheet } from "@/components/budget/BudgetCycleSheet";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
-import { ordinal } from "@/lib/budget/cycleText";
+import { startDayText } from "@/lib/budget/cycleText";
 import { ConfirmDrawer } from "@/components/ui/ConfirmDrawer";
 import { signOut, deleteAccount } from "@/lib/actions/auth";
 import { clearClientSession } from "@/lib/auth/clearSession";
@@ -365,7 +365,7 @@ function BudgetCycleRow() {
         icon="solar:calendar-bold"
         tone="red"
         title="Budget cycle"
-        value={startDayChosen ? `${ordinal(startDay)} of month` : "Not set"}
+        value={startDayChosen ? startDayText(startDay) : "Not set"}
         onClick={() => setOpen(true)}
         chevron
       />

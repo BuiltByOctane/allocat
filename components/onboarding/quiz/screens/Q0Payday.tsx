@@ -8,6 +8,7 @@ import { QuizOptionCard } from "../QuizOptionCard";
 import type { QuizAction, QuizAnswersState } from "../useQuizAnswers";
 import type { OnboardingDeckHandle } from "../../OnboardingDeck";
 import { ordinal } from "@/lib/budget/cycleText";
+import { LAST_DAY } from "@/lib/budget/period";
 
 export interface Q0PaydayProps {
   answers: QuizAnswersState;
@@ -15,7 +16,8 @@ export interface Q0PaydayProps {
   deckNav: OnboardingDeckHandle;
 }
 
-const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+// 1–28 plus 31 = "last day of the month" (lib/budget/period.ts LAST_DAY).
+const DAYS = [...Array.from({ length: 28 }, (_, i) => i + 1), LAST_DAY];
 const TITLE = "When does your salary arrive?";
 
 type Choice = "first" | "pick" | "none";
@@ -98,13 +100,13 @@ export function Q0Payday({ answers, dispatch, deckNav }: Q0PaydayProps) {
           {DAYS.map((d) => (
             <button
               key={d}
-              className="ob-day"
+              className={d === LAST_DAY ? "ob-day ob-day--last" : "ob-day"}
               type="button"
-              aria-label={ordinal(d)}
+              aria-label={d === LAST_DAY ? "Last day of the month" : ordinal(d)}
               aria-pressed={answers.payday === d && !answers.paydaySkipped}
               onClick={() => choose(d, 180)}
             >
-              {d}
+              {d === LAST_DAY ? "Last day of month" : d}
             </button>
           ))}
         </div>

@@ -21,10 +21,8 @@ import { track } from "@/lib/analytics/client";
 import { toServerCategories } from "@/lib/budget/starterPlan";
 import { SPLIT_CATEGORIES, draftToPlan } from "@/lib/budget/planDraft";
 import type { FixedCategoryName } from "@/lib/budget/fixedCategories";
-import { labelForDate, toISODate } from "@/lib/budget/period";
-import { getBudgetForPeriod, setupBudgetPlan } from "@/lib/actions/budget";
-import { setBudgetStartDay } from "@/lib/actions/budget-cycle";
-import { markUserAsOnboarded } from "@/lib/actions/profile";
+import { toISODate } from "@/lib/budget/period";
+import { completeOnboarding } from "@/lib/actions/onboarding";
 import { getDashboardData } from "@/lib/actions/dashboard";
 import { DASHBOARD_KEY } from "@/lib/hooks/useDashboard";
 import { hydrateAllTables } from "@/lib/db/hydrate";
@@ -66,6 +64,9 @@ export function OnboardingFlow() {
     // fetchQuery (not prefetchQuery): with staleTime:Infinity prefetchQuery skips
     // an already-cached key, serving a stale snapshot (see lib/db/prefetch.ts).
     qc.fetchQuery({ queryKey: DASHBOARD_KEY, queryFn: () => getDashboardData() }).catch(() => {});
+    // Fill the on-device cache while the user answers, so after "Start
+    // budgeting" only the few tables the save touched need pulling.
+    void hydrateAllTables().catch(() => {});
   }, [router, qc]);
 
   useEffect(() => {
@@ -85,26 +86,15 @@ export function OnboardingFlow() {
     if (previous) go(previous, -1);
   }, [go, previous]);
 
-  /** Best-effort: a brand-new user has no budgets, so only the profile's start
-   *  day changes. Every answer - the 1st and "No fixed salary" (⇒ 1) included -
-   *  is an explicit choice and is saved, so it is never asked again. Returns the
-   *  day the profile now holds, or null when nothing was saved. */
-  async function applyPayday(): Promise<number | null> {
-    const day = state.payday;
-    if (day === null) return null;
+  /** Save the payday, the plan (null = skip) and the onboarded flag in ONE
+   *  server request (lib/actions/onboarding.ts). Every answer, the 1st and
+   *  "No fixed salary" (= 1) included, is an explicit choice and is saved, so it
+   *  is never asked again. Best-effort: never throws. */
+  async function save(plan: { total: number; categories: ReturnType<typeof toServerCategories> } | null) {
     try {
-      const res = await setBudgetStartDay(day, toISODate(new Date()), { deleteBudgetIds: [], currentEnd: null });
-      return res.ok ? day : null;
+      await completeOnboarding({ startDay: state.payday, today: toISODate(new Date()), plan });
     } catch {
-      return null;
-    }
-  }
-
-  async function markOnboarded() {
-    try {
-      await markUserAsOnboarded();
-    } catch {
-      /* flag is best-effort; dashboard is still reachable */
+      /* a network hiccup must never trap the user on onboarding */
     }
   }
 
@@ -114,6 +104,10 @@ export function OnboardingFlow() {
    *  background sync. Capped, so a slow network never traps the user here. */
   async function syncToDevice() {
     const work = (async () => {
+      // The first call may just be the warm-up started on mount, still in
+      // flight from before the save; the second then pulls what the save
+      // changed (a delta: one manifest request plus the touched tables).
+      await hydrateAllTables();
       await hydrateAllTables();
       await prefetchAllQueries(qc);
     })().catch(() => {});
@@ -130,18 +124,7 @@ export function OnboardingFlow() {
     const plan = draftToPlan(state.draft, withOther, () => crypto.randomUUID());
     haptic.success();
     setBusy("save");
-    // A failed save falls back to the effective day 1 (the DB trigger stamps
-    // the same); the Budget tab asks for the day before the next budget.
-    const startDay = (await applyPayday()) ?? 1;
-    try {
-      // The DB trigger stamps the new budget's range from the profile's start day.
-      const label = labelForDate(toISODate(new Date()), startDay);
-      const budget = await getBudgetForPeriod(label.month, label.year);
-      await setupBudgetPlan(budget.id, plan.total, toServerCategories(plan.categories), null);
-    } catch {
-      /* best-effort - a network hiccup must never trap the user on onboarding */
-    }
-    await markOnboarded();
+    await save({ total: plan.total, categories: toServerCategories(plan.categories) });
     await syncToDevice();
     if (isAndroidApp()) {
       setBusy(null);
@@ -155,8 +138,7 @@ export function OnboardingFlow() {
     if (busy) return;
     haptic.light();
     setBusy("skip");
-    await applyPayday();
-    await markOnboarded();
+    await save(null);
     await syncToDevice();
     finish("skip");
   }

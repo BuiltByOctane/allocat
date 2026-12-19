@@ -16,7 +16,6 @@ export default function robots(): MetadataRoute.Robots {
           "/debt",
           "/goals",
           "/profile",
-          "/activity",
           "/onboarding",
           "/share-target",
           "/~offline",

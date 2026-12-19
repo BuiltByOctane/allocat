@@ -29,10 +29,8 @@ export const PAGER_TABS: NavItem[] = navItems.filter((item) => !item.raised);
 // Profile. Keep the Profile tab active on these so the bar doesn't jump to
 // Home. Profile sub-routes (/profile/*) are handled by the startsWith pass.
 export const PROFILE_OWNED = [
-  "/activity",
   "/sms",
   "/transactions",
-  "/reports",
   "/notifications",
   "/support",
 ];

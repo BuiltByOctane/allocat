@@ -21,7 +21,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
  * (bold glyph); slide a finger along the bar to scrub between tabs.
  *
  * Like the design, it shows only on the five tab screens themselves (inner
- * pages such as an item, an asset or Activity have a back button instead), and
+ * pages such as an item, an asset or SMS have a back button instead), and
  * the AI chat hides it once a conversation is open (app/kit/screens/chat.css).
  */
 export default function BottomNav() {

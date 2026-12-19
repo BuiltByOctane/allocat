@@ -225,8 +225,6 @@ function CycleSheetBody({
         PROFILE_KEY,
         DASHBOARD_KEY,
         ["budget"],
-        ["report-range"],
-        ["report-summary"],
         SMS_CATEGORIZED_KEY,
         ALLOCATE_PICKER_KEY,
       ]) {

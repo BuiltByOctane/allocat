@@ -14,7 +14,7 @@ describe("hrefForPath", () => {
   });
 
   it("covers every page reached from Profile", () => {
-    for (const r of ["/support", "/activity", "/sms", "/transactions", "/reports", "/notifications"]) {
+    for (const r of ["/support", "/sms", "/transactions", "/notifications"]) {
       expect(hrefForPath(r)).toBe("/profile");
     }
   });

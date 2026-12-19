@@ -108,7 +108,6 @@ export default function ProfilePage() {
       <Section>
         <Caption>Tools</Caption>
         <List>
-          <Row href="/activity" icon="solar:history-bold" tone="indigo" title="Activity" chevron />
           <Row
             href="/sms"
             icon="solar:inbox-in-bold"
@@ -128,7 +127,6 @@ export default function ProfilePage() {
             />
           )}
           <Row href="/transactions" icon="solar:bill-list-bold" tone="teal" title="Transaction history" chevron />
-          <Row href="/reports" icon="solar:document-text-bold" tone="orange" title="Monthly report" chevron />
           <Row
             href="/notifications"
             icon="solar:bell-bold"

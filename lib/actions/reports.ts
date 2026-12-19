@@ -42,21 +42,3 @@ export async function upsertReport(input: UpsertReportInput) {
   if (error) throw new Error(error.message);
   return data;
 }
-
-/** Read the monthly report for the current user (null if none saved yet). */
-export async function getReport(month: number, year: number) {
-  const supabase = await createClient();
-  const user = await getAuthedUser();
-  if (!user) throw new Error("Unauthorized");
-
-  const { data, error } = await supabase
-    .from("reports")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("month", month)
-    .eq("year", year)
-    .maybeSingle();
-
-  if (error) throw new Error(error.message);
-  return data;
-}

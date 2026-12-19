@@ -124,8 +124,13 @@ export function OnboardingFlow() {
     const plan = draftToPlan(state.draft, withOther, () => crypto.randomUUID());
     haptic.success();
     setBusy("save");
+    const t0 = performance.now();
     await save({ total: plan.total, categories: toServerCategories(plan.categories) });
+    const t1 = performance.now();
     await syncToDevice();
+    if (process.env.NODE_ENV === "development") {
+      console.info(`[onboarding] save ${Math.round(t1 - t0)}ms · sync ${Math.round(performance.now() - t1)}ms`);
+    }
     if (isAndroidApp()) {
       setBusy(null);
       go("sms");

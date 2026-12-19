@@ -708,12 +708,15 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
 
       {!editing ? (
         <>
-          <BudgetHero
-            month={defaultMonth}
-            year={defaultYear}
-            spent={allItems.reduce((sum, i) => sum + i.actual, 0)}
-            budget={data.totalBudget}
-          />
+          {/* No plan in this cycle: no spent figure or chart, just the setup options. */}
+          {!isEmptyCycle && (
+            <BudgetHero
+              month={defaultMonth}
+              year={defaultYear}
+              spent={allItems.reduce((sum, i) => sum + i.actual, 0)}
+              budget={data.totalBudget}
+            />
+          )}
 
           {isEmptyCycle && (hasCategories ? categoriesLoaded : true) && (
             <section className="section budget-month-empty" id="budget-empty-state">

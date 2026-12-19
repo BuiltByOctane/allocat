@@ -23,6 +23,8 @@ import { setBudgetStartDay } from "@/lib/actions/budget-cycle";
 import { markUserAsOnboarded } from "@/lib/actions/profile";
 import { getDashboardData } from "@/lib/actions/dashboard";
 import { DASHBOARD_KEY } from "@/lib/hooks/useDashboard";
+import { hydrateAllTables } from "@/lib/db/hydrate";
+import { prefetchAllQueries } from "@/lib/db/prefetch";
 
 const ORDER: OnboardingStep[] = ["welcome", "amount", "payday", "plan", "sms"];
 /** Steps under the progress track (amount → plan). */
@@ -98,6 +100,18 @@ export function OnboardingFlow() {
     }
   }
 
+  /** Pull what onboarding just wrote on the server (start day, budget, its
+   *  categories and items) into the on-device cache and warm the screens'
+   *  queries, so Home and Budget open filled instead of empty until the next
+   *  background sync. Capped, so a slow network never traps the user here. */
+  async function syncToDevice() {
+    const work = (async () => {
+      await hydrateAllTables();
+      await prefetchAllQueries(qc);
+    })().catch(() => {});
+    await Promise.race([work, new Promise((resolve) => setTimeout(resolve, 8000))]);
+  }
+
   function finish(path: "plan" | "skip") {
     track("onboarding_completed", { path });
     router.push("/dashboard");
@@ -116,11 +130,11 @@ export function OnboardingFlow() {
       const budget = await getBudgetForPeriod(label.month, label.year);
       const plan = buildStarterPlan(state.amount, state.preset, () => crypto.randomUUID());
       await setupBudgetPlan(budget.id, state.amount, toServerCategories(plan), null);
-      await qc.fetchQuery({ queryKey: DASHBOARD_KEY, queryFn: () => getDashboardData(), staleTime: 0 });
     } catch {
       /* best-effort — a network hiccup must never trap the user on onboarding */
     }
     await markOnboarded();
+    await syncToDevice();
     if (isAndroidApp()) {
       setBusy(null);
       go("sms");
@@ -135,6 +149,7 @@ export function OnboardingFlow() {
     setBusy("skip");
     await applyPayday();
     await markOnboarded();
+    await syncToDevice();
     finish("skip");
   }
 

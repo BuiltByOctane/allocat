@@ -3,9 +3,35 @@
 import { useReducer } from "react";
 import { startDayChoice } from "@/lib/budget/period";
 import { DEFAULT_PRESET, SPLIT_PRESETS, type SplitPreset } from "@/lib/budget/starterPlan";
+import type { FixedCategoryName } from "@/lib/budget/fixedCategories";
+import {
+  addDraftItem,
+  buildPlanDraft,
+  removeDraftItem,
+  setDraftItemAmount,
+  setDraftItemName,
+  type PlanDraft,
+} from "@/lib/budget/planDraft";
 
 /** The onboarding steps, in order. "sms" only runs in the Android app. */
-export type OnboardingStep = "welcome" | "amount" | "payday" | "plan" | "sms";
+export type OnboardingStep =
+  | "welcome"
+  | "amount"
+  | "payday"
+  | "plan"
+  | "needs"
+  | "wants"
+  | "savings"
+  | "other"
+  | "sms";
+
+/** The category each per-category step edits. */
+export const STEP_CATEGORY: Partial<Record<OnboardingStep, FixedCategoryName>> = {
+  needs: "Needs",
+  wants: "Wants",
+  savings: "Savings",
+  other: "Other",
+};
 
 export interface OnboardingState {
   step: OnboardingStep;
@@ -17,6 +43,10 @@ export interface OnboardingState {
    *  "No fixed salary" is an explicit 1. Never defaulted on the user's behalf. */
   payday: number | null;
   preset: SplitPreset;
+  /** The plan being built on the category steps; null until the Plan step is left. */
+  draft: PlanDraft | null;
+  /** Counter for user-added item keys (keeps the reducer pure). */
+  seq: number;
 }
 
 export const initialState: OnboardingState = {
@@ -25,13 +55,21 @@ export const initialState: OnboardingState = {
   amount: 0,
   payday: null,
   preset: DEFAULT_PRESET,
+  draft: null,
+  seq: 0,
 };
 
 export type OnboardingAction =
   | { type: "GO"; step: OnboardingStep; dir?: 1 | -1 }
   | { type: "SET_AMOUNT"; amount: number }
   | { type: "SET_PAYDAY"; payday: number }
-  | { type: "SET_PRESET"; id: SplitPreset["id"] };
+  | { type: "SET_PRESET"; id: SplitPreset["id"] }
+  /** Leave the Plan step: build the draft (or keep it when nothing changed). */
+  | { type: "OPEN_CATEGORIES" }
+  | { type: "ADD_ITEM"; category: FixedCategoryName; name?: string }
+  | { type: "REMOVE_ITEM"; category: FixedCategoryName; key: string }
+  | { type: "SET_ITEM_AMOUNT"; category: FixedCategoryName; key: string; amount: number }
+  | { type: "SET_ITEM_NAME"; category: FixedCategoryName; key: string; name: string };
 
 /** Where the back chevron (and Android back) goes from each step. */
 export const PREVIOUS: Record<OnboardingStep, OnboardingStep | null> = {
@@ -39,6 +77,10 @@ export const PREVIOUS: Record<OnboardingStep, OnboardingStep | null> = {
   amount: "welcome",
   payday: "amount",
   plan: "payday",
+  needs: "plan",
+  wants: "needs",
+  savings: "wants",
+  other: "savings",
   sms: null, // the budget is already saved by then
 };
 
@@ -59,6 +101,23 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
       const preset = SPLIT_PRESETS.find((p) => p.id === action.id);
       return preset ? { ...state, preset } : state;
     }
+    case "OPEN_CATEGORIES":
+      return { ...state, draft: buildPlanDraft(state.amount, state.preset, state.draft) };
+    case "ADD_ITEM": {
+      if (!state.draft) return state;
+      const seq = state.seq + 1;
+      return { ...state, seq, draft: addDraftItem(state.draft, action.category, `new-${seq}`, action.name) };
+    }
+    case "REMOVE_ITEM":
+      return state.draft ? { ...state, draft: removeDraftItem(state.draft, action.category, action.key) } : state;
+    case "SET_ITEM_AMOUNT":
+      return state.draft
+        ? { ...state, draft: setDraftItemAmount(state.draft, action.category, action.key, action.amount) }
+        : state;
+    case "SET_ITEM_NAME":
+      return state.draft
+        ? { ...state, draft: setDraftItemName(state.draft, action.category, action.key, action.name) }
+        : state;
     default:
       return state;
   }

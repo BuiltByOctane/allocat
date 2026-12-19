@@ -15,17 +15,19 @@ export interface PlanStepProps {
   payday: number | null;
   preset: SplitPreset;
   onPreset: (id: SplitPreset["id"]) => void;
-  onStart: () => void;
+  /** On to the per-category steps (Needs first). */
+  onNext: () => void;
   onSkip: () => void;
-  busy: "save" | "skip" | null;
+  busy: "skip" | null;
 }
 
 // Other starts at 0, so the preview shows the three it fills.
 const SHOWN = FIXED_CATEGORIES.filter((c) => c.name !== "Other");
 
 /** Step 4: the split of the monthly amount across Needs / Wants / Savings,
- *  live as the preset changes. */
-export function PlanStep({ amount, payday, preset, onPreset, onStart, onSkip, busy }: PlanStepProps) {
+ *  live as the preset changes. Next walks through each category's items;
+ *  "Skip for now" leaves setup to the Budget tab. */
+export function PlanStep({ amount, payday, preset, onPreset, onNext, onSkip, busy }: PlanStepProps) {
   const fmt = useFormatCurrency();
   const haptic = useHaptic();
 
@@ -36,7 +38,7 @@ export function PlanStep({ amount, payday, preset, onPreset, onStart, onSkip, bu
     <>
       <h1 className="ob-q-title">Your plan</h1>
       <p className="ob-lead">
-        Here&apos;s how {fmt(amount)} splits across your month. Pick what fits — you can fine-tune it later.
+        Here&apos;s how {fmt(amount)} splits across your month. Pick what fits — next, you&apos;ll fine-tune each part.
       </p>
 
       <div className="ob-split-head">
@@ -85,15 +87,8 @@ export function PlanStep({ amount, payday, preset, onPreset, onStart, onSkip, bu
       </ul>
 
       <div className="ob-actions btn-stack">
-        <button
-          className="btn btn--primary"
-          type="button"
-          onClick={onStart}
-          disabled={busy !== null || payday === null}
-          aria-busy={busy === "save"}
-        >
-          <span className="spinner" aria-hidden="true" />
-          <span>{busy === "save" ? "Setting up…" : "Start budgeting"}</span>
+        <button className="btn btn--primary" type="button" onClick={onNext} disabled={busy !== null || payday === null}>
+          Next: Needs
         </button>
         <button className="btn btn--plain" type="button" onClick={onSkip} disabled={busy !== null} aria-busy={busy === "skip"}>
           <span className="spinner" aria-hidden="true" />

@@ -4,9 +4,9 @@ import { FIXED_CATEGORIES, type FixedCategoryName } from "@/lib/budget/fixedCate
 /**
  * The first budget onboarding makes: the user's monthly amount split across
  * the fixed categories by a preset (Needs / Wants / Savings; Other starts at
- * 0), each category seeded with a few starter items so Home's quick-log tiles
- * have something to log against. Pure — id generation is injected (same
- * convention as setupMath.ts).
+ * 0), each category seeded with a few starter items (amounts by weight) so
+ * Home's quick-log tiles have something to log against. Pure. The plan the
+ * user edits on the category steps lives in planDraft.ts.
  */
 
 export interface SplitPreset {
@@ -66,38 +66,72 @@ export const STARTER_ITEMS: Record<FixedCategoryName, readonly string[]> = {
   Other: [],
 };
 
+/**
+ * How a category's amount is shared across its starter items (relative
+ * weights, aligned with STARTER_ITEMS): rent takes the biggest bite of Needs,
+ * shopping of Wants. Every starter item needs one.
+ */
+export const STARTER_WEIGHTS: Record<FixedCategoryName, readonly number[]> = {
+  Needs: [48, 20, 10, 12, 10],
+  Wants: [30, 20, 35, 15],
+  Savings: [100],
+  Other: [],
+};
+
+/** Rounding step for suggested amounts: 3 significant digits (22,500 → 100s). */
+function niceStep(whole: number): number {
+  const digits = String(whole).length;
+  return digits > 3 ? 10 ** (digits - 3) : 1;
+}
+
+/**
+ * Split a whole-unit amount by weights into whole parts that add up to exactly
+ * the amount. Every part but the heaviest is rounded to a friendly step; the
+ * heaviest takes what is left, so nothing is left to assign. Falls back to
+ * an even split when no weight is positive.
+ */
+export function weightedSplit(total: number, weights: readonly number[]): number[] {
+  if (weights.length === 0) return [];
+  const whole = Number.isFinite(total) ? Math.max(0, Math.round(total)) : 0;
+  const weightSum = weights.reduce((s, w) => s + Math.max(0, w), 0);
+  if (weightSum <= 0) return splitEvenly(whole, weights.length);
+  const top = weights.indexOf(Math.max(...weights));
+  const step = niceStep(whole);
+  const parts = weights.map((w, i) =>
+    i === top ? 0 : Math.round((whole * Math.max(0, w)) / weightSum / step) * step,
+  );
+  const rest = whole - parts.reduce((s, v) => s + v, 0);
+  if (rest >= 0) {
+    parts[top] = rest;
+    return parts;
+  }
+  // Rounding never overshoots by more than the heaviest share at 3 significant
+  // digits, but stay exact if it ever does: plain largest-remainder rounding.
+  const exact = weights.map((w) => (whole * Math.max(0, w)) / weightSum);
+  const floored = exact.map(Math.floor);
+  let remainder = whole - floored.reduce((s, v) => s + v, 0);
+  const order = exact.map((v, i) => ({ frac: v - Math.floor(v), i })).sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (const { i } of order) {
+    if (remainder <= 0) break;
+    floored[i] += 1;
+    remainder -= 1;
+  }
+  return floored;
+}
+
+/** Suggested amounts for a category's starter items (sum = the amount). */
+export function starterItemAmounts(category: FixedCategoryName, amount: number): number[] {
+  return weightedSplit(amount, STARTER_WEIGHTS[category]);
+}
+
 function slug(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-/**
- * The four fixed categories with their split and starter items, each
- * category's amount spread evenly over its items. Items carry a durable
- * `templateItemId` (`starter:<category>:<item>`) so SMS rules follow them
- * from cycle to cycle.
- */
-export function buildStarterPlan(total: number, preset: SplitPreset, mkId: () => string): SetupCategory[] {
-  const amounts = splitTotal(total, preset);
-  const pct = presetPct(preset);
-  return FIXED_CATEGORIES.map((fixed) => {
-    const names = STARTER_ITEMS[fixed.name];
-    const itemAmounts = splitEvenly(amounts[fixed.name], names.length);
-    return {
-      id: mkId(),
-      name: fixed.name,
-      icon: fixed.emoji,
-      allocationPct: pct[fixed.name],
-      allocation: amounts[fixed.name],
-      items: names.map((name, i) => ({
-        id: mkId(),
-        name,
-        allocation: itemAmounts[i],
-        linkType: null,
-        linkId: null,
-        templateItemId: `starter:${slug(fixed.name)}:${slug(name)}`,
-      })),
-    };
-  });
+/** Durable identity of a starter item (`starter:<category>:<item>`) so SMS
+ *  rules follow it from cycle to cycle. */
+export function starterItemId(category: FixedCategoryName, name: string): string {
+  return `starter:${slug(category)}:${slug(name)}`;
 }
 
 /** Server-action payload for setupBudgetPlan (onboarding runs outside the sync engine). */

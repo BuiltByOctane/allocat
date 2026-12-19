@@ -3,18 +3,15 @@ import {
   DEFAULT_PRESET,
   SPLIT_PRESETS,
   STARTER_ITEMS,
-  buildStarterPlan,
+  STARTER_WEIGHTS,
   presetLabel,
   splitTotal,
-  toServerCategories,
+  starterItemAmounts,
+  starterItemId,
+  weightedSplit,
 } from "./starterPlan";
 
 const sum = (o: Record<string, number>) => Object.values(o).reduce((s, v) => s + v, 0);
-
-function ids() {
-  let n = 0;
-  return () => `id-${++n}`;
-}
 
 describe("SPLIT_PRESETS", () => {
   it("each preset adds up to 100%", () => {
@@ -58,46 +55,50 @@ describe("splitTotal", () => {
   });
 });
 
-describe("buildStarterPlan", () => {
-  it("makes the four fixed categories with starter items", () => {
-    const plan = buildStarterPlan(45000, DEFAULT_PRESET, ids());
-    expect(plan.map((c) => c.name)).toEqual(["Needs", "Wants", "Savings", "Other"]);
-    expect(plan.map((c) => c.items.map((i) => i.name))).toEqual([
-      [...STARTER_ITEMS.Needs],
-      [...STARTER_ITEMS.Wants],
-      [...STARTER_ITEMS.Savings],
-      [],
-    ]);
-    expect(plan.map((c) => c.allocationPct)).toEqual([50, 30, 20, 0]);
+describe("starter weights", () => {
+  it("every starter item has a weight", () => {
+    for (const name of Object.keys(STARTER_ITEMS) as (keyof typeof STARTER_ITEMS)[]) {
+      expect(STARTER_WEIGHTS[name]).toHaveLength(STARTER_ITEMS[name].length);
+    }
   });
 
-  it("item amounts add up to their category, and categories to the total", () => {
-    for (const p of SPLIT_PRESETS) {
-      const plan = buildStarterPlan(45001, p, ids());
-      expect(plan.reduce((s, c) => s + c.allocation, 0)).toBe(45001);
-      for (const c of plan) {
-        if (c.items.length) expect(c.items.reduce((s, i) => s + i.allocation, 0)).toBe(c.allocation);
+  it("rent / EMI takes the largest share of Needs", () => {
+    const amounts = starterItemAmounts("Needs", 22500);
+    expect(amounts[0]).toBe(Math.max(...amounts));
+    expect(amounts).toEqual([10700, 4500, 2300, 2700, 2300]);
+  });
+
+  it("default amounts sum exactly to the category amount (nothing left to assign)", () => {
+    const totals = [0, 1, 3, 7, 99, 101, 999, 1001, 9000, 13500, 22500, 45001, 123457, 9999999, 999999999999];
+    for (const name of ["Needs", "Wants", "Savings"] as const) {
+      for (const total of totals) {
+        const parts = starterItemAmounts(name, total);
+        expect(parts.reduce((s, v) => s + v, 0)).toBe(total);
+        expect(parts.every((v) => Number.isInteger(v) && v >= 0)).toBe(true);
       }
     }
   });
 
-  it("stamps durable, unique item identities", () => {
-    const plan = buildStarterPlan(1000, DEFAULT_PRESET, ids());
-    const keys = plan.flatMap((c) => c.items.map((i) => i.templateItemId));
-    expect(new Set(keys).size).toBe(keys.length);
-    expect(keys).toContain("starter:needs:rent-emi");
+  it("splitting every preset's category amounts leaves exactly 0 to assign", () => {
+    for (const p of SPLIT_PRESETS) {
+      for (const total of [7, 45000, 45001, 87654, 1234567]) {
+        const split = splitTotal(total, p);
+        for (const name of ["Needs", "Wants", "Savings"] as const) {
+          expect(starterItemAmounts(name, split[name]).reduce((s, v) => s + v, 0)).toBe(split[name]);
+        }
+      }
+    }
   });
 
-  it("a zero total still names the items, at 0", () => {
-    const plan = buildStarterPlan(0, DEFAULT_PRESET, ids());
-    expect(plan.every((c) => c.allocation === 0 && c.items.every((i) => i.allocation === 0))).toBe(true);
+  it("weightedSplit rounds suggestions to a friendly step and stays exact", () => {
+    expect(weightedSplit(10000, [1, 1, 2])).toEqual([2500, 2500, 5000]);
+    expect(weightedSplit(100, [1, 1, 1])).toEqual([34, 33, 33]);
+    expect(weightedSplit(5, [0, 0])).toEqual([3, 2]);
+    expect(weightedSplit(5, [])).toEqual([]);
+    expect(weightedSplit(Number.NaN, [1, 2])).toEqual([0, 0]);
   });
-});
 
-describe("toServerCategories", () => {
-  it("maps the plan to the setupBudgetPlan payload", () => {
-    const [needs] = toServerCategories(buildStarterPlan(1000, DEFAULT_PRESET, ids()));
-    expect(needs).toMatchObject({ name: "Needs", type: "misc", allocated_amount: 500 });
-    expect(needs.items[0]).toMatchObject({ name: "Rent / EMI", planned: 100, templateItemId: "starter:needs:rent-emi" });
+  it("starter items have durable ids", () => {
+    expect(starterItemId("Needs", "Rent / EMI")).toBe("starter:needs:rent-emi");
   });
 });

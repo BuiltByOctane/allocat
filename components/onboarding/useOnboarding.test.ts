@@ -43,4 +43,42 @@ describe("onboarding state", () => {
     expect(PREVIOUS.plan).toBe("payday");
     expect(PREVIOUS.sms).toBeNull();
   });
+
+  it("back walks the category steps in reverse to the plan", () => {
+    expect([PREVIOUS.other, PREVIOUS.savings, PREVIOUS.wants, PREVIOUS.needs]).toEqual([
+      "savings",
+      "wants",
+      "needs",
+      "plan",
+    ]);
+  });
+
+  it("OPEN_CATEGORIES builds the draft once and keeps edits on a return", () => {
+    let s = reducer({ ...initialState, amount: 45000 }, { type: "OPEN_CATEGORIES" });
+    expect(s.draft?.targets.Needs).toBe(22500);
+    s = reducer(s, { type: "SET_ITEM_AMOUNT", category: "Needs", key: "starter:needs:rent-emi", amount: 9000 });
+    const edited = s.draft;
+    s = reducer(s, { type: "OPEN_CATEGORIES" });
+    expect(s.draft).toBe(edited);
+    // A different split re-seeds it.
+    s = reducer(reducer(s, { type: "SET_PRESET", id: "60-20-20" }), { type: "OPEN_CATEGORIES" });
+    expect(s.draft?.targets.Needs).toBe(27000);
+  });
+
+  it("item actions add (unique keys), rename, re-amount and remove", () => {
+    let s = reducer({ ...initialState, amount: 45000 }, { type: "OPEN_CATEGORIES" });
+    s = reducer(s, { type: "ADD_ITEM", category: "Other", name: "Pets" });
+    s = reducer(s, { type: "ADD_ITEM", category: "Other" });
+    const [pets, blank] = s.draft!.items.Other;
+    expect(pets.name).toBe("Pets");
+    expect(pets.key).not.toBe(blank.key);
+    s = reducer(s, { type: "SET_ITEM_NAME", category: "Other", key: blank.key, name: "Medical" });
+    s = reducer(s, { type: "SET_ITEM_AMOUNT", category: "Other", key: blank.key, amount: 800 });
+    s = reducer(s, { type: "REMOVE_ITEM", category: "Other", key: pets.key });
+    expect(s.draft!.items.Other).toMatchObject([{ name: "Medical", amount: 800 }]);
+  });
+
+  it("item actions are ignored before the draft exists", () => {
+    expect(reducer(initialState, { type: "ADD_ITEM", category: "Needs" })).toBe(initialState);
+  });
 });

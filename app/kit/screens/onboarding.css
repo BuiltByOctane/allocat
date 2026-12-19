@@ -371,6 +371,174 @@
   color: var(--muted);
 }
 
+/* Category steps (Needs → Wants → Savings → Other): header, items (Budget
+   Edit mode's .budget-edit-row markup from budget.css), live left-to-assign. */
+.ob-cat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.ob-cat-head .row-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 26px;
+}
+
+.ob-cat-head-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ob-cat-head .ob-q-title {
+  margin-top: 0;
+}
+
+.ob-cat-amount {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.ob-cat-count {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.ob-items {
+  margin-top: 20px;
+}
+
+/* Smaller amount box so long names keep room on narrow phones. */
+.ob-items .budget-amount-input {
+  width: clamp(88px, 30%, 128px);
+}
+
+.ob-chips {
+  margin-top: 20px;
+}
+
+.ob-chips .chip-filter {
+  background: var(--fill-subtle);
+}
+
+.ob-chips .chip-filter .ic {
+  font-size: 16px;
+  color: var(--link);
+}
+
+/* Pinned footer: the live left-to-assign line above the primary button,
+   always in reach while the list scrolls behind it. */
+.ob-actions--pin {
+  position: sticky;
+  bottom: calc(-1 * max(24px, calc(var(--safe-bottom) + 8px)));
+  z-index: 2;
+  margin-left: -24px;
+  margin-right: -24px;
+  padding: 16px 24px max(24px, calc(var(--safe-bottom) + 8px));
+  margin-bottom: calc(-1 * max(24px, calc(var(--safe-bottom) + 8px)));
+  /* Frosted, so the screen glow shows through; the top edge fades out. */
+  background: color-mix(in srgb, var(--phone-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
+  mask-image: linear-gradient(to bottom, transparent, #000 14px);
+}
+
+.ob-left {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 6px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text-soft, var(--muted));
+}
+
+.ob-left span {
+  flex-shrink: 0;
+}
+
+.ob-left b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--warning);
+}
+
+.ob-left.is-zero b {
+  color: var(--positive-text);
+}
+
+.ob-left.is-over,
+.ob-left.is-over b {
+  color: var(--danger);
+}
+
+.ob-left-hint {
+  padding: 0 4px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* Other: where its money comes from. */
+.ob-funding {
+  margin-top: 16px;
+  padding: 4px 16px;
+  border-radius: var(--r-list);
+  background: var(--fill-subtle);
+}
+
+.ob-funding > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.ob-funding dt {
+  flex-shrink: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.ob-funding dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-weight: 600;
+}
+
+.ob-funding .is-total dt,
+.ob-funding .is-total dd {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ob-funding-hint {
+  margin-top: 8px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ob-slide,
   .ob-slide * {

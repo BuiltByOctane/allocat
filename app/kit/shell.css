@@ -263,6 +263,14 @@ html.is-budget-editing .tab-bar {
   }
 }
 
+/* vaul's overdrag filler (an absolute ::after twice the sheet's height below
+   it) sits inside the kit sheet's scroll box, so every sheet could scroll
+   into empty space. The kit sheet floats above the screen edge, so drop it.
+   Unlayered: vaul injects its own style unlayered, which beats any layer. */
+.sheet[data-vaul-drawer][data-vaul-drawer-direction]::after {
+  content: none;
+}
+
 /* Sheets not yet rebuilt on the kit (`bg-card` is translucent glass now):
    give any vaul content the opaque sheet surface so nothing shows through. */
 [data-vaul-drawer]:not(.sheet) {

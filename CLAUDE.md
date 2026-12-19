@@ -94,7 +94,7 @@ Changing the start day is the direct server action `setBudgetStartDay` (not queu
 ### Routing
 
 - `app/admin/*` — internal admin portal (see below). Outside `(app)` on purpose.
-- `app/(app)/*` — protected app shell. Five tabs (`lib/nav/navItems.ts`): Home `/dashboard`, Budget `/budget`, AlloCat AI `/chat` (raised centre tab), Wealth `/wealth` (segmented Net worth / Debt / Goals via `?tab=`), Profile `/profile`. `/net-worth`, `/debt`, `/goals` only `redirect("/wealth?tab=…")` (kept for old links, push payloads, shortcuts); detail pages live under `/wealth/{asset,debt,goal,lent}/…`. Activity, SMS, transactions, reports, notifications, support and what's new are Profile-owned sub-pages (`PROFILE_OWNED`). Home has no first-run checklist and there is no quick-action dock (logging is the Home quick-log card). Layout wraps in `SyncProvider`, with mobile-first 480px frame and `md:` desktop layout.
+- `app/(app)/*` — protected app shell. Five tabs (`lib/nav/navItems.ts`): Home `/dashboard`, Budget `/budget`, AlloCat AI `/chat` (raised centre tab), Wealth `/wealth` (segmented Net worth / Debt / Goals via `?tab=`), Profile `/profile`. `/net-worth`, `/debt`, `/goals` only `redirect("/wealth?tab=…")` (kept for old links, push payloads, shortcuts); detail pages live under `/wealth/{asset,debt,goal,lent}/…`. Activity, SMS, transactions, reports, notifications and support are Profile-owned sub-pages (`PROFILE_OWNED`). Home has no first-run checklist and there is no quick-action dock (logging is the Home quick-log card). Layout wraps in `SyncProvider`, with mobile-first 480px frame and `md:` desktop layout.
 - `app/auth/*` — login / signup / oauth callback.
 - `app/onboarding/page.tsx` — post-signup flow (`components/onboarding/OnboardingFlow.tsx`): welcome → monthly amount → payday (start day) → a live plan preview (Home's gauge card + the Needs/Wants/Savings split) → Android-only SMS permission step. "Skip for now" creates no budget.
 - `app/share-target/` — PWA Web Share Target route (manifest `share_target` posts here); it redirects to `/dashboard?shared=…`, where the Home quick-log card (`components/dashboard/QuickLogCard.tsx`) parses it with `lib/ai/parseSpend.ts`.
@@ -167,18 +167,6 @@ Native push needs `android/app/google-services.json` (committed; not a secret, i
 ### Activity log
 
 Server actions write to `activity_logs` via `lib/server/activity-logger.ts` (`logActivity` + `fmt` for INR formatting). Per memory: the SQL migration for the `activity_logs` table still needs to be run on Supabase if missing.
-
-### What's new changelog
-
-In-app changelog, not part of the sync engine. Table `public.whats_new_entries` (title, `body_md`, `tags` ⊆ `new|improved|fixed`, `image_url`, `published_at`, `notified_at`); RLS is authenticated select only, writes are service-role. Public storage bucket `whats-new` (png/jpeg/webp/gif, ≤ 2 MB). Migration `20261031000000_whats_new.sql` — run it before the web build.
-
-- Reads: `getWhatsNewEntries` (`lib/actions/whatsNew.ts`) via `useWhatsNew` (`lib/hooks/useWhatsNew.ts`, React Query + `allocat-whats-new-cache` in localStorage). The query has its own `staleTime` (5 min) because the app default is `Infinity`; the localStorage copy is seeded into the query cache after mount with `updatedAt: 0` (never read during render — SSR/hydration safe), so it renders offline yet still refetches on every cold start. "Unseen" is per device (`allocat-whats-new-seen`, keyed on the latest `published_at`, so editing an entry never re-triggers "new").
-- Surfaces: `/whats-new` page (in `PROTECTED_PREFIXES`), Profile row with a dot, dashboard `WhatsNewCard`.
-- Inbox: `lib/whats-new/inbox.ts` copies notified entries ≤ 14 days old into the local Notifications inbox as id `whats-new:<entryId>`, kind `whats-new`. Seeded ids are tracked in `allocat-whats-new-inboxed` so a deleted inbox row stays deleted; `clearClientSession` clears that key (via `clearInboxed()`) because sign-out wipes the IDB inbox. Native FCM taps with url `/whats-new?e=<id>` map to the same id in `PushRegistration.tsx`.
-- Admin: `/admin/whats-new` (create/edit/delete, markdown preview, image upload via `app/api/admin/whats-new/upload/route.ts`, "Notify everyone" → `broadcast("all", …)` with a two-step confirm and an already-notified warning). Only the admin sends a push.
-- Publishing: `node scripts/whats-new.mjs add --title "<t>" [--tags new,improved] (--body "<md>" | --body-file <path>)`, `… list` (service role from `.env.local`; never sends a push).
-
-**Rule:** once a user-facing feature is deployed and live in production (not merely merged — `published_at` is stamped `now()`, so an early entry announces something users cannot use yet), add a What's new entry: a short title and 1–3 plain-language markdown lines about what the user can now do, tagged `new`/`improved`/`fixed`, via `node scripts/whats-new.mjs add`. Skip refactors, internal/admin-only changes and invisible fixes. Never send a push — the admin does that from `/admin/whats-new`.
 
 ### AlloCat Wrapped 2026
 

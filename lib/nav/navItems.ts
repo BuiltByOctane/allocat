@@ -35,7 +35,6 @@ export const PROFILE_OWNED = [
   "/reports",
   "/notifications",
   "/support",
-  "/whats-new",
 ];
 
 // Old top-level routes folded into the Wealth tab (they redirect there).

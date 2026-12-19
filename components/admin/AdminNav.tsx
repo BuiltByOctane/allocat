@@ -12,7 +12,6 @@ const LINKS: { href: string; icon: SolarIconName; label: string }[] = [
   { href: "/admin/support", icon: "solar:inbox-linear", label: "Support" },
   { href: "/admin/waitlist", icon: "solar:smartphone-2-linear", label: "iOS waitlist" },
   { href: "/admin/broadcast", icon: "solar:megaphone-linear", label: "Broadcast" },
-  { href: "/admin/whats-new", icon: "solar:star-shine-linear", label: "What's new" },
   { href: "/admin/config", icon: "solar:tuning-2-linear", label: "Config" },
 ];
 

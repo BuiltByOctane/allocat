@@ -85,15 +85,6 @@
   color: #fff;
 }
 
-/* Unseen dot on a row (What's new). */
-.me-dot {
-  flex-shrink: 0;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--brand);
-}
-
 /* ---------- Option sheets (appearance / currency / sound) ---------- */
 
 .me-options {

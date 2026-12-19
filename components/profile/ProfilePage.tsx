@@ -34,8 +34,6 @@ import { CrownBadge } from "@/components/ui/CrownBadge";
 import { APP_VERSION, FeedbackSheet } from "@/components/feedback/FeedbackSheet";
 import { track } from "@/lib/analytics/client";
 import { IOS_SETUP_HREF, useIosShortcut } from "@/lib/shortcut/useIosShortcut";
-import { useWhatsNewUnseen } from "@/lib/hooks/useWhatsNew";
-import { WHATS_NEW_URL } from "@/lib/whats-new/format";
 import { useWrappedEntryVisible } from "@/lib/hooks/useWrapped";
 import { usePendingSms } from "@/lib/hooks/useSmsTransactions";
 import { useUnreadCount } from "@/lib/hooks/useNotifications";
@@ -49,7 +47,6 @@ export default function ProfilePage() {
   const { engine } = useSyncContext();
   const isFoundingMember = useIsFoundingMember();
   const iosShortcut = useIosShortcut();
-  const { unseen: whatsNewUnseen } = useWhatsNewUnseen();
   const wrappedVisible = useWrappedEntryVisible();
   const { data: pending } = usePendingSms();
   const unread = useUnreadCount();
@@ -209,14 +206,6 @@ export default function ProfilePage() {
               <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
             </a>
           </li>
-          <Row
-            href={WHATS_NEW_URL}
-            icon="solar:stars-bold"
-            tone="purple"
-            title="What's new"
-            trail={whatsNewUnseen ? <span className="me-dot" aria-label="New updates" /> : undefined}
-            chevron
-          />
           {wrappedVisible && (
             <li>
               <Link

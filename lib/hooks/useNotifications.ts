@@ -10,7 +10,10 @@ export const NOTIFICATIONS_KEY = ["notifications"] as const;
 /** Newest-first read of the device-local notification inbox. */
 export async function getNotificationsFromIDB(): Promise<NotificationRow[]> {
   const db = getDB();
-  return db.notifications.orderBy("createdAt").reverse().toArray();
+  const rows = await db.notifications.orderBy("createdAt").reverse().toArray();
+  // Rows left by the removed What's new feature point at a deleted route; hide
+  // them until the inbox TTL prunes them.
+  return rows.filter((n) => !n.id.startsWith("whats-new:"));
 }
 
 /**

@@ -41,7 +41,6 @@ export const PROTECTED_PREFIXES = [
   "/transactions",
   "/notifications",
   "/reports",
-  "/whats-new",
   "/wrapped",
   "/onboarding",
   // Admin portal. The allowlist check itself lives in lib/admin/guard.ts and

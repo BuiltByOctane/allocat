@@ -17,7 +17,6 @@ const KIND_TILE: Record<NotifKind, { icon: SolarIconName; tone: RowTone }> = {
   pace: { icon: "solar:speedometer-middle-bold", tone: "yellow" },
   "auto-allocate": { icon: "solar:magic-stick-3-bold", tone: "green" },
   "budget-reminder": { icon: "solar:calendar-mark-bold", tone: "blue" },
-  "whats-new": { icon: "solar:stars-bold", tone: "indigo" },
   other: { icon: "solar:bell-bold", tone: "gray" },
 };
 

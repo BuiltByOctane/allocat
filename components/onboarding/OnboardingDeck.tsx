@@ -31,7 +31,7 @@ const EXIT_MS = 320;
 /**
  * Onboarding frame (allocat-design/onboarding.html): back chevron + progress
  * track on top, then a stage whose steps slide in by direction while the
- * outgoing one slides out. Controlled — the flow owns the step. Honours
+ * outgoing one slides out. Controlled - the flow owns the step. Honours
  * prefers-reduced-motion (no slide/exit animation).
  */
 export function OnboardingDeck({ slides, current, dir, onBack, progress }: OnboardingDeckProps) {

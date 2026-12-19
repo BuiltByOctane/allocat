@@ -9,7 +9,7 @@ type DbClient = Awaited<ReturnType<typeof createClient>>;
 /**
  * Record that `userId` was active today (UTC).
  *
- * One row per (user, day) — `profiles.last_seen_at` is overwritten and so can
+ * One row per (user, day) - `profiles.last_seen_at` is overwritten and so can
  * never answer "how many people were active on day X". Idempotent: the primary
  * key absorbs repeat calls.
  */
@@ -43,7 +43,7 @@ export async function markUserAsOnboarded() {
   }
 
   // A person who signs up today IS active today. Onboarding lives outside
-  // app/(app)/*, so SyncProvider — the only other place this is recorded —
+  // app/(app)/*, so SyncProvider - the only other place this is recorded -
   // never mounts during signup; without this a new account shows as inactive
   // until its owner returns the following day.
   await recordActiveDay(supabase, user.id);
@@ -104,7 +104,7 @@ export async function updateUserAvatar(avatarId: string) {
  * Stamp `profiles.last_seen_at` and `last_app_mode`.
  *
  * The admin portal's DAU/WAU numbers need a signal for users who only *read*
- * their budget — `activity_logs` records mutations only, so a daily reader
+ * their budget - `activity_logs` records mutations only, so a daily reader
  * looks inactive there. Callers throttle to at most once per UTC day (see
  * SyncProvider), so this is one extra write per user per day.
  *

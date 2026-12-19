@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /**
  * Regression test for the mass-assignment whitelist in `updateDebt`. Asserts
- * against the actual object handed to `.update()` — not just `pick()` in
- * isolation — so a future edit that narrows/loosens the whitelist without
+ * against the actual object handed to `.update()` - not just `pick()` in
+ * isolation - so a future edit that narrows/loosens the whitelist without
  * updating both the `DebtUpdate` type and the `pick()` key list is caught here.
  */
 

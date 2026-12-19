@@ -47,7 +47,7 @@ vi.mock("@/lib/utils/budget-cascade", () => ({
 vi.mock("@/lib/hooks/useSmsTransactions", () => ({
   writeManualTransaction: vi.fn(async () => ({ txnId: "temp_txn" })),
 }));
-// The direct server path must never run — it double-applied the spend.
+// The direct server path must never run - it double-applied the spend.
 vi.mock("@/lib/actions/budget", () => ({
   quickLogSpend: vi.fn(async () => {
     throw new Error("server action must not be called");

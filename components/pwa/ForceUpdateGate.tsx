@@ -49,7 +49,7 @@ export function ForceUpdateGate() {
           setBlocked(true);
         }
       } catch {
-        // fail-open — never lock the user out on a fetch/parse error
+        // fail-open - never lock the user out on a fetch/parse error
       }
     })();
 

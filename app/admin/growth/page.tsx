@@ -25,7 +25,7 @@ export default async function AdminGrowthPage({
 
   // Landing views → Play clicks → installs → signups → onboarded → still active.
   // Each stage is measured independently, so the ratios are directional rather
-  // than a true cohort funnel — worth remembering before reading too much in.
+  // than a true cohort funnel - worth remembering before reading too much in.
   const windowInstalls = series.reduce((a, d) => a + d.installs, 0);
   const funnel = [
     { label: "Landing views", value: series.length ? o.landing.views_7d : 0, note: "last 7d" },
@@ -71,7 +71,7 @@ export default async function AdminGrowthPage({
             </div>
           ))}
           <p className="text-[13px] leading-[18px] text-muted-foreground">
-            Stages are measured independently over different windows — read them as directional,
+            Stages are measured independently over different windows, so read them as directional,
             not as one cohort walking through.
           </p>
         </div>

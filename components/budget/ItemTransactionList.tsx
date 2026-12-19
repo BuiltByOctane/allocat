@@ -7,7 +7,7 @@ import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useItemTransactions } from "@/lib/hooks/useSmsTransactions";
 import type { SmsTransactionRow } from "@/lib/db";
 
-/** When a transaction happened — its own time, falling back to capture time. */
+/** When a transaction happened - its own time, falling back to capture time. */
 function whenOf(txn: SmsTransactionRow): string {
   return txn.occurred_at ?? txn.created_at;
 }

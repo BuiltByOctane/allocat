@@ -12,7 +12,7 @@ import type { Json } from "@/lib/types/database";
  * Write side of the admin portal.
  *
  * Every action re-runs `requireAdmin()`. A server action is independently
- * addressable over the network — the layout's guard does not protect it, and
+ * addressable over the network - the layout's guard does not protect it, and
  * treating it as if it did is the classic way these portals get owned.
  */
 
@@ -44,7 +44,7 @@ export async function sendTestPushTo(userId: string): Promise<Result> {
       tag: "admin-test",
       url: "/dashboard",
     });
-    // notifyUser never throws on a non-delivery — surface the real reason
+    // notifyUser never throws on a non-delivery - surface the real reason
     // instead of a green tick over nothing.
     if (res.skipped === "vapid_unconfigured") {
       return { error: "VAPID keys are not configured on this deploy." };
@@ -52,7 +52,7 @@ export async function sendTestPushTo(userId: string): Promise<Result> {
     if (res.skipped === "no_subscriptions") {
       return {
         error:
-          "This user has no push subscription. Web push only reaches browsers/PWAs that granted permission — never the Android shell.",
+          "This user has no push subscription. Web push only reaches browsers/PWAs that granted permission, never the Android shell.",
       };
     }
     if (res.sent === 0) {
@@ -64,7 +64,7 @@ export async function sendTestPushTo(userId: string): Promise<Result> {
   }
 }
 
-/** Revoke every session for a user — the fix when someone is stuck in a bad auth state. */
+/** Revoke every session for a user - the fix when someone is stuck in a bad auth state. */
 export async function forceSignOutUser(userId: string): Promise<Result> {
   await requireAdmin();
   const service = createServiceClient();
@@ -80,7 +80,7 @@ export async function forceSignOutUser(userId: string): Promise<Result> {
  * removing the auth user cascades through every public table (all have
  * `user_id references auth.users(id) on delete cascade`). Irreversible.
  *
- * `confirmEmail` must match the account's own email — the UI makes the admin
+ * `confirmEmail` must match the account's own email - the UI makes the admin
  * type it, so a misclick on the wrong row cannot delete anyone.
  */
 export async function deleteUserAccount(userId: string, confirmEmail: string): Promise<Result> {
@@ -116,7 +116,7 @@ export async function deleteUserAccount(userId: string, confirmEmail: string): P
  * Write the singleton `app_config` row.
  *
  * `app_config` has a public READ policy and no write policy, so this must go
- * through the service client — same reason the force-update version was
+ * through the service client - same reason the force-update version was
  * previously bumped by hand in the Supabase SQL editor.
  */
 export async function saveAppConfig(input: {

@@ -60,7 +60,7 @@ export async function rangeForLabelIDB(label: PeriodLabel): Promise<ResolvedPeri
 }
 
 /**
- * The cached budget row behind `period` — by id, falling back to the label
+ * The cached budget row behind `period` - by id, falling back to the label
  * when the id is gone (a temp id swapped by sync) but only if that row's range
  * contains `date` (the date `period` was resolved for).
  */

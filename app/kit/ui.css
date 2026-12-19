@@ -1,7 +1,7 @@
-/* AlloCat v2 components — ported from allocat-design/ui.css. iconify-icon → .ic (components/ui/Icon.tsx). */
+/* AlloCat v2 components - ported from allocat-design/ui.css. iconify-icon → .ic (components/ui/Icon.tsx). */
 @layer components {
 /* ==========================================================================
-   AlloCat v2 UI kit — iOS-style components shared by every screen.
+   AlloCat v2 UI kit - iOS-style components shared by every screen.
    Load order on every page: styles.css → native-shell.css → screen-transitions.css → ui.css → page CSS.
    Page CSS should only hold layout/content that is unique to that screen.
    ========================================================================== */

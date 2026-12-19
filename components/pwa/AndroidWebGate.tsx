@@ -11,14 +11,14 @@ const PLAY_STORE_URL =
  * Hard gate for AlloCat on the **web** when running in an **Android browser**.
  *
  * The native Android app is a Capacitor wrapper of this same web app, so we must
- * NOT gate when running inside it — `Capacitor.isNativePlatform()` guards that.
+ * NOT gate when running inside it - `Capacitor.isNativePlatform()` guards that.
  * iOS users (PWA) and desktop are never gated; only Android browsers see this.
  */
 export function AndroidWebGate() {
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) return; // inside the native app — allow
+    if (Capacitor.isNativePlatform()) return; // inside the native app - allow
     const isAndroid = /android/i.test(navigator.userAgent);
     // User agent is client-only; read once after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect

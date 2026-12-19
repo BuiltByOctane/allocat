@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * Dense metric tile for the admin grid.
  *
- * Deliberately not `components/ui/StatCard` — that one is tuned for the 480px
+ * Deliberately not `components/ui/StatCard` - that one is tuned for the 480px
  * mobile shell (116px tall, icon well, paired side by side). The portal is a
  * desktop scan surface where a dozen numbers need to fit above the fold.
  */

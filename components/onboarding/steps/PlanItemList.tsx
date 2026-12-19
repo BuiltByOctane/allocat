@@ -25,7 +25,7 @@ function revealField(e: FocusEvent<HTMLInputElement>) {
 }
 
 /**
- * The items of one category on the onboarding category steps — Budget Edit
+ * The items of one category on the onboarding category steps - Budget Edit
  * mode's row markup (red minus, tinted tile, name, amount field). Suggested
  * items keep their name; items the user adds get a name field. Amounts are
  * whole units in the user's currency.

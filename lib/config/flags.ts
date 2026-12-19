@@ -3,7 +3,7 @@
  * /api/app-config.
  *
  * These exist because every NEXT_PUBLIC_* switch is inlined at build time, so
- * turning one off means a redeploy — useless when the thing you need to switch
+ * turning one off means a redeploy - useless when the thing you need to switch
  * off is already live in a shipped Android build. Flags are kill switches, not
  * a config system: keep the list short and the semantics boolean-obvious.
  *
@@ -16,7 +16,7 @@ export interface AppFlags {
   daily_ai_messages: number;
   /** PostHog product analytics + session replay (lib/analytics/client.ts). */
   analytics_enabled: boolean;
-  /** Festive decorations (no date window — switch off here after the season). Kill switch — defaults on. */
+  /** Festive decorations (no date window - switch off here after the season). Kill switch - defaults on. */
   festive_enabled: boolean;
 }
 

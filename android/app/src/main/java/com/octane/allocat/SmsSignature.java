@@ -26,7 +26,7 @@ final class SmsSignature {
     private static String skeleton(String raw) {
         return raw
             .toLowerCase(Locale.ROOT)
-            // UPI / VPA handles, then any token carrying a digit — masked WHOLE
+            // UPI / VPA handles, then any token carrying a digit - masked WHOLE
             // but never eating the trailing sentence punctuation:
             //   /\S*@[^\s.,;:!?]*/g → "#"   /\S*\d[^\s.,;:!?]*/g → "#"
             .replaceAll("\\S*@[^\\s.,;:!?]*", "#")
@@ -46,7 +46,7 @@ final class SmsSignature {
     }
 
     /**
-     * cyrb53 — must match hash53 in lib/sms/match.ts byte-for-byte. Java int is a
+     * cyrb53 - must match hash53 in lib/sms/match.ts byte-for-byte. Java int is a
      * 32-bit signed two's-complement value that wraps on overflow exactly like
      * JS Math.imul (low 32 bits of a signed 32-bit multiply), and `>>>` is the
      * same unsigned right shift as JS. The final 53-bit value is assembled in a
@@ -55,7 +55,7 @@ final class SmsSignature {
     private static String hash53(String str) {
         // cyrb53 constants from lib/sms/match.ts. They exceed Integer.MAX_VALUE,
         // so they're written as 32-bit hex literals (Java reads these as the
-        // corresponding negative int — the same bit pattern JS Math.imul uses).
+        // corresponding negative int - the same bit pattern JS Math.imul uses).
         // hex == decimal:
         //   0x9e3779b1 == 2654435761,  0x5f356495 == 1597334677,
         //   0x85ebca6b == 2246822507,  0xc2b2ae35 == 3266489909.

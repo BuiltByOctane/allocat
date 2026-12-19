@@ -101,7 +101,7 @@ const MAX_CONCURRENCY = 4;
 
 // Queue items of a batchable (table, operation) travel to the server together,
 // this many per round trip. Must stay ≤ the server action's own cap
-// (MAX_BULK_INGEST) — a larger group is split across successive calls.
+// (MAX_BULK_INGEST) - a larger group is split across successive calls.
 //
 // The bulk ingest runs its items SEQUENTIALLY server-side (two SMS can touch
 // the same budget item), so this is really a wall-clock budget for one
@@ -113,7 +113,7 @@ const MAX_BATCH = Math.min(25, MAX_BULK_INGEST);
 /** Result of one entry inside a bulk round trip. */
 type BatchOutcome = { ok: true; result: unknown } | { ok: false; error: string };
 
-/** Identity of a (table, operation) pair — the batching / collapsing key. */
+/** Identity of a (table, operation) pair - the batching / collapsing key. */
 function opKey(item: SyncQueueItem): string {
   return `${item.table}:${item.operation}`;
 }
@@ -122,7 +122,7 @@ function opKey(item: SyncQueueItem): string {
  * Tables whose plain `UPDATE` writes an ABSOLUTE field value (not a delta), so
  * an older queued UPDATE of the same fields is provably overwritten by a newer
  * one and can be dropped unsent. Delta-bearing operations (PAYMENT, CATEGORIZE,
- * ACHIEVE, the bulk setups) are never collapsed — only `UPDATE`.
+ * ACHIEVE, the bulk setups) are never collapsed - only `UPDATE`.
  */
 const COLLAPSIBLE_UPDATE_TABLES = new Set<string>([
   "budgets",
@@ -136,7 +136,7 @@ const COLLAPSIBLE_UPDATE_TABLES = new Set<string>([
 /**
  * Fields excluded from collapsing even on a collapsible table.
  * `actual_amount` cascades server-side into a linked asset/debt and writes an
- * activity-log entry per call — collapsing would silently rewrite that history.
+ * activity-log entry per call - collapsing would silently rewrite that history.
  */
 const NON_COLLAPSIBLE_FIELDS = new Set<string>(["actual_amount"]);
 
@@ -166,12 +166,12 @@ function updateSignature(item: SyncQueueItem): string | null {
 
 /**
  * Ids of queue items made redundant by a LATER write of the same fields to the
- * same record — the classic "user dragged the slider five times offline" case,
+ * same record - the classic "user dragged the slider five times offline" case,
  * which used to cost five server round trips to reach one final value.
  *
  * Deliberately conservative:
  *   - only `pending` items (a `processing` item is already in flight);
- *   - only ADJACENT items per record — any other operation in between (a
+ *   - only ADJACENT items per record - any other operation in between (a
  *     PAYMENT, a DELETE) ends the run, since the later write may depend on what
  *     that operation did;
  *   - only an IDENTICAL field signature, so an earlier `{name}` edit is never
@@ -222,7 +222,7 @@ function isNestedBulkOp(op: SyncQueueItem["operation"]): boolean {
 
 /**
  * BULK_SETUP / CARRY_SETUP enqueue with `recordId: budgetId` and NO top-level
- * `tempId` — the temp ids they create live inside `payload.categories[].tempId`
+ * `tempId` - the temp ids they create live inside `payload.categories[].tempId`
  * and `…items[].tempId` (CARRY_SETUP may also declare `payload.budgetTempId`).
  * So a plain `q.tempId === id` producer lookup never matches them. This
  * recognises a nested-bulk item as the producer for any temp id it declares, so
@@ -250,7 +250,7 @@ function bulkSetupDeclares(item: SyncQueueItem, tempId: string): boolean {
  * True when `item` itself creates `tempId`, so it must not wait on it.
  * Nested bulk ops declare theirs under categories[]/items[] (see
  * bulkSetupDeclares); a SPLIT declares one per new part in `parts[].tempId`.
- * A SPLIT's `sourceTxnId` is NOT declared — a temp source is a real dependency
+ * A SPLIT's `sourceTxnId` is NOT declared - a temp source is a real dependency
  * on the source row's INSERT.
  */
 function declaresTempId(item: SyncQueueItem, tempId: string): boolean {
@@ -272,7 +272,7 @@ interface SyncCallbacks {
   onRollback?: (item: SyncQueueItem, error: string) => void;
   /**
    * One successful sync. For a batched group this fires ONCE, with the group's
-   * first item as the representative — the consumer uses it to decide which
+   * first item as the representative - the consumer uses it to decide which
    * tables to re-pull, and re-pulling once per group is the whole point.
    */
   onSynced?: (item: SyncQueueItem) => void | Promise<void>;
@@ -462,7 +462,7 @@ export class SyncEngine {
    *
    * A device that was closed for a day comes back with a queue full of SMS
    * INSERTs; sending them one at a time meant one request (and one auth round
-   * trip) per message. The per-item semantics are unchanged — the bulk action
+   * trip) per message. The per-item semantics are unchanged - the bulk action
    * runs the same ingest sequentially server-side and returns one outcome per
    * input, so a single bad message still retries alone.
    */
@@ -476,7 +476,7 @@ export class SyncEngine {
 
   /**
    * Register (or clear) runtime callbacks.
-   * Called from the SyncProvider effect — safe to call at any time.
+   * Called from the SyncProvider effect - safe to call at any time.
    */
   setCallbacks(cbs: SyncCallbacks): void {
     this.callbacks = cbs;
@@ -514,7 +514,7 @@ export class SyncEngine {
     }
   }
 
-  /** True while a drain pass is running — consumers use it to defer refreshes. */
+  /** True while a drain pass is running - consumers use it to defer refreshes. */
   get isDraining(): boolean {
     return this.isProcessing;
   }
@@ -529,7 +529,7 @@ export class SyncEngine {
 
   async processQueue(): Promise<void> {
     if (!navigator.onLine) return;
-    // A drain is already running — await it rather than starting a second one,
+    // A drain is already running - await it rather than starting a second one,
     // so external callers (e.g. flush() on logout) block until it finishes.
     if (this.isProcessing) {
       if (this.activeDrain) await this.activeDrain;
@@ -583,7 +583,7 @@ export class SyncEngine {
         this.isProcessing = false;
       }
 
-      // Anything left pending is backoff-deferred — wake once when the soonest is due.
+      // Anything left pending is backoff-deferred - wake once when the soonest is due.
       await this.scheduleRetryWake();
       // Queue is at rest: one refresh for the whole backlog.
       this.callbacks.onDrainEnd?.();
@@ -599,17 +599,17 @@ export class SyncEngine {
 
   /**
    * Best-effort synchronous drain of the queue. Used BEFORE a logout wipe
-   * (`clearClientSession` → `clearDB`) so freshly-enqueued ops — notably an SMS
-   * `CATEGORIZE` the user just did — reach the server while the current session
+   * (`clearClientSession` → `clearDB`) so freshly-enqueued ops - notably an SMS
+   * `CATEGORIZE` the user just did - reach the server while the current session
    * is still valid. Without this the wipe destroys the queue and the allocation
    * is lost, reappearing as `pending` after re-hydration. Never throws; no-op
-   * when offline (the wipe still proceeds — allocation stays local-only).
+   * when offline (the wipe still proceeds - allocation stays local-only).
    */
   async flush(): Promise<void> {
     try {
       await this.processQueue();
     } catch {
-      /* best effort — never block logout on a sync failure */
+      /* best effort - never block logout on a sync failure */
     }
   }
 
@@ -634,7 +634,7 @@ export class SyncEngine {
 
   /**
    * The largest batchable group among the ready items, or null when there isn't
-   * one worth batching. A lone item takes the normal single-dispatch path —
+   * one worth batching. A lone item takes the normal single-dispatch path -
    * wrapping one message in a bulk call would only obscure its error.
    *
    * Records are independent by construction here (scanReady admits at most one
@@ -709,7 +709,7 @@ export class SyncEngine {
       }
     }
 
-    // ONE onSynced for the group — the consumer re-pulls affected tables from
+    // ONE onSynced for the group - the consumer re-pulls affected tables from
     // it, and doing that per item is exactly the storm this batching removes.
     if (anySynced) this.callbacks.onSynced?.(group[0]);
     await this.notifyPendingChange();
@@ -738,12 +738,12 @@ export class SyncEngine {
       // Retry backoff not yet elapsed → leave for a later wake.
       if (candidate.nextAttemptAt && candidate.nextAttemptAt > now) continue;
 
-      // Nested bulk ops create their own tempIds (not in id_map yet) — only
+      // Nested bulk ops create their own tempIds (not in id_map yet) - only
       // EXTERNAL temp refs (e.g. a carried linkId / stampSourceItemId pointing
       // at a still-unsynced row) should gate them on their producer.
       if (await this.hasUnresolvedDependencies(candidate)) {
         // If the dependency can never resolve (its INSERT failed and is gone),
-        // this item is doomed — fail it so it stops clogging the queue count.
+        // this item is doomed - fail it so it stops clogging the queue count.
         if (await this.isDependencyDoomed(candidate)) {
           await db.sync_queue.update(candidate.id, {
             status: "failed",
@@ -858,7 +858,7 @@ export class SyncEngine {
   }
 
   /**
-   * Handle ONE failed round trip: retry with backoff, or — out of retries —
+   * Handle ONE failed round trip: retry with backoff, or - out of retries -
    * fail permanently and roll the optimistic state back.
    *
    * `cause` is the raw thrown error, and is passed ONLY when the request never
@@ -875,7 +875,7 @@ export class SyncEngine {
     const nextRetries = item.retries + 1;
 
     if (cause !== undefined && isTransientSyncError(cause)) {
-      // No verdict from the server — offline, DNS/TLS failure, 5xx, a timeout.
+      // No verdict from the server - offline, DNS/TLS failure, 5xx, a timeout.
       // Keep the optimistic row and retry forever with a capped backoff: a
       // network blip must never cost the user their data.
       await db.sync_queue.update(item.id as number, {
@@ -945,7 +945,7 @@ export class SyncEngine {
   /**
    * Temp ids in the payload the item depends on someone ELSE to produce.
    * Nested bulk ops (BULK_SETUP/CARRY_SETUP) and SPLIT declare their own temp
-   * ids — those are excluded, leaving only external refs (linkId,
+   * ids - those are excluded, leaving only external refs (linkId,
    * stampSourceItemId, a SPLIT's temp sourceTxnId).
    */
   private dependencyTempIds(item: SyncQueueItem): string[] {
@@ -971,7 +971,7 @@ export class SyncEngine {
 
   /**
    * True when at least one unresolved temp id in the payload has no live
-   * producer left — i.e. the INSERT that would map it is neither already
+   * producer left - i.e. the INSERT that would map it is neither already
    * mapped nor still pending/processing (it failed and was removed). Such an
    * item can never sync, so it should be failed rather than blocked forever.
    */
@@ -1143,7 +1143,7 @@ export class SyncEngine {
           result.budgetIdMap.record
         );
       } else {
-        // Row id was already real — refresh it with the server's stamped state.
+        // Row id was already real - refresh it with the server's stamped state.
         await db.budgets.put(result.budgetIdMap.record as never);
       }
     }
@@ -1171,7 +1171,7 @@ export class SyncEngine {
     );
     // A parent INSERT just swapped temp→real. Any sibling IDB rows still holding
     // the temp id as a foreign key (child rows inserted before the parent synced)
-    // would orphan — reads query by the real id and the child vanishes until its
+    // would orphan - reads query by the real id and the child vanishes until its
     // own INSERT drains. Rewrite those FKs now. Outgoing payloads are handled
     // separately by resolvePayload; this fixes rows already sitting in IDB.
     await this.rewriteChildForeignKeys(table, tempId, realId);
@@ -1185,7 +1185,7 @@ export class SyncEngine {
   ): Promise<void> {
     const db = getDB();
     if (table === "budgets") {
-      // budget_id is indexed on categories — use it.
+      // budget_id is indexed on categories - use it.
       const kids = await db.categories
         .where("budget_id")
         .equals(tempId)
@@ -1194,7 +1194,7 @@ export class SyncEngine {
         await db.categories.update(k.id, { budget_id: realId });
       }
     } else if (table === "categories") {
-      // category_id is indexed on budget_items — use it.
+      // category_id is indexed on budget_items - use it.
       const kids = await db.budget_items
         .where("category_id")
         .equals(tempId)

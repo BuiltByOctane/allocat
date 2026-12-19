@@ -96,17 +96,17 @@ body {
    fallback); stays 0 on web/SSR so layout is unchanged. */
 :root { --keyboard-inset: 0px; }
 
-/* Stable full viewport height, in px — immune to soft-keyboard resize. Set by
+/* Stable full viewport height, in px - immune to soft-keyboard resize. Set by
    components/pwa/KeyboardInset.tsx from `window.innerHeight`, and only ever
    while NO keyboard is covering anything, so a WebView that shrinks on keyboard
    show can never write a shrunken value here. Unset on web/SSR, where the
-   `100dvh` fallback applies. Used for the sheet's constant top line — not for
+   `100dvh` fallback applies. Used for the sheet's constant top line - not for
    its height. */
 
 /* Uniform ~90%-screen bottom sheet, positioned by its EDGES, never by a height
    calculation. `top` pins the sheet's top edge at a constant 10% line (the top
    of the screen never moves when a soft keyboard opens, so the STABLE --app-vh
-   is the right basis for it); `bottom` is the RESIDUAL keyboard occlusion — the
+   is the right basis for it); `bottom` is the RESIDUAL keyboard occlusion - the
    part of the live layout viewport the keyboard still covers after whatever the
    native layer already removed (see components/pwa/KeyboardInset.tsx). Height is
    derived from the two edges.
@@ -116,7 +116,7 @@ body {
    viewport never shrinks. Since Capacitor 8, `SystemBars` pads the WebView's
    parent by the IME inset (Android 15+, or any device on WebView >= 140 with
    viewport-fit=cover), so on those devices the viewport DOES shrink and the
-   subtraction was applied twice — the sheet lifted a whole keyboard height off
+   subtraction was applied twice - the sheet lifted a whole keyboard height off
    the keyboard and its top ran off-screen. With edges there is nothing to
    double-count: a shrunken viewport simply makes the derived height smaller,
    and a stale value can never leave the sheet stuck at the wrong size. */

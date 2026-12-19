@@ -3,7 +3,7 @@ import type { BudgetRow, CategoryRow, BudgetItemRow } from "@/lib/db/AllocatDB";
 /**
  * Pure carry-forward logic: pick the source budget for a new month and build
  * the CARRY_SETUP payload that copies its structure with spend state reset.
- * No Dexie/network imports — unit-testable with plain objects. Consumed by
+ * No Dexie/network imports - unit-testable with plain objects. Consumed by
  * lib/hooks/useBudgetCarry.ts (client) and lib/actions/budget.ts (server).
  */
 

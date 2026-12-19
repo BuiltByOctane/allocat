@@ -34,7 +34,7 @@ interface SplitPartRowsProps {
 
 /**
  * The parts editor (kit `.split-parts` markup): item field + amount per part,
- * the last part shows whatever is left. Stateless — the caller owns the
+ * the last part shows whatever is left. Stateless - the caller owns the
  * `splitPartsReducer` state, so the log sheet can keep it while a sub-view or
  * the item editor is open.
  */

@@ -1,4 +1,4 @@
-/* SMS "to sort" screen (/sms) — ported from allocat-design/transactions.css:
+/* SMS "to sort" screen (/sms) - ported from allocat-design/transactions.css:
    pending cards, allocated/blocked rows, allocate sheet. Also the iPhone
    Shortcuts setup card. Kit components come from ui.css. */
 @layer components {

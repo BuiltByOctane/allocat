@@ -86,8 +86,8 @@ export async function ingestSmsTransaction(input: IngestSmsInput) {
 /**
  * Ingest many captured SMS in ONE round trip.
  *
- * Draining a backlog used to cost one server action per message — each with its
- * own auth round trip and its own request — so a phone that had been closed for
+ * Draining a backlog used to cost one server action per message - each with its
+ * own auth round trip and its own request - so a phone that had been closed for
  * a day fired dozens of sequential requests on open. The per-message work is
  * unchanged; only the transport is shared.
  *
@@ -95,7 +95,7 @@ export async function ingestSmsTransaction(input: IngestSmsInput) {
  * `quickLogSpend` is a read-modify-write on `actual_amount`. Running them in
  * parallel here would lose a spend.
  *
- * Never throws for a single bad message — each input gets its own outcome, so
+ * Never throws for a single bad message - each input gets its own outcome, so
  * one failure retries alone instead of poisoning the whole batch.
  */
 export async function ingestSmsTransactionsBulk(
@@ -131,7 +131,7 @@ async function ingestOne(
   user: { id: string },
   input: IngestSmsInput,
 ) {
-  // 1. Idempotent dedupe — re-delivered SMS or sync retries collapse here.
+  // 1. Idempotent dedupe - re-delivered SMS or sync retries collapse here.
   // Return the FULL row: the sync engine replaces the IDB record with whatever
   // this returns, so a partial object would wipe status/amount and the txn
   // would vanish from the pending list.
@@ -175,7 +175,7 @@ async function ingestOne(
     return manualTxn;
   }
 
-  // 1b. Template blocklist — the user reported this kind of SMS as wrongly
+  // 1b. Template blocklist - the user reported this kind of SMS as wrongly
   // captured. No-op so the same template never re-appears as a transaction.
   if (input.templateKey) {
     const { data: blocked } = await supabase
@@ -218,7 +218,7 @@ async function ingestOne(
     .from("sms_transactions")
     .insert({
       user_id: user.id,
-      // raw_text / sender deliberately omitted — the raw SMS never leaves the
+      // raw_text / sender deliberately omitted - the raw SMS never leaves the
       // device; only extracted fields + the hashed dedupe_key are stored.
       amount: input.amount,
       currency: input.currency ?? null,
@@ -239,7 +239,7 @@ async function ingestOne(
   const cur = await curPromise;
   const merchantLabel = input.merchantRaw || merchantNormalized || "Unknown";
 
-  // 4a. Auto-apply a known merchant rule — but only against THIS period's item.
+  // 4a. Auto-apply a known merchant rule - but only against THIS period's item.
   // A rule keyed to last month's template item resolves to this month's item;
   // selectRuleForPeriod skips stale/duplicate rules that no longer resolve, so a
   // broken rule can't shadow a working one. No resolution → leave pending.
@@ -326,7 +326,7 @@ export interface CategorizeSmsInput {
 
 /**
  * Learn (or re-point) the rule for a merchant. Re-points an existing rule with
- * the same (match_type, pattern) rather than stacking a duplicate — so a
+ * the same (match_type, pattern) rather than stacking a duplicate - so a
  * corrected allocation overwrites the old (possibly stale) target instead of
  * leaving a shadow rule behind. See resolveRuleItem.ts.
  */
@@ -389,7 +389,7 @@ export async function categorizeSmsTransaction(input: CategorizeSmsInput) {
 
   // The transaction, the item's durable template identity (needed for the rule +
   // near-limit math; see lib/sms/resolveRuleItem.ts), and the user's currency are
-  // three independent reads — fetch them together.
+  // three independent reads - fetch them together.
   const [{ data: txn }, { data: item }, cur] = await Promise.all([
     supabase
       .from("sms_transactions")
@@ -554,7 +554,7 @@ export async function splitTransaction(
   // quickLogSpend throws a real (non-transient) error for a missing item or
   // link target; hitting that on part 3 after part 2 applied would exhaust the
   // retries, roll the source back to pending at full amount and leave part 2
-  // counted on the server — a later re-allocation would double-count it.
+  // counted on the server - a later re-allocation would double-count it.
   await assertSplitTargetsExist(supabase, user.id, itemKeys);
 
   const merchant = input.merchantRaw || input.merchantNormalized || null;
@@ -701,7 +701,7 @@ async function refundAndDeleteTxn(
         merchant: txn.merchant_raw || txn.merchant_normalized || null,
       });
     } catch {
-      // Budget item gone or cascade failed — still remove the txn row.
+      // Budget item gone or cascade failed - still remove the txn row.
     }
   }
 
@@ -752,12 +752,12 @@ export interface ReportSmsMistakeInput {
  * "Report wrong SMS": record the SMS *template* in the user's blocklist (so
  * future SMS of the same kind are skipped at ingest), then refund + delete the
  * wrongly-captured transaction. Idempotent on the unique(user_id, template_key)
- * constraint — re-reporting the same template silently no-ops the upsert.
+ * constraint - re-reporting the same template silently no-ops the upsert.
  */
 export async function reportSmsMistake(input: ReportSmsMistakeInput) {
   const { supabase, user } = await getAuthed();
 
-  // Blocklist the template (idempotent — ignore the unique-constraint conflict).
+  // Blocklist the template (idempotent - ignore the unique-constraint conflict).
   const { error: blockErr } = await supabase
     .from("sms_blocklist")
     .upsert(
@@ -824,7 +824,7 @@ export async function getBlocklist() {
 
 /**
  * Unblock: remove a blocklist row so future SMS of that template are tracked
- * again. Idempotent — deleting a missing row is a no-op. Does NOT restore any
+ * again. Idempotent - deleting a missing row is a no-op. Does NOT restore any
  * already-removed transactions.
  */
 export async function deleteBlocklistEntry(id: string) {
@@ -840,8 +840,8 @@ export async function deleteBlocklistEntry(id: string) {
 
 /**
  * Forget a remembered merchant: delete its rule so future SMS from it land in
- * Pending again. Keyed by (match_type, pattern) — the identity the categorize
- * upsert uses — not by id, because the device only ever holds the optimistic
+ * Pending again. Keyed by (match_type, pattern) - the identity the categorize
+ * upsert uses - not by id, because the device only ever holds the optimistic
  * temp_ id for a rule it learned. Idempotent. Already-allocated transactions
  * stay where they are.
  */
@@ -993,7 +993,7 @@ export async function ignoreSmsTransaction(txnId: string) {
   return { ok: true };
 }
 
-/** Warn (web push) when the budget item — or its category — crosses 90%/100%. */
+/** Warn (web push) when the budget item - or its category - crosses 90%/100%. */
 async function notifyIfNearLimit(
   supabase: Supa,
   userId: string,
@@ -1012,7 +1012,7 @@ async function notifyIfNearLimit(
   const planned = Number(item.planned_amount);
   const actual = Number(item.actual_amount);
   // Item OVERSPEND web-push is owned by quickLogSpend (escalating, per-overspend).
-  // Always preceded by a quickLogSpend call in this module — skip here to avoid a duplicate.
+  // Always preceded by a quickLogSpend call in this module - skip here to avoid a duplicate.
   // Use STRICT `>` to match quickLogSpend's ownership (isOver = newActual > planned):
   // at exactly actual === planned quickLogSpend does NOT fire, so we must fall through
   // to the near-limit branch below rather than skip and drop the push.
@@ -1064,4 +1064,4 @@ async function sendNearLimitPush(
 
 // Note: SMS parsing is 100% on-device (lib/ai/parseSmsTransaction.ts). The former
 // OpenRouter LLM fallback was removed so no SMS content is ever sent to a third
-// party — required for the Play "SMS-based money management" data-use policy.
+// party - required for the Play "SMS-based money management" data-use policy.

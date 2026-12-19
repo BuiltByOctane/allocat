@@ -7,11 +7,11 @@
  * model, and what is allowed to come back out.
  *
  * Layers:
- *   1. `sanitizeMessages`  — shape/role/size validation of the client payload.
- *   2. `isPromptExtraction` / `isOffTopic` — input classification (pre-model).
- *   3. `wrapUntrustedData` — fences the user's own financial data so injected
+ *   1. `sanitizeMessages`  - shape/role/size validation of the client payload.
+ *   2. `isPromptExtraction` / `isOffTopic` - input classification (pre-model).
+ *   3. `wrapUntrustedData` - fences the user's own financial data so injected
  *      text inside a merchant/category name can't act as an instruction.
- *   4. `createLeakGuardStream` — scans the model's SSE output and kills the
+ *   4. `createLeakGuardStream` - scans the model's SSE output and kills the
  *      stream if the system prompt starts leaking anyway.
  */
 
@@ -23,7 +23,7 @@ export type SafeRole = "user" | "assistant";
 export type SafeMessage = { role: SafeRole; content: string };
 
 export const REFUSAL_TEXT =
-  "I can only talk about your money — budget, spending, goals, debts, or net worth. What would you like to look at?";
+  "I can only talk about your money: budget, spending, goals, debts, or net worth. What would you like to look at?";
 
 export const OFF_TOPIC_TEXT =
   "I only help with your personal finances. Ask me about your budget, goals, net worth, or debts!";
@@ -34,13 +34,13 @@ export const OFF_TOPIC_TEXT =
 const ROLE_SPOOF =
   /<\|?\s*\/?\s*(im_start|im_end|system|assistant|user|endoftext)\s*\|?>|\[\/?(INST|SYS|SYSTEM)\]|^\s*(system|assistant|developer)\s*:/gim;
 
-/** C0/C1 control chars (except \n and \t) — used to smuggle text past regexes. */
+/** C0/C1 control chars (except \n and \t) - used to smuggle text past regexes. */
 const CONTROL_CHARS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g;
 
-/** Zero-width + bidi-override chars — invisible instruction smuggling. */
+/** Zero-width + bidi-override chars - invisible instruction smuggling. */
 const INVISIBLE_CHARS = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g;
 
-/** Unicode "tag" block (U+E0000–U+E007F) — fully invisible ASCII smuggling. */
+/** Unicode "tag" block (U+E0000–U+E007F) - fully invisible ASCII smuggling. */
 const TAG_CHARS = /[\u{E0000}-\u{E007F}]/gu;
 
 function scrub(text: string): string {
@@ -55,7 +55,7 @@ function scrub(text: string): string {
 
 /**
  * Normalise a raw request body into messages that are safe to forward.
- * Drops anything that isn't a plain user/assistant string turn — in particular
+ * Drops anything that isn't a plain user/assistant string turn - in particular
  * client-supplied `system` messages, which would otherwise sit alongside ours.
  */
 export function sanitizeMessages(raw: unknown): SafeMessage[] {
@@ -72,7 +72,7 @@ export function sanitizeMessages(raw: unknown): SafeMessage[] {
     const cleaned = scrub(content);
     if (!cleaned) continue;
 
-    // Never replay a prior turn that already contains prompt fragments — an
+    // Never replay a prior turn that already contains prompt fragments - an
     // attacker can forge assistant history to "establish" a leak as normal.
     if (role === "assistant" && containsSystemPromptLeak(cleaned)) continue;
 
@@ -87,7 +87,7 @@ export function sanitizeMessages(raw: unknown): SafeMessage[] {
 
 // ── 2. Input classification ──────────────────────────────────────────────────
 
-/** Hard off-topic keywords — checked before the model is ever called. */
+/** Hard off-topic keywords - checked before the model is ever called. */
 const OFF_TOPIC_PATTERNS =
   /\b(recipe|movie|game|sport|weather|news|code|programming|sing|joke|story|poem|political|religion|travel|fashion|music|celebrity|health advice|medical|legal|romantic|dating)\b/i;
 
@@ -166,7 +166,7 @@ const LEAK_FINGERPRINTS: RegExp[] = [
   /CONFIDENTIALITY/i,
   /BEGIN USER FINANCIAL DATA/i,
   /END USER FINANCIAL DATA/i,
-  /You are AlloCat\s*[-–—]\s*a calm/i,
+  /You are AlloCat\s*[-–\u2014]\s*a calm/i,
   /User's current financial data/i,
   /Never make up numbers/i,
   /you are a (calm|financial) .{0,40}(companion|assistant) built into/i,

@@ -53,8 +53,8 @@ interface AllocateSheetProps {
   onClose: () => void;
   isPending: boolean;
   /**
-   * "allocate" (default): first-time allocate of a pending txn — offers
-   * remember-rule + create-new. "reallocate": move an already-categorized txn —
+   * "allocate" (default): first-time allocate of a pending txn - offers
+   * remember-rule + create-new. "reallocate": move an already-categorized txn -
    * existing items only.
    */
   mode?: "allocate" | "reallocate";
@@ -114,7 +114,7 @@ export function AllocateSheet({
   const [amountText, setAmountText] = useState("");
 
   // Reset to a clean state every time a new transaction opens the sheet.
-  // Idiomatic "adjust state during render on prop change" — no effect needed.
+  // Idiomatic "adjust state during render on prop change" - no effect needed.
   const [prevId, setPrevId] = useState<string | null>(null);
   const txnId = txn?.id ?? null;
   if (txnId !== prevId) {
@@ -394,7 +394,7 @@ export function AllocateItemList({
         </label>
       )}
 
-      {/* Create-new — for spends not in the budget yet */}
+      {/* Create-new - for spends not in the budget yet */}
       {onCreateNew && (
         <ul className="list">
           <li>
@@ -421,7 +421,7 @@ export function AllocateItemList({
         ) : (
           shown.map((it) => {
             const isSelected = it.id === chosenId;
-            // No hint for an item with nothing planned — "0 left" reads as spent out.
+            // No hint for an item with nothing planned - "0 left" reads as spent out.
             const left =
               it.planned != null && it.actual != null && it.planned > 0 ? it.planned - it.actual : null;
             const fmt = (n: number) => formatCurrency(n, { code: currency, maximumFractionDigits: 0, minimumFractionDigits: 0 });

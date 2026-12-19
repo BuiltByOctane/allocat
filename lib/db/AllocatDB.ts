@@ -23,7 +23,7 @@ export type SmsTransactionRow =
      * hydrated yet, so `reapplyRulesToPending` must leave it alone. Without
      * it, a learned auto-apply rule dragged the row straight back into the
      * Allocated tab (and re-logged the spend) on the next drain / refresh.
-     * Never synced — see lib/sync/deviceFields.ts.
+     * Never synced - see lib/sync/deviceFields.ts.
      */
     auto_apply_optout?: boolean | null;
   };
@@ -45,7 +45,7 @@ export type NotifKind =
   | "other";
 
 export interface NotificationRow {
-  id: string; // plain uuid (NOT temp_-prefixed — never touches the sync engine)
+  id: string; // plain uuid (NOT temp_-prefixed - never touches the sync engine)
   kind: NotifKind;
   title: string;
   body: string;
@@ -94,7 +94,7 @@ export interface SyncQueueItem {
   operation: SyncOperation;
   /** Local IDB id of the affected record (may be a tempId for INSERTs) */
   recordId: string;
-  /** Populated only for INSERTs — the `temp_<uuid>` assigned locally */
+  /** Populated only for INSERTs - the `temp_<uuid>` assigned locally */
   tempId?: string;
   /** Arguments the corresponding server action expects */
   payload: Record<string, unknown>;
@@ -104,7 +104,7 @@ export interface SyncQueueItem {
   lastError?: string;
   /**
    * Earliest time (ms epoch) this item may be retried after a failure. Non-indexed
-   * — set on a retryable failure so the drain skips it until backoff elapses,
+   * - set on a retryable failure so the drain skips it until backoff elapses,
    * instead of a blocking inline sleep. Absent = eligible immediately.
    */
   nextAttemptAt?: number;
@@ -117,10 +117,10 @@ export interface IdMapEntry {
 }
 
 export interface SyncMetaEntry {
-  table: string; // primary key — also used for the special "__userId__" entry
+  table: string; // primary key - also used for the special "__userId__" entry
   lastSynced: number;
   /**
-   * Newest server `updated_at` this table has pulled — the delta watermark.
+   * Newest server `updated_at` this table has pulled - the delta watermark.
    * Absent means "never pulled a row carrying one", which keeps the table on
    * full pulls (see lib/db/hydrate.ts). Not indexed, so it needs no schema
    * version bump.
@@ -166,7 +166,7 @@ export class AllocatDB extends Dexie {
     super("AllocatDB");
 
     this.version(1).stores({
-      // Data tables — indexed fields only (Dexie does not store non-indexed fields here)
+      // Data tables - indexed fields only (Dexie does not store non-indexed fields here)
       profiles: "id",
       budgets: "id, user_id, [month+year]",
       categories: "id, budget_id, user_id",
@@ -203,7 +203,7 @@ export class AllocatDB extends Dexie {
       goals: "id, user_id, created_at, linked_asset_id",
     });
 
-    // v6: drop `goals` table — merged into `assets` with is_goal/target_amount.
+    // v6: drop `goals` table - merged into `assets` with is_goal/target_amount.
     // Add asset indexes for goal queries + achievement state.
     this.version(6)
       .stores({
@@ -278,7 +278,7 @@ export class AllocatDB extends Dexie {
       await tx.table("sync_meta").delete("sms_transactions");
     });
 
-    // v13: sms_blocklist — per-user list of SMS *template* keys the user reported
+    // v13: sms_blocklist - per-user list of SMS *template* keys the user reported
     // as wrongly captured, so future SMS matching the same template are skipped.
     this.version(13).stores({
       sms_blocklist: "id, user_id, template_key, created_at",
@@ -320,7 +320,7 @@ export class AllocatDB extends Dexie {
         await meta.delete("merchant_rules");
       });
 
-    // v16: historical — added the (since removed) sms_transactions.app_source
+    // v16: historical - added the (since removed) sms_transactions.app_source
     // display field. Non-indexed → schema string unchanged; kept so the version
     // chain stays intact for devices upgrading from <16.
     this.version(16).upgrade(async (tx) => {
@@ -335,7 +335,7 @@ export class AllocatDB extends Dexie {
     });
 
     // v18: local-only `notifications` inbox. Device-local history of shown
-    // notifications — never synced, never hydrated. Indexed on createdAt
+    // notifications - never synced, never hydrated. Indexed on createdAt
     // (newest-first ordering + TTL prune) and read (unread count).
     this.version(18).stores({
       notifications: "id, createdAt, read",

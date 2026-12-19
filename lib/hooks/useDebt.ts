@@ -171,7 +171,7 @@ export function useUpdateDebt() {
         }
       }
 
-      // Editing the remaining amount arrives here as a total_paid change —
+      // Editing the remaining amount arrives here as a total_paid change -
       // reconcile is_closed optimistically the same way makePayment does.
       if (updates.total_paid !== undefined && updates.is_closed === undefined) {
         const current = await db.debts.get(id);

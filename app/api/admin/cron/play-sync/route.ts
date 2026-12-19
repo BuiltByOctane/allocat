@@ -6,7 +6,7 @@ import { syncPlayInstalls } from "@/lib/play/installs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-/** Constant-time compare — avoids leaking the secret via response timing. */
+/** Constant-time compare - avoids leaking the secret via response timing. */
 function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
   const bb = Buffer.from(b);
@@ -17,7 +17,7 @@ function safeEqual(a: string, b: string): boolean {
 /**
  * Nightly Play install sync.
  *
- * Authenticated by CRON_SECRET, NOT requireAdmin — a scheduler has no session
+ * Authenticated by CRON_SECRET, NOT requireAdmin - a scheduler has no session
  * cookie. Vercel Cron sends `Authorization: Bearer $CRON_SECRET`. Returns 503
  * when the secret is unset so an unconfigured deploy exposes nothing.
  *

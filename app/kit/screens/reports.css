@@ -1,4 +1,4 @@
-/* Monthly report (/reports) — ported from allocat-design/reports.css: month
+/* Monthly report (/reports) - ported from allocat-design/reports.css: month
    stepper, hero, donut + legend, planned/spent bars, ranked top spends and
    notes. Category colour comes from --row-color (kit tone or category colour)
    instead of the mock's data-item-color. */

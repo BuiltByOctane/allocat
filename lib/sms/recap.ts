@@ -1,5 +1,5 @@
 /**
- * Weekly insight notification — a useful reason to open the app each week.
+ * Weekly insight notification - a useful reason to open the app each week.
  *
  * Generated while the app is open (so the AI call has network + a session) and
  * scheduled via @capacitor/local-notifications so it fires Sunday 19:00 even
@@ -38,7 +38,7 @@ export async function scheduleWeeklyRecap(): Promise<void> {
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
 
-    // Respect the user's toggle — cancel any pending insight when turned off.
+    // Respect the user's toggle - cancel any pending insight when turned off.
     if (!weeklyInsightsEnabled()) {
       await LocalNotifications.cancel({ notifications: [{ id: RECAP_ID }] });
       return;

@@ -23,7 +23,7 @@ interface TableState {
   page: number;
 }
 
-/** Every link keeps the whole state — search stays bookmarkable and back works. */
+/** Every link keeps the whole state - search stays bookmarkable and back works. */
 function buildHref(state: TableState, next: Partial<TableState>): string {
   const { q, sort, dir, page } = { ...state, ...next };
   const sp = new URLSearchParams();
@@ -94,7 +94,7 @@ export default async function AdminUsersPage({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Plain GET form — search needs no client JS and stays linkable/bookmarkable. */}
+      {/* Plain GET form - search needs no client JS and stays linkable/bookmarkable. */}
       <form className="flex gap-2">
         <input
           name="q"

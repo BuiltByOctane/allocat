@@ -8,7 +8,7 @@ import { useSync } from "@/lib/hooks/useSync";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { hydrateAllTables } from "@/lib/db/hydrate";
 
-// dotLottie renders a <canvas> + wasm — client only, so load with ssr:false.
+// dotLottie renders a <canvas> + wasm - client only, so load with ssr:false.
 const DotLottieReact = dynamic(
   () => import("@lottiefiles/dotlottie-react").then((m) => m.DotLottieReact),
   { ssr: false }
@@ -19,7 +19,7 @@ type DotLottieInstance = import("@lottiefiles/dotlottie-react").DotLottie;
 // flip it vertically (scaleY -1) to peek down from the top as it descends.
 const CAT_LOTTIE_SRC = "/lottie/cat-loading-lottie.json";
 
-// Cat puns shown while refreshing — cycled every ~900ms.
+// Cat puns shown while refreshing - cycled every ~900ms.
 const CAT_MESSAGES = [
   "herding cats…",
   "purr-ocessing…",
@@ -54,7 +54,7 @@ function topOffset(start: HTMLElement | null): number {
   return window.scrollY || document.documentElement.scrollTop || 0;
 }
 
-// Minimal monochrome cat face — inherits `currentColor`, no emoji to clash with
+// Minimal monochrome cat face - inherits `currentColor`, no emoji to clash with
 // the editorial palette. Eyes close into a content squint while refreshing.
 function CatFace({ refreshing }: { refreshing: boolean }) {
   return (
@@ -99,7 +99,7 @@ function RefreshCat({
 }) {
   const [lottieFailed, setLottieFailed] = useState(false);
 
-  // dotLottie has no onError prop — listen for `loadError` on the instance so a
+  // dotLottie has no onError prop - listen for `loadError` on the instance so a
   // missing/broken asset falls back to the SVG cat.
   const onRef = useCallback((dl: DotLottieInstance | null) => {
     dl?.addEventListener("loadError", () => setLottieFailed(true));
@@ -224,13 +224,13 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
       if (!pulling.current || refreshingRef.current) return;
       const delta = e.touches[0].clientY - startY.current;
       // Any upward move, or no longer at the top → it's a scroll, not a pull.
-      // Disarm and never touch the event (listeners are passive — native scroll
+      // Disarm and never touch the event (listeners are passive - native scroll
       // is never blocked).
       if (delta <= 0 || topOffset(e.target as HTMLElement) > 0) {
         reset();
         return;
       }
-      // Pulling down at the top. We don't preventDefault — overscroll-behavior
+      // Pulling down at the top. We don't preventDefault - overscroll-behavior
       // suppresses the bounce, and there's nothing above to scroll to, so the
       // indicator just overlays.
       const resisted = Math.min(delta * RESISTANCE, MAX_PULL);
@@ -272,7 +272,7 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     <>
       <motion.div
         className="pointer-events-none fixed left-1/2 top-0 z-[60] flex flex-col items-center gap-1 text-foreground"
-        // Cat peeks down from above — starts hidden over the top edge, descends
+        // Cat peeks down from above - starts hidden over the top edge, descends
         // with the pull, then settles while refreshing.
         animate={{
           x: "-50%",

@@ -66,8 +66,8 @@ describe("pickOverspendMessage", () => {
     for (const tier of [1, 2, 3] as const) {
       for (let c = 0; c < 8; c++) {
         const m = pickOverspendMessage({ ...base, tier, count: tier, seed: `s:${tier}:${c}` });
-        expect(m.title).not.toContain("—");
-        expect(m.body).not.toContain("—");
+        expect(m.title).not.toContain("\u2014");
+        expect(m.body).not.toContain("\u2014");
       }
     }
   });

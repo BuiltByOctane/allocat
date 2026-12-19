@@ -23,7 +23,7 @@ export interface OtherStepProps {
 /**
  * The last category step: an optional Other category. Its money comes from
  * what Needs/Wants/Savings left unassigned first; anything beyond that raises
- * the monthly total — both shown live. "Start budgeting" saves the plan (with
+ * the monthly total - both shown live. "Start budgeting" saves the plan (with
  * Other's items, if any); "Skip Other" saves it with Other left at 0.
  */
 export function OtherStep({ draft, payday, onAmount, onName, onRemove, onAdd, onStart, busy }: OtherStepProps) {
@@ -46,7 +46,7 @@ export function OtherStep({ draft, payday, onAmount, onName, onRemove, onAdd, on
         </div>
       </header>
       <p className="ob-lead">
-        For things that don&apos;t fit Needs, Wants or Savings — like gifts, pets or a doctor&apos;s visit. Optional.
+        For things that don&apos;t fit Needs, Wants or Savings, like gifts, pets or a doctor&apos;s visit. Optional.
       </p>
 
       {chips.length > 0 ? (

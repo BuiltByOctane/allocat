@@ -10,7 +10,7 @@ import {
 
 /**
  * The plan onboarding builds one category at a time (Needs → Wants → Savings,
- * then an optional Other) before it is saved. Pure — the reducer in
+ * then an optional Other) before it is saved. Pure - the reducer in
  * components/onboarding/useOnboarding.ts holds it; keys are passed in.
  *
  * Rules (product choices):

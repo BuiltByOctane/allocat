@@ -4,7 +4,7 @@
  * Thin AI wrapper: turns the client-computed monthly report stats into a
  * plain-text recap for the report Notes field, via OpenRouter. Returns null on
  * any failure (no key, unauthenticated, network/model error, empty output) so
- * the caller can surface a retry hint. Does not touch the DB — the stats arrive
+ * the caller can surface a retry hint. Does not touch the DB - the stats arrive
  * from IDB on the client; the auth check only gates use of the OpenRouter key.
  *
  * Mirrors `generateWeeklyInsight` in `insights.ts`. Rare (one tap per report,

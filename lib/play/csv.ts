@@ -1,5 +1,5 @@
 /**
- * Pure parsing for Play's install bulk reports — no I/O, no server-only import,
+ * Pure parsing for Play's install bulk reports - no I/O, no server-only import,
  * so it can be unit tested directly. lib/play/installs.ts does the fetching.
  */
 
@@ -14,7 +14,7 @@ export function decodeCsv(buf: ArrayBuffer): string {
   return new TextDecoder(isUtf16 ? "utf-16le" : "utf-8").decode(bytes).replace(/^﻿/, "");
 }
 
-/** Minimal RFC4180 row splitter — handles quoted fields and escaped quotes. */
+/** Minimal RFC4180 row splitter - handles quoted fields and escaped quotes. */
 export function splitRow(line: string): string[] {
   const out: string[] = [];
   let cur = "";

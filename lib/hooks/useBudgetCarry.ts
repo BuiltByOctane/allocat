@@ -100,7 +100,7 @@ export interface CarryResult {
 /**
  * Copy the most recent prior budget into an empty target month: optimistic IDB
  * rows + one CARRY_SETUP enqueue. Everything is decided inside a single Dexie
- * rw transaction — IndexedDB serializes those across tabs, so two tabs (or a
+ * rw transaction - IndexedDB serializes those across tabs, so two tabs (or a
  * hydration race) can't both carry the same month. Idempotent per period via
  * the sync_meta marker; returns `carried: false` when there's nothing to do.
  */
@@ -131,10 +131,10 @@ export function useCarryBudget() {
           "rw",
           [db.budgets, db.categories, db.budget_items, db.sync_meta],
           async (): Promise<{ payload: CarryPayload; label: string } | null> => {
-            // Re-check inside the transaction — another tab may have carried,
+            // Re-check inside the transaction - another tab may have carried,
             // set up, or dismissed while we were queued behind its lock.
             // "carried" always blocks (already done); "undone"/"dismissed"
-            // only suppress the AUTO fire — an explicit tap starts over.
+            // only suppress the AUTO fire - an explicit tap starts over.
             const marker = (await db.sync_meta.get(markerKey))?.carry;
             if (marker?.state === "carried") return null;
             if (marker && auto) return null;
@@ -263,7 +263,7 @@ export function useCarryBudget() {
                 });
               }
             }
-            // NOTE: source items with minted identity are NOT stamped locally —
+            // NOTE: source items with minted identity are NOT stamped locally -
             // the server owns that write; the next hydrate/forced refresh
             // converges. Keeps undo trivially local.
 
@@ -272,7 +272,7 @@ export function useCarryBudget() {
               table: markerKey,
               lastSynced: Date.now(),
               // Auto-carry announces itself with the confirm/undo banner; a
-              // manual tap was the user's own choice — no banner needed.
+              // manual tap was the user's own choice - no banner needed.
               carry: {
                 state: auto ? "carried" : "dismissed",
                 sourceLabel: label,
@@ -293,7 +293,7 @@ export function useCarryBudget() {
           payload: payload as unknown as Record<string, unknown>,
         });
 
-        // Carried items have durable identity — SMS that landed pending while
+        // Carried items have durable identity - SMS that landed pending while
         // the month had no budget can auto-allocate right away. Best-effort.
         try {
           await reapplyRulesToPending({ enqueue });
@@ -329,9 +329,9 @@ export function useCarryBudget() {
 
 /**
  * Undo a carried month. Local-only when the CARRY_SETUP is still queued
- * (delete the queue item + optimistic rows — zero server traffic); otherwise
+ * (delete the queue item + optimistic rows - zero server traffic); otherwise
  * the same local cleanup plus an UNDO_CARRY enqueue. Blocked when spend has
- * already been logged against a carried item (SMS auto-allocation) — undoing
+ * already been logged against a carried item (SMS auto-allocation) - undoing
  * then would destroy history.
  */
 export function useUndoCarry() {

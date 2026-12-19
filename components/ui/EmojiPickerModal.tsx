@@ -18,7 +18,7 @@ interface EmojiPickerModalProps {
   /**
    * Portal target. Defaults to document.body. When opened from inside a Vaul
    * drawer, pass the drawer's content node so the picker lands inside Vaul's
-   * react-remove-scroll whitelist — otherwise its internal list can't scroll.
+   * react-remove-scroll whitelist - otherwise its internal list can't scroll.
    */
   container?: Element | null;
 }

@@ -6,7 +6,7 @@ import { resolveServerPeriod, serverBudgetIdForPeriod } from "@/lib/server/budge
 import { toISODate } from "@/lib/budget/period";
 
 /**
- * Load the resolver context (budget + its items) for the SMS's period — the
+ * Load the resolver context (budget + its items) for the SMS's period - the
  * budget cycle containing its occurred_at, falling back to now. Read-only:
  * never creates a budget. See lib/sms/resolveRuleItem.ts.
  *

@@ -13,7 +13,7 @@ export interface DebtFormData {
   name: string;
   principal: number;
   color: string | null;
-  /** Edit only — set when the user changed the remaining amount. */
+  /** Edit only - set when the user changed the remaining amount. */
   totalPaid?: number;
 }
 

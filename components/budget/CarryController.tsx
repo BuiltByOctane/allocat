@@ -15,14 +15,14 @@ import { getStartDayChoiceIDB, resolvePeriodIDB } from "@/lib/budget/periodIDB";
 
 /**
  * Global auto-carry: once IDB is hydrated, copy the most recent prior budget
- * into the CURRENT budget cycle if it's still empty — so the dashboard hero populates
+ * into the CURRENT budget cycle if it's still empty - so the dashboard hero populates
  * without the user ever visiting /budget. Shows a one-tap confirm/undo banner.
  * The current cycle is resolved from IDB on every fire (start-day aware).
  * Other (peeked-at) months never auto-carry; they get an explicit CTA in the
  * budget empty state instead. Mounted once in app/(app)/layout.tsx.
  *
  * A never-chosen start day (new account that skipped the question) skips the
- * auto-carry entirely — no prompt, no budget: a 1st-based cycle stamped now is
+ * auto-carry entirely - no prompt, no budget: a 1st-based cycle stamped now is
  * one the user's later pick would have to stretch. The budget page asks.
  */
 export function CarryController() {

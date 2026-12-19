@@ -21,12 +21,12 @@ const EDGE_RESIST = 0.35; // rubber-band factor past the first/last tab
 
 /**
  * Single-sheet horizontal pager over the 4 swipeable tabs (AI is tap-only). The page body tracks
- * the finger as you drag and snaps to the neighbouring tab on release — one
+ * the finger as you drag and snaps to the neighbouring tab on release - one
  * continuous sheet, not a route-to-route slide.
  *
  * Anti-jank: cold start mounts ONLY the active tab (zero added launch cost).
- * Neighbours mount lazily — on idle after first paint, and eagerly the instant a
- * finger touches down — then stay mounted/warm so re-swiping is instant. Tab data
+ * Neighbours mount lazily - on idle after first paint, and eagerly the instant a
+ * finger touches down - then stay mounted/warm so re-swiping is instant. Tab data
  * is already warm in the React Query cache (offline-first prefetch), so a freshly
  * mounted neighbour renders from cache with no skeleton. Each pane is its own
  * scroll container, so tabs remember their scroll position and PullToRefresh

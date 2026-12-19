@@ -32,7 +32,7 @@ async function resolveItemId(itemId: string): Promise<string> {
  * only in `id_map`. Both the read and the write therefore go through
  * `resolveItemId`, and a write that hit no row (swapped in between) re-reads.
  *
- * When the item is not in IDB at all the spend is only queued — never also
+ * When the item is not in IDB at all the spend is only queued - never also
  * sent directly, which used to apply it twice on the server.
  */
 export async function applyQuickSpend(
@@ -65,7 +65,7 @@ export async function applyQuickSpend(
       updated_at: new Date().toISOString(),
     });
     if (updated === 0) {
-      // Row swapped temp→real between the read and the write — re-read.
+      // Row swapped temp→real between the read and the write - re-read.
       itemId = await resolveItemId(input.itemId);
       continue;
     }
@@ -82,7 +82,7 @@ export async function applyQuickSpend(
     recordId: itemId,
     payload: { itemId, amount },
   });
-  // Ledger record only — the PAYMENT above already bumps actual_amount, so the
+  // Ledger record only - the PAYMENT above already bumps actual_amount, so the
   // manual transaction's server insert must NOT re-apply the spend.
   await writeManualTransaction(
     { budgetItemId: itemId, amount, currency, label: label ?? null },

@@ -10,14 +10,14 @@ const DONE_KEY = "allocat-native-setup-done";
 /**
  * First-run native setup (Android only): requests notification + SMS permissions
  * on open, then shows a one-time guide so transaction alerts work even when the
- * app is closed — which requires OEM Autostart + battery-exemption settings that
+ * app is closed - which requires OEM Autostart + battery-exemption settings that
  * no app can toggle from code.
  */
 export function NativeSetup() {
   const [show, setShow] = useState(false);
   const [notif, setNotif] = useState<boolean | null>(null);
   const [sms, setSms] = useState<boolean | null>(null);
-  // Which step's permission request is in flight — so its button shows a busy
+  // Which step's permission request is in flight - so its button shows a busy
   // state instead of looking frozen while the native OS prompt + grant round-trip
   // resolves.
   const [busy, setBusy] = useState<number | null>(null);
@@ -25,7 +25,7 @@ export function NativeSetup() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     // Show the disclosure on first run only. We deliberately do NOT request any
-    // permission here — the SMS prominent-disclosure policy requires the OS
+    // permission here - the SMS prominent-disclosure policy requires the OS
     // permission prompt to fire only AFTER the user reads this and taps Allow.
     try {
       if (localStorage.getItem(DONE_KEY) !== "1") setShow(true);

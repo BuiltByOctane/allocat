@@ -10,11 +10,11 @@ import { useFestive } from "@/lib/hooks/useFestive";
  * faint texture on the plain v2 background (app/kit/screens/system.css).
  *
  * The layer is a SOLID text-coloured sheet until the mask and opacity apply,
- * so those are inline (never dependent on the stylesheet loading — a stale or
+ * so those are inline (never dependent on the stylesheet loading - a stale or
  * missing stylesheet must not paint the whole screen).
  *
  * Motion is a very slow downward drift done with transform on an oversized
- * layer (compositor only — no per-frame repaint), one tile per 60s.
+ * layer (compositor only - no per-frame repaint), one tile per 60s.
  * Sits at z-index -1, so its parent must be `isolate` (a stacking context).
  */
 const LAYER: CSSProperties = {

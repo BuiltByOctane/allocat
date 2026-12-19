@@ -13,12 +13,12 @@ export default function QueryProvider({
       new QueryClient({
         defaultOptions: {
           queries: {
-            // IDB is the source of truth — React Query acts as in-memory cache on top.
+            // IDB is the source of truth - React Query acts as in-memory cache on top.
             // Staleness is managed by IDB sync_meta timestamps, not by these timers.
             staleTime: Infinity,
             // Keep cached data for 10 minutes after component unmounts
             gcTime: 10 * 60 * 1000,
-            // No refetch on focus — IDB invalidation handles freshness
+            // No refetch on focus - IDB invalidation handles freshness
             refetchOnWindowFocus: false,
             // Retry once on network failure
             retry: 1,

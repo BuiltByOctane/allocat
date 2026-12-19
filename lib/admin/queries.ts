@@ -5,7 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
  * Read side of the admin portal.
  *
  * Everything here goes through the service-role client because RLS is uniformly
- * "own row" — there is no way for any session to read across users, by design.
+ * "own row" - there is no way for any session to read across users, by design.
  * `server-only` makes an accidental client import a build error rather than a
  * key leak.
  *
@@ -139,7 +139,7 @@ export type SortDir = "asc" | "desc";
 
 export interface AdminUserPage {
   rows: AdminUserRow[];
-  /** Total matching the query, ignoring limit/offset — drives the pager. */
+  /** Total matching the query, ignoring limit/offset - drives the pager. */
   total: number;
 }
 

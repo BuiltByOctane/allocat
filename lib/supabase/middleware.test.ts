@@ -7,7 +7,7 @@ import { isProtectedPath, PROTECTED_PREFIXES, skipsAuth } from "./middleware";
 /**
  * `updateSession` costs a Supabase Auth round trip on every matched request.
  * Server actions and route handlers authenticate themselves (and can refresh
- * the cookie, unlike an RSC render), so paying it there was pure duplication —
+ * the cookie, unlike an RSC render), so paying it there was pure duplication -
  * a 40-item sync drain used to make 40 extra auth calls.
  */
 function req(pathname: string, headers: Record<string, string> = {}) {

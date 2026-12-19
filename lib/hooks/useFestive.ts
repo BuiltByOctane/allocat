@@ -7,12 +7,12 @@ import { FESTIVE_PREF_KEY } from "@/lib/festive/constants";
 /**
  * Festive decorations gate: runtime kill switch (`festive_enabled`, defaults
  * on) AND the user hasn't switched them off on this device. There is no date
- * window — the decorations show whenever this code is deployed; take them down
+ * window - the decorations show whenever this code is deployed; take them down
  * with the flag (instant) or by removing the code.
  *
  * Client-only state goes through useSyncExternalStore with a `false`/null
  * server snapshot, so SSR and first paint render no decorations and there is
- * never a hydration mismatch — they fade in right after mount.
+ * never a hydration mismatch - they fade in right after mount.
  */
 
 const PREF_KEY = FESTIVE_PREF_KEY;
@@ -40,7 +40,7 @@ export function setFestiveOff(off: boolean): void {
     if (off) localStorage.setItem(PREF_KEY, "1");
     else localStorage.removeItem(PREF_KEY);
   } catch {
-    // storage blocked — the toggle just won't persist
+    // storage blocked - the toggle just won't persist
   }
   window.dispatchEvent(new Event(PREF_EVENT));
 }

@@ -1,5 +1,5 @@
 /**
- * "rupee", "dollar", "euro", "pound" — the everyday word for a currency, from
+ * "rupee", "dollar", "euro", "pound" - the everyday word for a currency, from
  * its catalog label ("Indian Rupee", "US Dollar", "Pound Sterling"). Falls
  * back to "unit" when the label is empty.
  */

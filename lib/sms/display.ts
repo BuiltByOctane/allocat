@@ -1,7 +1,7 @@
 /**
  * Display helpers for the SMS "to sort" screen (v2 transactions.html): a
  * readable merchant name, its initials for the avatar, and the budget item a
- * learned merchant rule points at. Pure — no IDB, no React.
+ * learned merchant rule points at. Pure - no IDB, no React.
  */
 import { matchMerchantRule, type MerchantRule } from "@/lib/sms/match";
 

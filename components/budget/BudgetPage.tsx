@@ -472,7 +472,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const fixedSet = isFixedSet(categories.map((c) => c.name));
 
   // A category set up with only an allocation gets one starter item ("Item 1")
-  // holding it, the first time it is shown — items carry the plan here. Once
+  // holding it, the first time it is shown - items carry the plan here. Once
   // per category (flag), never for tour data, and only once IDB is hydrated so
   // a half-pulled item list can't trigger it.
   const seedKey = categories

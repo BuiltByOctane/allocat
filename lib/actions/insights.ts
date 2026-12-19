@@ -4,7 +4,7 @@
  * Thin AI wrapper: turns the client-computed weekly stats into one short
  * insight notification via OpenRouter. Returns null on any failure (no key,
  * unauthenticated, network/model error, malformed output) so the caller falls
- * back to the offline template. Does not touch the DB — the stats arrive from
+ * back to the offline template. Does not touch the DB - the stats arrive from
  * IDB on the client; the auth check only gates use of the OpenRouter key.
  */
 import { getAuthedUser } from "@/lib/supabase/server";

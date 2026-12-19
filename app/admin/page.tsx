@@ -61,7 +61,7 @@ export default async function AdminOverviewPage() {
             label="Android / Web"
             value={`${num(o.users.android)} / ${num(o.users.web)}`}
             // Stamped client-side once per day, so an account counts as "web"
-            // until its owner next opens the app — expect this to skew web for
+            // until its owner next opens the app - expect this to skew web for
             // roughly a day after deploy.
             sub={`${pct(o.users.android, o.users.total)} native · counted on next open`}
           />
@@ -78,7 +78,7 @@ export default async function AdminOverviewPage() {
           <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Daily active · 30d</div>
           <div className="figure text-[22px] font-mono mb-2">{num(o.active.dau)}</div>
           <Sparkline values={active} height={52} stroke="var(--brand)" />
-          {/* History starts at the migration — there is nothing to backfill,
+          {/* History starts at the migration - there is nothing to backfill,
               since per-day activity was never recorded before it. */}
           {active.every((v) => v === 0) && (
             <p className="text-[13px] leading-[18px] text-muted-foreground mt-1">
@@ -163,7 +163,7 @@ export default async function AdminOverviewPage() {
       )}
 
       <p className="text-[13px] leading-[18px] text-muted-foreground">
-        Generated {ago(o.generated_at)}. All figures are live reads — no caching.
+        Generated {ago(o.generated_at)}. All figures are live reads, with no caching.
       </p>
     </div>
   );

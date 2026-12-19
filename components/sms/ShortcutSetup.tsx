@@ -39,7 +39,7 @@ function rememberSetup(active: boolean) {
     if (active) window.localStorage.setItem(IOS_SHORTCUT_LS_KEY, "1");
     else window.localStorage.removeItem(IOS_SHORTCUT_LS_KEY);
   } catch {
-    /* storage unavailable — the reconciler just stays off */
+    /* storage unavailable - the reconciler just stays off */
   }
 }
 
@@ -323,7 +323,7 @@ export function ShortcutSetup({ defaultOpen = false }: { defaultOpen?: boolean }
                 Shortcuts → <b>Automation</b> → <b>+</b> → <b>Message</b> → Message Contains{" "}
                 <b>{IOS_KEYWORDS[0].word}</b> → <b>Run Immediately</b> → Next → pick “
                 {IOS_SHORTCUT_NAME}”. Repeat with <b>{IOS_KEYWORDS[1].word}</b>. Leave Sender
-                empty — iOS often fails to match bank sender IDs.
+                empty. iOS often fails to match bank sender IDs.
               </span>
             </Step>
           </ol>

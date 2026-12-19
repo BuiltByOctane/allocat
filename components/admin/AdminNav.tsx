@@ -15,7 +15,7 @@ const LINKS: { href: string; icon: SolarIconName; label: string }[] = [
   { href: "/admin/config", icon: "solar:tuning-2-linear", label: "Config" },
 ];
 
-/** Product & GTM handbook — a private claude.ai artifact, opened in a new tab. */
+/** Product & GTM handbook - a private claude.ai artifact, opened in a new tab. */
 const HANDBOOK_URL = "https://claude.ai/artifact/DKEKbFxELMbwZQccXeNemY";
 
 export function AdminNav() {
@@ -58,7 +58,7 @@ export function AdminNav() {
   );
 }
 
-/** Shows on the clicked link until its route renders — instant click feedback. */
+/** Shows on the clicked link until its route renders - instant click feedback. */
 function PendingDot() {
   const { pending } = useLinkStatus();
   return (

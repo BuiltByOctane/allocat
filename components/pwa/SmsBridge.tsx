@@ -38,7 +38,7 @@ export function SmsBridge() {
 
   // Mirror the query client so the once-registered native handlers can refresh
   // the SMS views after ingesting a row (an open /sms reads React Query, not IDB
-  // directly — without this a notification-drained txn never appears until a
+  // directly - without this a notification-drained txn never appears until a
   // remount re-reads IDB).
   const qc = useQueryClient();
   const qcRef = useRef(qc);
@@ -69,7 +69,7 @@ export function SmsBridge() {
     // Serialize drains so the initial drain and a visibilitychange drain can't
     // overlap (which would double-ingest the same queued SMS).
     let draining = false;
-    // The last deep-link we navigated to — so re-checking on visibilitychange
+    // The last deep-link we navigated to - so re-checking on visibilitychange
     // doesn't re-assign the same URL mid-interaction.
     let lastConsumedUrl: string | null = null;
     // Signature of the last blocklist payload pushed to native, so a
@@ -108,7 +108,7 @@ export function SmsBridge() {
       }
     };
 
-    // Queued SMS were captured while closed — native already notified, so silent.
+    // Queued SMS were captured while closed - native already notified, so silent.
     // Gated on hydration (rules must be in IDB first) and serialized.
     const drain = async () => {
       if (draining || !hydratedRef.current) return;
@@ -178,7 +178,7 @@ export function SmsBridge() {
     (async () => {
       // NOTE: the bridge deliberately does NOT request the SMS permission here.
       // Google Play's prominent-disclosure policy requires the OS prompt to fire
-      // ONLY after the user reads the disclosure and taps Allow — that flow lives
+      // ONLY after the user reads the disclosure and taps Allow - that flow lives
       // in NativeSetup.tsx (the sole requester). If permission isn't granted yet,
       // the listeners below simply never fire and drain() returns nothing.
       // Capacitor local-notification taps (the in-app notifyLocal ones).
@@ -210,13 +210,13 @@ export function SmsBridge() {
       await drain();
       await consumeDeepLink();
       // Mirroring rules/blocklist and scheduling recaps is non-critical for the
-      // first paint — defer it off the launch path so the UI (and the first-run
+      // first paint - defer it off the launch path so the UI (and the first-run
       // setup/tour modals) stay responsive instead of starving on IDB reads.
       lastForegroundRun = Date.now();
       runIdle(() => {
         // Mirror merchant rules + quick-allocate targets + config into native
         // so closed-app notifications can label the matched category. Shared
-        // with useSmsTransactions.ts / BudgetSetupSheet — see
+        // with useSmsTransactions.ts / BudgetSetupSheet - see
         // lib/sms/nativeMirror.ts for the builder + its own signature guard.
         void pushSmsMirrorToNative();
         void pushBlocklist();
@@ -232,15 +232,15 @@ export function SmsBridge() {
       void consumeDeepLink();
       void drain();
 
-      // Debounce the heavy mirror/schedule burst — a quick minimize/restore must
-      // not restart it — and run it off the foreground paint path.
+      // Debounce the heavy mirror/schedule burst - a quick minimize/restore must
+      // not restart it - and run it off the foreground paint path.
       const nowTs = Date.now();
       if (nowTs - lastForegroundRun < 2000) return;
       lastForegroundRun = nowTs;
       runIdle(() => {
         // Mirror merchant rules + quick-allocate targets + config into native
         // so closed-app notifications can label the matched category. Shared
-        // with useSmsTransactions.ts / BudgetSetupSheet — see
+        // with useSmsTransactions.ts / BudgetSetupSheet - see
         // lib/sms/nativeMirror.ts for the builder + its own signature guard.
         void pushSmsMirrorToNative();
         void pushBlocklist();

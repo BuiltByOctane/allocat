@@ -71,14 +71,14 @@ async function ensureGoalsAssetCategoryId(
     if (!found.id.startsWith("temp_")) return found.id;
     // A temp id is only safe if it still has a live sync producer (or already
     // resolved). A leftover orphan from a previously failed attempt has
-    // neither — re-enqueue its INSERT under the SAME temp id so any asset that
+    // neither - re-enqueue its INSERT under the SAME temp id so any asset that
     // references it can resolve, instead of failing as a doomed dependency.
     if (await tempHasProducer(found.id)) return found.id;
     await enqueueGoalsCategoryInsert(found.id, found.icon ?? "🎯", enqueue);
     return found.id;
   }
   // Optimistically create AND enqueue its INSERT. The asset INSERT below
-  // references this temp categoryId, so the category must have a sync producer —
+  // references this temp categoryId, so the category must have a sync producer -
   // otherwise SyncEngine flags the asset as a doomed dependency ("dependency
   // never synced") and rolls the goal back.
   const tempId = `temp_${crypto.randomUUID()}`;
@@ -234,7 +234,7 @@ export function useUpdateGoal() {
       const idbPatch: Record<string, unknown> = { updated_at: nowIso };
       const serverUpdates: Record<string, unknown> = {};
       // A goal "current amount" edit is applied via an asset_value_history
-      // "update_value" entry (like addAssetEntry) — NOT via the assets UPDATE —
+      // "update_value" entry (like addAssetEntry) - NOT via the assets UPDATE -
       // so the net-worth trend line actually gets a running_total row. The server
       // addAssetEntry("update_value") both inserts the row and syncs assets.value.
       let historyEnqueue:
@@ -291,7 +291,7 @@ export function useUpdateGoal() {
 
       await db.assets.update(id, idbPatch);
 
-      // Only enqueue an assets UPDATE if a non-value field changed — the value
+      // Only enqueue an assets UPDATE if a non-value field changed - the value
       // change rides on the history INSERT above (avoids a redundant/no-op op).
       if (Object.keys(serverUpdates).length > 0) {
         await enqueue({
@@ -358,7 +358,7 @@ export function useUpdateGoalIcon() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: GOALS_KEY });
       qc.invalidateQueries({ queryKey: NET_WORTH_KEY });
-      // Goal icon renders on the Dashboard too — keep it in sync with siblings.
+      // Goal icon renders on the Dashboard too - keep it in sync with siblings.
       qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
     },
   });

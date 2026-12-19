@@ -1,6 +1,6 @@
 /**
- * What the iPhone shortcut shows the user. The shortcut is deliberately dumb —
- * it only displays `notify` when present — so every word lives here and can
+ * What the iPhone shortcut shows the user. The shortcut is deliberately dumb -
+ * it only displays `notify` when present - so every word lives here and can
  * change without anyone reinstalling the shortcut (re-adding it from the
  * iCloud link switches the user's automation off).
  */
@@ -40,7 +40,7 @@ function moneyText(p: PendingSpend): string {
 }
 
 /**
- * Web push for a captured spend — the preferred notification, because tapping
+ * Web push for a captured spend - the preferred notification, because tapping
  * it opens AlloCat (a Shortcuts notification can only open the Shortcuts app).
  * Same wording as the Android capture path.
  */

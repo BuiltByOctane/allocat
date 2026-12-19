@@ -1,4 +1,4 @@
-/* Sign in / Create account (/auth/login, /auth/signup) — ported from
+/* Sign in / Create account (/auth/login, /auth/signup) - ported from
    allocat-design/auth.css. Only what the kit (ui.css) doesn't cover. Auth
    pages sit outside the (app) shell, straight on the global screen background. */
 @layer components {
@@ -214,7 +214,7 @@
 }
 
 /* Wider screens keep the phone layout: a 440px column, full height, actions at
-   the bottom — no centred web-form card. */
+   the bottom - no centred web-form card. */
 
 @media (prefers-reduced-motion: reduce) {
   .auth-error {

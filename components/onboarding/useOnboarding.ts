@@ -93,7 +93,7 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
       return { ...state, amount };
     }
     case "SET_PAYDAY": {
-      // An invalid day is ignored — it must never become an explicit 1.
+      // An invalid day is ignored - it must never become an explicit 1.
       const payday = startDayChoice(action.payday);
       return payday === null ? state : { ...state, payday };
     }

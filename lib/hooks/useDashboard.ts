@@ -28,7 +28,7 @@ export interface DashboardItem {
   id: string;
   name: string;
   emoji?: string | null;
-  /** Owning category — the glimpse tile deep-links to /budget/[categoryId]. */
+  /** Owning category - the glimpse tile deep-links to /budget/[categoryId]. */
   categoryId: string;
   planned: number;
   actual: number;
@@ -42,7 +42,7 @@ export async function getDashboardFromIDB() {
   const today = toISODate(new Date());
   const period = await resolvePeriodIDB(today);
 
-  // Independent table reads — kick off in parallel with the budget chain below.
+  // Independent table reads - kick off in parallel with the budget chain below.
   const independent = Promise.all([
     db.assets.toArray(),
     db.asset_value_history.toArray(),
@@ -140,7 +140,7 @@ export function useDashboardData() {
       // IDB has data, or has been pulled (empty = the user has none) → use it
       if (local.budget !== null || local.goals.length > 0) return local;
       if (await isHydrated("budgets", "assets")) return local;
-      // Never pulled — first load, fall back to server
+      // Never pulled - first load, fall back to server
       return getDashboardData();
     },
   });
@@ -181,7 +181,7 @@ export function useUpdateBudgetTotal() {
   });
 }
 
-// Goal mutation hooks live in `lib/hooks/useGoals.ts` — they now operate on
+// Goal mutation hooks live in `lib/hooks/useGoals.ts` - they now operate on
 // assets where is_goal=true. Re-export from here for any legacy callers.
 export {
   useAddGoal,
@@ -192,7 +192,7 @@ export {
 } from "./useGoals";
 
 /**
- * Fetches budget items for a given category — used by the Quick Spend item dropdown.
+ * Fetches budget items for a given category - used by the Quick Spend item dropdown.
  * Reads from IDB; falls back to server if IDB returns empty.
  */
 export function useCategoryItems(categoryId: string | null) {
@@ -206,7 +206,7 @@ export function useCategoryItems(categoryId: string | null) {
         .equals(categoryId)
         .toArray();
       if (items.length > 0 || (await isHydrated("budget_items"))) return items;
-      // IDB miss — fall back to server
+      // IDB miss - fall back to server
       return getCategoryItems(categoryId);
     },
     enabled: !!categoryId,

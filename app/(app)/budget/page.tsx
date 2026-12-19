@@ -48,7 +48,7 @@ function BudgetContent() {
   const router = useRouter();
   const { isHydrated } = useSync();
   // Held here, not in BudgetPage: picking a start day can change the current
-  // label, which shows the skeleton and re-mounts BudgetPage — the picker and
+  // label, which shows the skeleton and re-mounts BudgetPage - the picker and
   // the gated action must survive that.
   const startDayGate = useStartDayGate<BudgetCreateIntent>();
   // Default = the budget cycle containing today (the same label prefetch
@@ -64,7 +64,7 @@ function BudgetContent() {
 
   // An absorbed label (its computed range sits inside a stored budget with
   // another label, e.g. November after October was stretched to Nov 30) has
-  // no cycle of its own — show the budget that covers it instead.
+  // no cycle of its own - show the budget that covers it instead.
   useEffect(() => {
     if (!hasParams || !isHydrated) return;
     let cancelled = false;

@@ -24,13 +24,13 @@ export const maxDuration = 60;
 const HISTORY_WINDOW = 8;
 
 // Burst dampening. In-memory and per-instance, so this caps how fast one user
-// can hammer the endpoint (the main prompt-injection surface) — not a quota.
+// can hammer the endpoint (the main prompt-injection surface) - not a quota.
 const RATE_LIMIT = 25;
 const RATE_WINDOW_MS = 5 * 60 * 1000;
 
 // The real quota. AI is free for everyone, but the model isn't free to run, so
 // each account gets a durable per-day message allowance counted in Postgres.
-// Same number for supporters — supporting AlloCat unlocks nothing.
+// Same number for supporters - supporting AlloCat unlocks nothing.
 // This is the fallback; the live value is the `daily_ai_messages` runtime flag,
 // so the ceiling can be moved from the admin portal without a redeploy.
 const DAILY_AI_MESSAGES = 30;
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
       );
     }
   } catch {
-    // Service client unconfigured or Postgres unreachable — let the chat through.
+    // Service client unconfigured or Postgres unreachable - let the chat through.
   }
 
   // ── 0. Sanitize the client payload ────────────────────────────────────────
@@ -139,6 +139,7 @@ export async function POST(req: Request) {
     "- Small changes lead to stability.",
     "",
     "RESPONSE STYLE - follow strictly:",
+    "- Never use the em dash character. Use periods or commas instead.",
     "- Max 1–2 sentences in most cases. Occasionally 3 if truly necessary.",
     "- No paragraphs. No long explanations unless explicitly asked.",
     "- Each sentence should feel intentional.",
@@ -159,7 +160,7 @@ export async function POST(req: Request) {
     wrapUntrustedData(context),
   ].join("\n");
 
-  // ── 5. Sliding window — only last N messages, never grow unbounded ─────────
+  // ── 5. Sliding window - only last N messages, never grow unbounded ─────────
   const windowedMessages = userMessages.slice(-HISTORY_WINDOW);
 
   // ── 6. Call OpenRouter ────────────────────────────────────────────────────
@@ -185,7 +186,7 @@ export async function POST(req: Request) {
     });
   }
 
-  // ── 7. Output guard — cut the stream if the prompt starts leaking ─────────
+  // ── 7. Output guard - cut the stream if the prompt starts leaking ─────────
   return new Response(openRouterRes.body.pipeThrough(createLeakGuardStream()), {
     headers: SSE_HEADERS,
   });

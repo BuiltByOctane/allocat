@@ -8,7 +8,7 @@ import android.telephony.SmsMessage;
 import android.util.Log;
 
 /**
- * Fires on every incoming SMS — including when the app is closed. It assembles
+ * Fires on every incoming SMS - including when the app is closed. It assembles
  * the message, drops anything that doesn't look like a financial transaction
  * (SmsFilter), then queues it and notifies the web layer if it's alive.
  */
@@ -41,7 +41,7 @@ public class SmsTransactionReceiver extends BroadcastReceiver {
         // Privacy: never log raw SMS body or sender (PII, readable via logcat).
         log("onReceive (len=" + text.length() + ")");
 
-        // Compliance gate — non-financial SMS never proceeds past this point.
+        // Compliance gate - non-financial SMS never proceeds past this point.
         if (!SmsFilter.isLikelyTransaction(from, text)) {
             log("FILTERED OUT (not transaction-like)");
             return;
@@ -54,17 +54,17 @@ public class SmsTransactionReceiver extends BroadcastReceiver {
             // A parser bug must never cost the user a transaction. Queue the SMS
             // so the web layer (authoritative parser + debit gate) ingests it on
             // open; skip the native notification since we can't describe it.
-            log("parser failed — queued for web ingest");
+            log("parser failed - queued for web ingest");
             long ts = System.currentTimeMillis();
             SmsQueue.add(context, from, text, ts);
             if (SmsReaderPlugin.isWebViewAlive()) SmsReaderPlugin.emitIfAlive(from, text, ts);
             return;
         }
         // Only track CONFIRMED debits (spends). Credits and ambiguous messages
-        // with no debit cue are ignored — mirrors the require-debit gate in
+        // with no debit cue are ignored - mirrors the require-debit gate in
         // lib/sms/ingestClient.ts so the closed-app path can't log phantoms.
         if (!"debit".equals(parsed.direction)) {
-            log("non-debit — ignored");
+            log("non-debit - ignored");
             return;
         }
 
@@ -78,7 +78,7 @@ public class SmsTransactionReceiver extends BroadcastReceiver {
             tkey = null; // can't key it → treat as not blocked; web re-checks on ingest
         }
         if (SmsBlocklist.contains(context, tkey)) {
-            log("blocked kind — ignored");
+            log("blocked kind - ignored");
             return;
         }
 

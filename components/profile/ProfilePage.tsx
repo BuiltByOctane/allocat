@@ -161,7 +161,7 @@ export default function ProfilePage() {
             checked={confirm}
             onChange={toggleConfirm}
           />
-          {/* Weekly AI insight — a scheduled local notification, native only. */}
+          {/* Weekly AI insight - a scheduled local notification, native only. */}
           {isNative && (
             <SwitchRow
               icon="solar:lightbulb-bold"
@@ -249,7 +249,7 @@ export default function ProfilePage() {
           // Drain the sync queue FIRST, while the session is still valid, so any
           // just-made mutation (e.g. an SMS allocation) reaches the server before
           // the wipe below destroys the queue. Otherwise re-hydration on return
-          // brings the txn back as pending. Best effort — no-op offline.
+          // brings the txn back as pending. Best effort - no-op offline.
           if (engine) await engine.flush();
           // Wipe IDB + account-scoped localStorage, drop the server session,
           // then hard-navigate so the in-memory React Query cache is gone too.
@@ -276,7 +276,7 @@ export default function ProfilePage() {
             setDeleting(false);
             return;
           }
-          // Account gone server-side — wipe the local cache, then hard-navigate
+          // Account gone server-side - wipe the local cache, then hard-navigate
           // so all in-memory React Query / provider state is dropped too.
           await clearClientSession();
           window.location.href = "/auth/login";

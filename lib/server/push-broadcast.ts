@@ -17,7 +17,7 @@ import { sendToTokens, isFcmConfigured } from "@/lib/server/fcm";
  *   - Web Push (VAPID)  → browsers and installed PWAs
  *   - FCM               → the Capacitor Android shell, which has no Web Push API
  * A user on both a laptop browser and the Android app is reached twice, once per
- * device, which is correct — these are devices, not people.
+ * device, which is correct - these are devices, not people.
  *
  * `notifyUser` deliberately does NOT gain FCM. Product notifications for SMS
  * spends are already raised on-device by lib/sms/ingestClient.ts (notifyLocal)
@@ -51,14 +51,14 @@ function ensureConfigured() {
 
 type Service = ReturnType<typeof createServiceClient>;
 
-/** `null` means "no user filter" — every subscription qualifies. */
+/** `null` means "no user filter" - every subscription qualifies. */
 async function resolveUserIds(service: Service, segment: Segment): Promise<string[] | null> {
   if (segment === "all") return null;
 
   let q = service.from("profiles").select("id");
   if (segment === "android") q = q.eq("last_app_mode", "android");
   // `neq` alone would drop NULLs, but a user who has never opened the native
-  // shell has last_app_mode NULL — they are exactly who "web" means.
+  // shell has last_app_mode NULL - they are exactly who "web" means.
   if (segment === "web") q = q.or("last_app_mode.is.null,last_app_mode.neq.android");
   if (segment === "inactive_7d") {
     // Deliberately excludes NULL last_seen_at. Before the stamp rolls out
@@ -140,13 +140,13 @@ async function collectTokens(service: Service, userIds: string[] | null): Promis
 }
 
 export interface Reach {
-  /** Total devices — the number that actually matters before sending. */
+  /** Total devices - the number that actually matters before sending. */
   total: number;
   web: number;
   android: number;
 }
 
-/** How many devices a segment would actually reach — shown before sending. */
+/** How many devices a segment would actually reach - shown before sending. */
 export async function countRecipients(segment: Segment): Promise<Reach> {
   const service = createServiceClient();
   const ids = await resolveUserIds(service, segment);
@@ -171,7 +171,7 @@ export async function broadcast(
   const webReady = ensureConfigured();
   const fcmReady = isFcmConfigured();
   if (!webReady && !fcmReady) {
-    throw new Error("Neither VAPID nor FCM is configured — push is disabled on this deploy.");
+    throw new Error("Neither VAPID nor FCM is configured, so push is disabled on this deploy.");
   }
 
   const service = createServiceClient();

@@ -11,7 +11,7 @@ import { FESTIVE_ATTR } from "@/lib/festive/constants";
  * the user's Profile switch. The attribute is set before first paint by the
  * inline script in app/layout.tsx, so this only ever REMOVES it when the flag
  * is off or the user opted out (or re-adds it when they opt back in). It reads
- * the flag directly — not useFestive(), whose first client render is false —
+ * the flag directly - not useFestive(), whose first client render is false -
  * so it never strips and re-adds the attribute during hydration (no flash).
  */
 export function FestiveAccentSync() {

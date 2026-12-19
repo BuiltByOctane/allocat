@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  *
  * Accepts `text/plain` so `navigator.sendBeacon` stays a CORS-simple request
  * (a preflight would be dropped on unload and the event lost). Always answers
- * 204 and never echoes input — there is nothing here worth probing.
+ * 204 and never echoes input - there is nothing here worth probing.
  */
 
 const ALLOWED_EVENTS = new Set([
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
   if (!event || !ALLOWED_EVENTS.has(event)) return noContent();
 
   try {
-    // supabase-js returns errors rather than throwing, so check `error` too —
+    // supabase-js returns errors rather than throwing, so check `error` too -
     // otherwise a missing table or a bad policy fails completely silently, which
     // for an analytics beacon means never noticing you have no data.
     const { error } = await createServiceClient().from("landing_events").insert({

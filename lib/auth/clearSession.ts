@@ -8,7 +8,7 @@ import { resetAnalytics } from "@/lib/analytics/client";
  * previous user's settings, onboarding flags or cached insights.
  *
  * Device-level keys are intentionally PRESERVED: `allocat-device-id` (SMS dedupe
- * identity), `allocat-accent` / next-themes theme (cosmetic — clearing them
+ * identity), `allocat-accent` / next-themes theme (cosmetic - clearing them
  * would flash on next paint), and the PWA / native install flags.
  */
 export const ACCOUNT_SCOPED_LS_KEYS = [
@@ -41,7 +41,7 @@ export const ACCOUNT_SCOPED_LS_KEYS = [
   "allocat-wrapped-muted",
 ] as const;
 
-/** Removes the account-scoped keys from the given storage. Pure — testable. */
+/** Removes the account-scoped keys from the given storage. Pure - testable. */
 export function clearAccountLocalStorage(storage: Pick<Storage, "removeItem">): void {
   for (const key of ACCOUNT_SCOPED_LS_KEYS) {
     storage.removeItem(key);
@@ -49,7 +49,7 @@ export function clearAccountLocalStorage(storage: Pick<Storage, "removeItem">): 
 }
 
 /**
- * Wipes all client-side state tied to the signed-in account — the IndexedDB
+ * Wipes all client-side state tied to the signed-in account - the IndexedDB
  * cache and account-scoped localStorage. Call BEFORE navigating away on logout
  * or account deletion, then pair with a hard navigation (`window.location`) so
  * the in-memory React Query cache and provider state are dropped too. Best
@@ -57,7 +57,7 @@ export function clearAccountLocalStorage(storage: Pick<Storage, "removeItem">): 
  */
 export async function clearClientSession(): Promise<void> {
   // Drop this device's FCM token FIRST, while the session cookie is still
-  // valid — the server action authenticates the caller. Without this, a shared
+  // valid - the server action authenticates the caller. Without this, a shared
   // device keeps receiving broadcasts addressed to the previous account until
   // someone signs in again and the token is reassigned.
   try {
@@ -68,13 +68,13 @@ export async function clearClientSession(): Promise<void> {
       window.localStorage.removeItem(FCM_TOKEN_KEY);
     }
   } catch {
-    /* best effort — never block sign-out on this */
+    /* best effort - never block sign-out on this */
   }
 
   try {
     await clearDB();
   } catch {
-    /* best effort — IDB may be unavailable */
+    /* best effort - IDB may be unavailable */
   }
   try {
     if (typeof window !== "undefined") clearAccountLocalStorage(window.localStorage);

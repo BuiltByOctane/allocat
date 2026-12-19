@@ -39,7 +39,7 @@ export async function getBudgetFromIDB(month: number, year: number) {
     .toArray();
 
   // Single bulk read of every item across all categories instead of one query
-  // per category (N+1), then group in memory — matches the useDashboard pattern.
+  // per category (N+1), then group in memory - matches the useDashboard pattern.
   const categoryIds = categories.map((c) => c.id);
   const allItems = categoryIds.length
     ? await db.budget_items.where("category_id").anyOf(categoryIds).toArray()
@@ -82,11 +82,11 @@ export function useBudgetData(month: number, year: number, opts?: { enabled?: bo
     queryKey: budgetKey(month, year),
     enabled: opts?.enabled ?? true,
     queryFn: async () => {
-      // Serve from IDB first — instant, works offline
+      // Serve from IDB first - instant, works offline
       const local = await getBudgetFromIDB(month, year);
       if (local) return local;
 
-      // IDB miss: read-only server fetch (never creates a row) — skipped when
+      // IDB miss: read-only server fetch (never creates a row) - skipped when
       // budgets were already pulled, since then no local row means no server
       // row either. When no budget exists yet, hand back a virtual empty budget
       // (id "") so the page shows its empty state; a real row is created lazily
@@ -115,7 +115,7 @@ export class BudgetPeriodOverlapError extends Error {
 /**
  * Resolve a real-or-temp budget row id for a period before the first write.
  * Online: create-or-get on the server (fast path, real id immediately).
- * Offline: mint a temp_ IDB row + enqueue a plain budgets INSERT — the standard
+ * Offline: mint a temp_ IDB row + enqueue a plain budgets INSERT - the standard
  * id_map dependency chain resolves every later payload referencing the temp id.
  */
 export function useEnsureBudgetRow() {
@@ -129,7 +129,7 @@ export function useEnsureBudgetRow() {
       .first();
     if (existing) return existing.id;
 
-    // Refuse an overlapping period up front — the server trigger would reject
+    // Refuse an overlapping period up front - the server trigger would reject
     // it, and a queued INSERT for it could never sync.
     const range = await rangeForLabelIDB({ month, year });
     if (findOverlappingBudget(range, await getStoredPeriodsIDB())) {
@@ -307,7 +307,7 @@ export function useSetupBudget() {
         });
       }
 
-      // This month's items now exist with durable ids — SMS that landed pending
+      // This month's items now exist with durable ids - SMS that landed pending
       // before the budget existed can auto-allocate. Best-effort.
       if (templateId) {
         try {
@@ -409,7 +409,7 @@ export function useAddBudgetCategory() {
         payload: { budgetId, name: trimmedName, type },
       });
 
-      // No item seeding — the category starts empty. A generic starter item
+      // No item seeding - the category starts empty. A generic starter item
       // ("Item 1", holding the whole allocation) is seeded on the category's
       // detail page the first time it's opened, so seeding is uniform across
       // every "new category" surface and "blank" truly means blank here.
@@ -659,7 +659,7 @@ export function useUpdateBudgetItem() {
       qc.invalidateQueries({ queryKey: ["categoryData"] });
       qc.invalidateQueries({ queryKey: ["categoryItems"] });
       // Force refetch unconditionally on actual_amount changes so cross-section
-      // caches reflect the cascade — covers legacy IDB rows where link_type
+      // caches reflect the cascade - covers legacy IDB rows where link_type
       // hadn't been rewritten yet.
       if (updates.actual_amount !== undefined || updates.is_completed === true) {
         await qc.refetchQueries({ queryKey: NET_WORTH_KEY, type: "all" });

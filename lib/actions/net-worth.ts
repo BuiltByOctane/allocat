@@ -121,7 +121,7 @@ export async function addAsset(
 
   if (error) throw new Error(error.message);
 
-  // Record initial history, refresh today's snapshot, and read currency — three
+  // Record initial history, refresh today's snapshot, and read currency - three
   // independent follow-ups to the asset insert, so run them together.
   const [, , cur] = await Promise.all([
     supabase.from("asset_value_history").insert({

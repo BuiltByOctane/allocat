@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { parseTransactionSms, isOtpOrVerification } from "./parseSmsTransaction";
 
-describe("parseTransactionSms — amount + currency", () => {
+describe("parseTransactionSms - amount + currency", () => {
   it("extracts amount, INR currency and debit direction from an HDFC debit SMS", () => {
     const sms =
       "Rs.1,500.00 debited from a/c **1234 on 02-06-26 to VPA amazon@ybl. Avl Bal Rs.10,000.00";
@@ -37,7 +37,7 @@ describe("parseTransactionSms — amount + currency", () => {
   });
 });
 
-describe("parseTransactionSms — direction", () => {
+describe("parseTransactionSms - direction", () => {
   it("treats the account being debited as a debit even when a payee is credited", () => {
     const sms =
       "ICICI Bank Acct XX829 debited for Rs 250.00 on 02-Jun-26 & SWIGGY credited. UPI:401234567890.";
@@ -98,7 +98,7 @@ describe("parseTransactionSms — direction", () => {
   });
 });
 
-describe("parseTransactionSms — merchant", () => {
+describe("parseTransactionSms - merchant", () => {
   it("extracts a VPA payee handle's name (debit)", () => {
     const sms =
       "Rs.1,500.00 debited from a/c **1234 on 02-06-26 to VPA amazon@ybl. Avl Bal Rs.10,000.00";
@@ -121,7 +121,7 @@ describe("parseTransactionSms — merchant", () => {
   });
 });
 
-describe("parseTransactionSms — non-transaction SMS", () => {
+describe("parseTransactionSms - non-transaction SMS", () => {
   it("returns low confidence and no amount for an OTP message", () => {
     const sms = "123456 is your OTP for login. Valid for 10 min. Do not share. -HDFC";
     const r = parseTransactionSms(sms, "HDFCBK");
@@ -137,7 +137,7 @@ describe("parseTransactionSms — non-transaction SMS", () => {
   });
 });
 
-describe("parseTransactionSms — OTP / verification reject", () => {
+describe("parseTransactionSms - OTP / verification reject", () => {
   it("drops a pre-auth 'Confirm debit … OTP' message despite the amount + debit word", () => {
     const sms = "Confirm debit of Rs 5000 to Flipkart. OTP 123456. Do not share.";
     expect(isOtpOrVerification(sms)).toBe(true);
@@ -168,7 +168,7 @@ describe("parseTransactionSms — OTP / verification reject", () => {
   });
 });
 
-describe("parseTransactionSms — date", () => {
+describe("parseTransactionSms - date", () => {
   it("parses a dd-mm-yy date into ISO occurredAt", () => {
     const sms =
       "Rs.1,500.00 debited from a/c **1234 on 02-06-26 to VPA amazon@ybl. Avl Bal Rs.10,000.00";
@@ -179,7 +179,7 @@ describe("parseTransactionSms — date", () => {
 
 // Shapes that previously needed the (now-removed) LLM fallback. The on-device
 // regex must carry these on its own at confidence >= 0.6.
-describe("parseTransactionSms — on-device coverage (post-LLM-removal)", () => {
+describe("parseTransactionSms - on-device coverage (post-LLM-removal)", () => {
   it("reads a card spend 'spent ... at MERCHANT'", () => {
     const r = parseTransactionSms(
       "Rs.499 spent on your SBI Card at AMAZON on 01-Jun-26. Avl Lmt Rs.40,000",
@@ -227,7 +227,7 @@ describe("parseTransactionSms — on-device coverage (post-LLM-removal)", () => 
     );
     expect(r.amount).toBe(133.08);
     expect(r.currency).toBe("INR");
-    // No debit keyword — direction comes from the card-spend phrasing.
+    // No debit keyword - direction comes from the card-spend phrasing.
     expect(r.direction).toBe("debit");
     // Merchant must be the payee VPA, not the trailing BLOCKPCC shortcode number.
     expect(r.merchant?.toLowerCase()).toContain("zomato");
@@ -237,7 +237,7 @@ describe("parseTransactionSms — on-device coverage (post-LLM-removal)", () => 
   });
 });
 
-describe("parseTransactionSms — Dr./Cr. abbreviation banks (Canara)", () => {
+describe("parseTransactionSms - Dr./Cr. abbreviation banks (Canara)", () => {
   const CANARA_DEBIT =
     "Dear Customer, Acct XXXX2511 Dr. INR 1.00 on 01/10/26 to Ashwin K V; UPI: 130554786809; Bal INR 18,575.44.Not you?SMS BLOCKUPI to 9901771222-CanaraBank";
 

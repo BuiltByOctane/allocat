@@ -122,7 +122,7 @@ export default function SmsPage() {
   const { step: stepPeriod } = usePeriodNavigator();
   const { month, year } = currentPeriod;
 
-  // Allocated tab's cycle scope — null follows the current cycle. A txn belongs
+  // Allocated tab's cycle scope - null follows the current cycle. A txn belongs
   // to the cycle of the BUDGET ITEM it's allocated to (authoritative), not its
   // occurred_at; see lib/sms/monthAllocations.ts for the grouping rules.
   const [allocOverride, setAllocOverride] = useState<ResolvedPeriod | null>(null);
@@ -153,7 +153,7 @@ export default function SmsPage() {
   >(undefined);
 
   // Surfaced when an allocate (from the sheet or a notification deep-link) fails
-  // — AllocateSheet doesn't catch rejections itself, so a dead "Allocate" button
+  // - AllocateSheet doesn't catch rejections itself, so a dead "Allocate" button
   // would otherwise give no feedback. Cleared whenever a flow (re)starts.
   const [allocError, setAllocError] = useState<string | null>(null);
 
@@ -345,7 +345,7 @@ export default function SmsPage() {
       const res = await report.mutateAsync(txn.id);
       // Rows captured before the template signature was stored have nothing left
       // to key a block on (the SMS body is device-only and is gone once the row
-      // synced). The transaction is removed either way — say so rather than
+      // synced). The transaction is removed either way - say so rather than
       // implying future ones are blocked.
       if (!res.blocked) {
         setAllocError(
@@ -418,7 +418,7 @@ export default function SmsPage() {
       rememberRule: true,
     });
 
-    // Allocated successfully — drop the memo so a later flow can't reuse a stale
+    // Allocated successfully - drop the memo so a later flow can't reuse a stale
     // id. ItemDetailSheet closes itself (calls onClose → setCreateFlow(null)).
     qc.invalidateQueries({ queryKey: ALLOCATE_PICKER_KEY });
     createdItemRef.current = null;
@@ -465,7 +465,7 @@ export default function SmsPage() {
         />
       </div>
 
-      {/* Pending — one card per SMS spend still to sort */}
+      {/* Pending - one card per SMS spend still to sort */}
       {tab === "pending" && (
         <div className="sms-panel segmented-panel" id="sms-list">
           {allocError && (
@@ -562,7 +562,7 @@ export default function SmsPage() {
         </div>
       )}
 
-      {/* Allocated — grouped by the budget item each spend landed in */}
+      {/* Allocated - grouped by the budget item each spend landed in */}
       {tab === "allocated" && (
         <div className="sms-panel sms-allocated segmented-panel">
           {allocError && (
@@ -644,7 +644,7 @@ export default function SmsPage() {
         </div>
       )}
 
-      {/* Blocked — "not a transaction" SMS kinds, with unblock */}
+      {/* Blocked - "not a transaction" SMS kinds, with unblock */}
       {tab === "blocked" && (
         <div className="sms-panel segmented-panel">
           {blockedCount === 0 ? (
@@ -705,7 +705,7 @@ export default function SmsPage() {
               {[money(actionTxn), txnDate(actionTxn, locale)].filter(Boolean).join(" · ")}
             </p>
             <ul className="list sms-actions-list">
-              {/* Edit/Move only for the current cycle — its picker offers
+              {/* Edit/Move only for the current cycle - its picker offers
                   current-cycle targets, so it can't move a past txn correctly. */}
               {isCurrentAllocPeriod && (
                 <li>
@@ -807,7 +807,7 @@ export default function SmsPage() {
         confirmText={pendingConfirm?.kind === "delete" ? "Delete" : "Not a spend"}
       />
 
-      {/* Allocate flow — pick an existing item, or jump to create-new */}
+      {/* Allocate flow - pick an existing item, or jump to create-new */}
       <AllocateSheet
         txn={allocateTxn}
         amountLabel={allocateTxn ? money(allocateTxn) : ""}
@@ -823,7 +823,7 @@ export default function SmsPage() {
         splitItemOverride={splitItemOverride}
       />
 
-      {/* Reallocate flow — move/rename an already-allocated txn */}
+      {/* Reallocate flow - move/rename an already-allocated txn */}
       <AllocateSheet
         txn={reallocTxn}
         amountLabel={reallocTxn ? money(reallocTxn) : ""}
@@ -838,7 +838,7 @@ export default function SmsPage() {
         initialRemember={reallocTxn ? !!ruleFor(reallocTxn) : false}
       />
 
-      {/* Create-new item — full editor, scoped to the chosen category */}
+      {/* Create-new item - full editor, scoped to the chosen category */}
       <ItemDetailSheet
         item={
           createFlow && createMeta

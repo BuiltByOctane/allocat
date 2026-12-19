@@ -1,6 +1,6 @@
 /**
  * Two-tone daily bar chart (e.g. installs up / uninstalls down). Pure CSS grid
- * — no SVG scaling games, and it stays legible at 90 bars wide.
+ * - no SVG scaling games, and it stays legible at 90 bars wide.
  */
 export function BarSeries({
   data,

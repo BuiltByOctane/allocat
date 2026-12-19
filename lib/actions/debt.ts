@@ -149,7 +149,7 @@ export async function updateDebt(id: string, updates: DebtUpdate) {
     }
   }
 
-  // A remaining-amount edit arrives as a total_paid change — reconcile is_closed
+  // A remaining-amount edit arrives as a total_paid change - reconcile is_closed
   // (mirrors makePayment) unless the caller set it explicitly.
   if (updates.total_paid !== undefined && updates.is_closed === undefined) {
     let repayableTarget = updates.total_repayable;
@@ -304,7 +304,7 @@ export async function makePayment(id: string, amount: number, options?: { suppre
       .select()
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return null; // lost the race — re-read
+    if (!data) return null; // lost the race - re-read
     return { debt, data };
   });
 
@@ -324,7 +324,7 @@ export async function makePayment(id: string, amount: number, options?: { suppre
   return data;
 }
 
-/** Inverse of makePayment — refunds a payment (e.g. when reversing an SMS spend). */
+/** Inverse of makePayment - refunds a payment (e.g. when reversing an SMS spend). */
 export async function reverseDebtPayment(id: string, amount: number, options?: { suppressLog?: boolean }) {
   const supabase = await createClient();
   const user = await getAuthedUser();

@@ -61,7 +61,7 @@ interface ManualSpendSheetProps {
   initialLabel?: string | null;
   /** Limits the item choice to this category (Home category tiles). */
   initialCategoryId?: string | null;
-  /** Budget left this cycle — shows the "left after this" hint when given. */
+  /** Budget left this cycle - shows the "left after this" hint when given. */
   budgetLeft?: number | null;
 }
 
@@ -153,7 +153,7 @@ export function ManualSpendSheet({
     setSplitCount(null);
   }
 
-  // Fresh flow on every open — "adjust state during render on prop change".
+  // Fresh flow on every open - "adjust state during render on prop change".
   const [prevOpen, setPrevOpen] = useState(false);
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -599,13 +599,13 @@ export function ManualSpendSheet({
         </Drawer.Portal>
       </Drawer.Root>
 
-      {/* Create-new item — full editor, scoped to the chosen category */}
+      {/* Create-new item - full editor, scoped to the chosen category */}
       <ItemDetailSheet
         item={
           open && createCategoryId && createMeta
             ? {
                 id: NEW_ITEM_ID,
-                // A split part's item is not the whole spend — don't prefill its label.
+                // A split part's item is not the whole spend - don't prefill its label.
                 name: createPartIndex !== null ? "" : labelTrimmed,
                 planned: 0,
                 actual: 0,

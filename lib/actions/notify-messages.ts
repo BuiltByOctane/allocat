@@ -25,7 +25,7 @@ import {
   type NotifMessage,
 } from "@/lib/notify/messages";
 
-// NOTE: this file is "use server" — every EXPORT must be an async function.
+// NOTE: this file is "use server" - every EXPORT must be an async function.
 // Pure helpers (toDerived) live in lib/ai/overspendPrompt.ts; module-local
 // non-exported helpers (timeout, constants) are allowed.
 const AI_TIMEOUT_MS = 1500;

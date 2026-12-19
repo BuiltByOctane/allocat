@@ -57,7 +57,7 @@ async function fetchLogs(): Promise<ActivityLogRow[]> {
 async function fetchItemLogs(itemId: string): Promise<ActivityLogRow[]> {
   const db = getDB();
 
-  // IDB-first — instant, offline. Cached logs already carry metadata.itemId.
+  // IDB-first - instant, offline. Cached logs already carry metadata.itemId.
   const local = (
     await db.activity_logs.orderBy("created_at").reverse().toArray()
   ).filter(
@@ -72,7 +72,7 @@ async function fetchItemLogs(itemId: string): Promise<ActivityLogRow[]> {
     }
     return fresh as ActivityLogRow[];
   } catch {
-    // Offline / fetch failed — fall back to whatever we have cached.
+    // Offline / fetch failed - fall back to whatever we have cached.
     return local;
   }
 }
@@ -87,7 +87,7 @@ async function fetchDebtPayments(debtId: string): Promise<ActivityLogRow[]> {
     (l.action_type === "debt_payment_made" ||
       l.action_type === "debt_payment_reversed");
 
-  // IDB-first — instant, offline.
+  // IDB-first - instant, offline.
   const local = (
     await db.activity_logs.orderBy("created_at").reverse().toArray()
   ).filter(isDebtPayment);

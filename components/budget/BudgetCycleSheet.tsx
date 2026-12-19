@@ -58,7 +58,7 @@ function countQueued(): Promise<number> {
   return getDB().sync_queue.where("status").anyOf("pending", "processing").count();
 }
 
-const SYNC_BLOCK_COPY = "Syncing your changes — try again in a moment.";
+const SYNC_BLOCK_COPY = "Syncing your changes. Try again in a moment.";
 const OFFLINE_COPY = "You're offline. Connect to the internet to change your budget cycle.";
 
 interface BudgetCycleSheetProps {
@@ -75,7 +75,7 @@ interface BudgetCycleSheetProps {
   firstTime?: boolean;
   /**
    * Called once the day is stored and the current-period query has re-read
-   * IDB, right before `onClose` — the caller resumes what the pick gated.
+   * IDB, right before `onClose` - the caller resumes what the pick gated.
    */
   onSaved?: () => void;
 }
@@ -157,7 +157,7 @@ function CycleSheetBody({
     };
   }, [firstTime, qc]);
 
-  // A queued op could target a budget the switch deletes — wait for the drain.
+  // A queued op could target a budget the switch deletes - wait for the drain.
   useEffect(() => {
     const sub = liveQuery(countQueued).subscribe({
       next: (n) => setSyncBusy(n > 0),
@@ -209,7 +209,7 @@ function CycleSheetBody({
         return;
       }
       // Deleted budgets cascade server-side; the id sweep removes them locally.
-      // The switch already succeeded — a failed pull is retried by the next
+      // The switch already succeeded - a failed pull is retried by the next
       // reconcile, so it must not surface as a failed save.
       await Promise.all([
         forceRefreshTable("profiles"),
@@ -284,7 +284,7 @@ function CycleSheetBody({
         <DrawerDescription>
           {firstTime
             ? "Your budget will start on this day. You can change it later in Profile."
-            : "Pick the day each budget starts — usually your payday."}
+            : "Pick the day each budget starts, usually your payday."}
         </DrawerDescription>
       </div>
 

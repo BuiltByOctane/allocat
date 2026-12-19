@@ -6,9 +6,9 @@
 import { addDays, type ISODate, type SwitchPlan } from "@/lib/budget/period";
 
 export const DEVICE_DATE_ERROR = "Your device date looks wrong. Check it and try again.";
-export const STALE_PLAN_ERROR = "Your budgets changed — review and try again.";
+export const STALE_PLAN_ERROR = "Your budgets changed. Review and try again.";
 
-/** What the client previewed — the server must be about to do exactly this. */
+/** What the client previewed - the server must be about to do exactly this. */
 export interface ExpectedSwitch {
   deleteBudgetIds: string[];
   currentEnd: ISODate | null;
@@ -36,7 +36,7 @@ export interface RpcSwitchPlan {
 /**
  * What to send to the RPC, or null when nothing needs writing. `plan` was
  * computed against the EFFECTIVE old day (null ⇒ 1), so a first-time choice of
- * 1 plans as "no change" — it must still be persisted, otherwise the user is
+ * 1 plans as "no change" - it must still be persisted, otherwise the user is
  * asked again. The RPC always writes the profile day, so a plan with no
  * current budget, deletes or re-dates is exactly "save the choice".
  */
@@ -46,7 +46,7 @@ export function rpcPlanFor(
   day: number,
 ): RpcSwitchPlan | null {
   if (plan) {
-    // The RPC errors on JSON-null arrays — always send arrays.
+    // The RPC errors on JSON-null arrays - always send arrays.
     return {
       startDay: plan.startDay,
       current: plan.current,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_FLAGS, parseFlags } from "@/lib/config/flags";
 
-// No caching — a min-version bump or a flag flip in Supabase must take effect
+// No caching - a min-version bump or a flag flip in Supabase must take effect
 // immediately, including inside already-shipped Android builds.
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * its own `App.getInfo().build` against this and hard-blocks if it's lower.
  * Readable pre-login (the gate runs before auth) via the `app_config` public
  * read RLS policy. Fails open: on any error returns `0` plus the default flags
- * so we never lock users out — or dark a feature — on a network/DB blip.
+ * so we never lock users out - or dark a feature - on a network/DB blip.
  */
 export async function GET() {
   try {

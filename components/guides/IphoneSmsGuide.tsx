@@ -13,7 +13,7 @@ import {
 /**
  * Public, step-by-step guide for iPhone SMS auto-capture via a Shortcuts
  * "Message" automation. Read on the phone while doing the setup, so it is a
- * single narrow column. Steps carry a "what you should see" panel — a drawn
+ * single narrow column. Steps carry a "what you should see" panel - a drawn
  * stand-in for the iOS screen until real screenshots are added.
  * Styles: app/kit/screens/doc.css + guide.css.
  */
@@ -56,7 +56,7 @@ function Callout({
   );
 }
 
-/** A drawn iOS settings list — "what you should see" for a step. */
+/** A drawn iOS settings list - "what you should see" for a step. */
 function Screen({
   title,
   action,
@@ -429,7 +429,7 @@ export function IphoneSmsGuide() {
           <Faq q="Nothing happens when a bank SMS arrives">
             <p>Open Shortcuts → Automation and check the automation is there and switched on.</p>
             <p>
-              Open it and make sure it still says <b>Run Immediately</b> — some iOS updates switch automations back
+              Open it and make sure it still says <b>Run Immediately</b>. Some iOS updates switch automations back
               to “Run After Confirmation”.
             </p>
             <p>Check the keyword really appears in your bank&apos;s SMS (spelling matters).</p>
@@ -455,7 +455,7 @@ export function IphoneSmsGuide() {
             <p>You can always add a missed spend by hand in AlloCat.</p>
           </Faq>
           <Faq q={`“${IOS_SHORTCUT_NAME}” isn't in the list when creating the automation`}>
-            <p>The shortcut wasn&apos;t added yet — go back to Step 2.</p>
+            <p>The shortcut wasn&apos;t added yet. Go back to Step 2.</p>
           </Faq>
           <Faq q="I added the shortcut again and it stopped working">
             <p>

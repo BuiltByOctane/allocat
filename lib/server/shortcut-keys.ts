@@ -8,7 +8,7 @@ import {
 
 /**
  * Storage for iPhone shortcut keys. `shortcut_keys` has RLS on with zero
- * policies, so every read/write goes through the service client — callers must
+ * policies, so every read/write goes through the service client - callers must
  * already know which user they act for (a cookie-authed action, or a key that
  * resolved to its owner).
  */

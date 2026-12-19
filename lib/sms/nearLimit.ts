@@ -11,10 +11,10 @@ export interface NearLimitInfo {
 
 export interface PaceInfo {
   name: string;
-  /** Cycle-day number (1 = cycle start) the item is projected to run out —
+  /** Cycle-day number (1 = cycle start) the item is projected to run out -
    * equal to the day of month for a start-day-1 cycle. */
   byDay: number;
-  /** Day of month of that cycle day — what the notification copy shows. */
+  /** Day of month of that cycle day - what the notification copy shows. */
   byDayOfMonth: number;
 }
 
@@ -60,7 +60,7 @@ export async function paceFromIDB(budgetItemId: string): Promise<PaceInfo | null
 
 /**
  * Near-limit check from IDB after a spend is applied. Checks the budget ITEM
- * first (actual vs planned — what the user allocates against), falling back to
+ * first (actual vs planned - what the user allocates against), falling back to
  * the CATEGORY (spent vs allocated). Returns info when ≥90% consumed, else null.
  * Mirrors the server-side check in lib/actions/sms.ts. Call AFTER the item's
  * actual_amount has been optimistically updated.

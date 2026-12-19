@@ -7,6 +7,7 @@
  * `- ` bullets followed by a short closing paragraph.
  */
 import { formatCurrency } from "@/lib/number-format";
+import { noEmDash } from "@/lib/text/noEmDash";
 
 const SUMMARY_MAX = 1000;
 
@@ -23,7 +24,7 @@ export interface MonthlySummaryMerchant {
 
 export interface MonthlySummaryStats {
   currency: string;
-  /** e.g. "August 2026" — the completed month being summarised. */
+  /** e.g. "August 2026" - the completed month being summarised. */
   monthLabel: string;
   totalBudget: number;
   totalAllocated: number;
@@ -55,6 +56,7 @@ export const MONTHLY_SUMMARY_SYSTEM = [
   "   - Aim for a smoother, more realistic budget - 1 to 3 adjustments, no more. If the budget already fit spending well, say it looks well-tuned and suggest saving the surplus instead.",
   "",
   "RULES:",
+  "- Never use the em dash character. Use periods or commas instead.",
   "- Never invent numbers. Only use figures from the data. Adjustment amounts must follow from the category figures shown.",
   "- Be specific: include the relevant amount or percentage.",
   "- Calm, lightly witty, never preachy or guilt-inducing. No lectures.",
@@ -112,7 +114,7 @@ export function parseMonthlySummaryResponse(json: unknown): string | null {
     })?.choices?.[0]?.message?.content;
     if (typeof content !== "string") return null;
 
-    const text = content.trim();
+    const text = noEmDash(content).trim();
     if (!text) return null;
 
     return text.slice(0, SUMMARY_MAX);

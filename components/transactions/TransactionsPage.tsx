@@ -19,9 +19,9 @@ import type { SmsTransactionRow } from "@/lib/db";
 interface ItemMeta {
   itemName: string;
   categoryName: string;
-  /** Item's own emoji — preferred glyph. */
+  /** Item's own emoji - preferred glyph. */
   emoji: string | null;
-  /** Category icon — fallback glyph when the item has no emoji. */
+  /** Category icon - fallback glyph when the item has no emoji. */
   icon: string | null;
 }
 

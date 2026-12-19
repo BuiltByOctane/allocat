@@ -12,7 +12,7 @@ export async function getCategoryFromIDB(categoryId: string) {
   let category = await db.categories.get(categoryId);
   if (!category) {
     // The URL may still point at an optimistic `temp_` id that SyncEngine has
-    // since swapped for the real server id — `replaceIDBRecord` deletes the temp
+    // since swapped for the real server id - `replaceIDBRecord` deletes the temp
     // row, leaving only an `id_map` entry. Resolve it so the detail page keeps
     // working right after creation (and after a reload). Mirrors useSmsTransactions.
     const mapped = await db.id_map.get(categoryId);
@@ -22,7 +22,7 @@ export async function getCategoryFromIDB(categoryId: string) {
   }
   if (!category) return null;
 
-  // Use the durable row id for all downstream lookups — `categoryId` may be a
+  // Use the durable row id for all downstream lookups - `categoryId` may be a
   // now-dead temp id, but item FKs and sibling categories key off the real id.
   const realCategoryId = category.id;
 
@@ -39,7 +39,7 @@ export async function getCategoryFromIDB(categoryId: string) {
     .equals(realCategoryId)
     .toArray();
 
-  // Use category.allocated_amount directly — no need to sum other categories' items
+  // Use category.allocated_amount directly - no need to sum other categories' items
   const otherAllocated = allCategories.reduce((s, cat) => {
     if (cat.id === realCategoryId) return s;
     return s + Number(cat.allocated_amount);
@@ -74,7 +74,7 @@ export function useCategoryData(categoryId: string) {
     queryFn: async () => {
       const local = await getCategoryFromIDB(categoryId);
       if (local) return local;
-      // IDB miss — fall back to server (only on first ever load or cache clear)
+      // IDB miss - fall back to server (only on first ever load or cache clear)
       return getCategoryData(categoryId);
     },
     enabled: !!categoryId,

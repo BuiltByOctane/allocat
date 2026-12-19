@@ -9,7 +9,7 @@ export interface ChatMessage {
 }
 
 const DAILY_LIMIT_TEXT =
-  "That's my chat limit for today! 😅 Running the AI costs real money, so every account gets a daily allowance — mine resets at midnight UTC. Everything else in AlloCat keeps working as normal.";
+  "That's my chat limit for today! 😅 Running the AI costs real money, so every account gets a daily allowance, and mine resets at midnight UTC. Everything else in AlloCat keeps working as normal.";
 const RATE_LIMIT_TEXT = "Whoa, slow down a sec! 😅 Give me a minute and try again.";
 const ERROR_TEXT = "Oops, something went wrong. Try again in a sec! 🙈";
 

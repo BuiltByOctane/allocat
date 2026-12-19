@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * Delta pulls.
  *
  * A reconcile used to re-download every row of every table. Each table now
- * carries a watermark — the max server `updated_at` it has seen — and pulls
+ * carries a watermark - the max server `updated_at` it has seen - and pulls
  * only what changed since. Deletions can't show up in a delta, so full-pull
  * tables also get an id-only sweep that feeds the existing delete
  * reconciliation.
@@ -289,7 +289,7 @@ describe("hydrate delta pulls", () => {
     await hydrateAllTables();
 
     expect(db.budgets.rows.map((r) => r.id)).toEqual(["b1"]);
-    // The sweep is id-only — that is what makes it cheap.
+    // The sweep is id-only - that is what makes it cheap.
     expect(queriesFor("budgets").some((q) => q.select === "id")).toBe(true);
   });
 

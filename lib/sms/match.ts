@@ -20,7 +20,7 @@ export interface MerchantRule {
   template_item_id?: string | null;
   /**
    * Denormalized cache of the last-resolved budget item. No longer the durable
-   * key — kept for legacy same-month fallback and native display. May be null.
+   * key - kept for legacy same-month fallback and native display. May be null.
    */
   budget_item_id?: string | null;
   category_id?: string | null;
@@ -44,7 +44,7 @@ const TIER_ORDER: MerchantMatchType[] = ["exact", "contains", "regex"];
 /**
  * All rules matching `merchant`, ordered by precedence (exact > contains >
  * regex, then array order within a tier). The caller picks the first that
- * actually resolves to a live item — important when stale/duplicate rules exist
+ * actually resolves to a live item - important when stale/duplicate rules exist
  * for the same merchant (e.g. an old rule whose template item was deleted must
  * not shadow a newer working one). See selectRuleForPeriod in resolveRuleItem.ts.
  */
@@ -104,20 +104,20 @@ export function txnDedupeKey(p: { sender?: string | null; raw: string }): string
 }
 
 /**
- * Stable "template" key for an SMS — identifies the *kind* of message rather
+ * Stable "template" key for an SMS - identifies the *kind* of message rather
  * than the specific transaction. Two instances of the same bank template
  * (different amounts / dates / ref numbers / payees) collapse to the same key,
  * so a user who reports one wrongly-captured message can have that whole
  * template skipped in future.
  *
  * Built by masking the variable parts (digits, currency amounts, masked account
- * tails, UPI handles) while keeping the alphabetic words — so a credit template
+ * tails, UPI handles) while keeping the alphabetic words - so a credit template
  * never collides with the same bank's debit template (the verb differs). Like
  * `txnDedupeKey`, the result is a one-way HASH of sender + skeleton, so the raw
  * SMS content stays on-device and only the hash is ever synced.
  *
  * NOTE: kept in sync with the Java port in SmsSignature.java (native closed-app
- * path) — change both together.
+ * path) - change both together.
  */
 export function smsTemplateKey(p: { sender?: string | null; raw: string }): string {
   const sender = (p.sender ?? "").toLowerCase().trim();
@@ -128,7 +128,7 @@ export function smsTemplateKey(p: { sender?: string | null; raw: string }): stri
 /**
  * Mask the variable parts of an SMS body, leaving the structural skeleton.
  *
- * Every token that carries a digit is masked WHOLE — not just its number run.
+ * Every token that carries a digit is masked WHOLE - not just its number run.
  * The payer identity in a UPI alert is the variable part that changes most and
  * it arrives in three shapes for the same bank template ("from nandanapnair159",
  * "from nandanapnair 159", "from 6238271344@mbkn"); masking only the digits left
@@ -141,7 +141,7 @@ function smsSkeleton(raw: string): string {
   return (
     raw
       .toLowerCase()
-      // UPI / VPA handles and any token carrying a digit — masked WHOLE, but
+      // UPI / VPA handles and any token carrying a digit - masked WHOLE, but
       // never swallowing the trailing sentence punctuation (that punctuation is
       // part of the template's structure, and eating it in one variant and not
       // another is what split these keys in the first place).
@@ -150,7 +150,7 @@ function smsSkeleton(raw: string): string {
       // The payer identity: a name in front of its digits ("nandanapnair 159")
       // is the SAME variable field as the glued form ("nandanapnair159") and the
       // handle form ("6238271344@mbkn"). Fold the words leading up to the mask
-      // into it. `at <merchant>` is deliberately NOT folded — a card/merchant
+      // into it. `at <merchant>` is deliberately NOT folded - a card/merchant
       // spend's payee is what distinguishes one debit template from another.
       .replace(/\b(from|by|vpa)\s+(?:[a-z][a-z&.\-]*\s+){0,2}#/g, "$1 #")
       .replace(/#(?:[.\-/:]#)+/g, "#") // collapse number groups like #-#-# (dates)
@@ -162,7 +162,7 @@ function smsSkeleton(raw: string): string {
 }
 
 /**
- * cyrb53 — fast, well-distributed 53-bit string hash. Deterministic across
+ * cyrb53 - fast, well-distributed 53-bit string hash. Deterministic across
  * runs/devices, not reversible to the original SMS. Returned as a hex string.
  */
 function hash53(str: string, seed = 0): string {

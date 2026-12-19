@@ -1,4 +1,4 @@
-/* Transaction history (/transactions) — ported from allocat-design/history.css:
+/* Transaction history (/transactions) - ported from allocat-design/history.css:
    search, select chips, source segmented, day-grouped rows with a source tag.
    The detail sheet (.sheet-kicker, .history-sheet-*, .detail-list) is in ui.css. */
 @layer components {

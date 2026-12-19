@@ -8,7 +8,7 @@ import org.json.JSONArray;
  * Native mirror of the sms_blocklist table (template keys the user reported as
  * mistakes), pushed from JS via SmsReader.setBlocklist. The closed-app receiver
  * computes a template key (SmsSignature.templateKey) for each incoming SMS and
- * skips it entirely if the key is in this set — so a reported template neither
+ * skips it entirely if the key is in this set - so a reported template neither
  * notifies nor queues. Stored as a JSON array of hex template-key strings.
  */
 final class SmsBlocklist {

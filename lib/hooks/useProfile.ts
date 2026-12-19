@@ -18,9 +18,9 @@ export function useProfile() {
       const local = await getProfileFromIDB();
       if (local) return local;
 
-      // IDB miss — fall back to Supabase (first load / not hydrated yet)
+      // IDB miss - fall back to Supabase (first load / not hydrated yet)
       const supabase = createClient();
-      // Local session read — getUser() would add an Auth round trip; RLS
+      // Local session read - getUser() would add an Auth round trip; RLS
       // enforces ownership on the select below anyway.
       const {
         data: { session },

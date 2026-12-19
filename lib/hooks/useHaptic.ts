@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * useHaptic — haptic feedback.
+ * useHaptic - haptic feedback.
  *
  * On native (Capacitor) uses @capacitor/haptics (the WebView lacks VIBRATE so
  * navigator.vibrate is a no-op there). On the web falls back to the Vibration
@@ -80,7 +80,7 @@ function play(style: HapticStyle) {
 }
 
 // Continuous selection feedback (iOS UISelectionFeedbackGenerator / Android
-// tick) — purpose-built for sliders & pickers. Call `selectionStart` once when
+// tick) - purpose-built for sliders & pickers. Call `selectionStart` once when
 // the gesture begins, `selectionChanged` on each step, `selectionEnd` on release.
 function nativeSelection(phase: "start" | "changed" | "end") {
   if (Capacitor.isNativePlatform()) {
@@ -113,7 +113,7 @@ export function useHaptic() {
     selection: () => play("selection"),
     /** Begin a continuous selection gesture (slider/picker). */
     selectionStart: () => nativeSelection("start"),
-    /** One selection step — fire on each item crossed. */
+    /** One selection step - fire on each item crossed. */
     selectionChanged: () => nativeSelection("changed"),
     /** End the selection gesture. */
     selectionEnd: () => nativeSelection("end"),

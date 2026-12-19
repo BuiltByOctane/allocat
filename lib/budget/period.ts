@@ -6,11 +6,11 @@
  * day before day N of the next month (start 15 ⇒ Oct 15 – Nov 14, labelled
  * October). Start day 31 (`LAST_DAY`) means "the last day of the month": each
  * cycle starts on its month's last day (Jan 31, Feb 28/29, Apr 30…). Stored budgets carry their own `period_start`/`period_end`, which
- * always win over the computed range — after a switch, one stored row can
+ * always win over the computed range - after a switch, one stored row can
  * cover an unusual span (e.g. Oct 1 – Nov 14).
  *
  * No Dexie/React/network imports. Date math runs on `{y, m, d}` integers via a
- * day-number conversion — never `Date` UTC methods — so a device timezone can
+ * day-number conversion - never `Date` UTC methods - so a device timezone can
  * never shift a cycle boundary.
  */
 
@@ -29,7 +29,7 @@ export interface PeriodRange {
 
 /**
  * A stored budget as far as cycle math cares. `period_start`/`period_end` may
- * be missing on a stale cache or an unmigrated DB — such a row is treated as
+ * be missing on a stale cache or an unmigrated DB - such a row is treated as
  * the calendar month of its label.
  */
 export interface StoredBudgetPeriod extends PeriodLabel {
@@ -380,7 +380,7 @@ export function planStartDaySwitch(input: {
   // A clipped gap can carry the label of an existing stored budget (stored
   // Sep 1–30, start day 15, today Oct 5 ⇒ label Sep). Creating a second row
   // with that label would collide, so stretch the stored one across the gap
-  // instead — it ends right before the gap, so the result stays contiguous.
+  // instead - it ends right before the gap, so the result stays contiguous.
   if (cur.budgetId === null) {
     const owner = budgets.find((b) => labelIndex(b) === labelIndex(cur) && storedRange(b).end < today);
     if (owner) cur = { ...cur, budgetId: owner.id, start: storedRange(owner).start };

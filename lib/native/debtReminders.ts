@@ -45,7 +45,7 @@ export async function scheduleDebtReminders(): Promise<void> {
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
 
-    // Always clear our band first so reschedule is idempotent — and so turning
+    // Always clear our band first so reschedule is idempotent - and so turning
     // the toggle off (early return below) leaves no stale reminders pending.
     const { notifications: pending } = await LocalNotifications.getPending();
     const stale = pending

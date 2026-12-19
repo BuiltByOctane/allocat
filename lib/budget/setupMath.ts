@@ -1,6 +1,6 @@
 /**
  * Shared setup math for creating a budget in one shot (useSetupBudget: "Start
- * from scratch", the onboarding plan). Pure — id generation is injected for
+ * from scratch", the onboarding plan). Pure - id generation is injected for
  * testability.
  */
 

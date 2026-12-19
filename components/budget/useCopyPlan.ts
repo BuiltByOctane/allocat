@@ -37,7 +37,7 @@ async function readPlan(budgetId: string) {
  * Copy one cycle's plan into another ("Copy November's plan" on an empty
  * cycle, "Copy to this month" from a past one). An empty target goes through
  * the carry machinery (one CARRY_SETUP, keeps durable SMS identity); a target
- * that already has a plan is merged with the existing item mutations — the
+ * that already has a plan is merged with the existing item mutations - the
  * total and matching items take the source's amounts, missing items are added.
  * `sourceBudgetId` omitted = the nearest earlier cycle with a budget.
  * Resolves false when there was nothing to copy.

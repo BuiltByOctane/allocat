@@ -1,7 +1,7 @@
 /**
  * Labels for the local notification inbox (v2 notifications.html): rows show a
  * clock time today, a weekday within the last week, a short date before that;
- * groups are "Today", "Yesterday" or the full date. Pure — `now` and `locale`
+ * groups are "Today", "Yesterday" or the full date. Pure - `now` and `locale`
  * are passed in so the output is deterministic.
  */
 

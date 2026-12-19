@@ -28,7 +28,7 @@ export interface SmsReaderPlugin {
   setQuickTargets(options: { targets: string }): Promise<void>;
   /**
    * Push notification preferences (auto-allocate confirmation toggle, and the
-   * chosen sound — a res/raw resource name or "default" for the system sound).
+   * chosen sound - a res/raw resource name or "default" for the system sound).
    */
   setConfig(options: { confirmAutoAllocate: boolean; sound?: string }): Promise<void>;
   /** Returns + clears a deep-link stashed when a notification was tapped. */
@@ -45,5 +45,5 @@ export interface SmsReaderPlugin {
   ): Promise<PluginListenerHandle>;
 }
 
-/** Native-only — guard calls with Capacitor.isNativePlatform(). */
+/** Native-only - guard calls with Capacitor.isNativePlatform(). */
 export const SmsReader = registerPlugin<SmsReaderPlugin>("SmsReader");

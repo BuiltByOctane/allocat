@@ -25,7 +25,7 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
   },
   festive_enabled: {
     label: "Festive decorations",
-    hint: "Christmas theme: red tab highlight, Santa hat on the Home budget card, drifting app backdrop. No date window — turn off here when the season ends. Users can also turn them off in Profile.",
+    hint: "Christmas theme: red tab highlight, Santa hat on the Home budget card, drifting app backdrop. No date window, so turn it off here when the season ends. Users can also turn them off in Profile.",
   },
 };
 
@@ -49,7 +49,7 @@ export function ConfigForm({
         updateMessage: message,
         flags,
       });
-      setMsg("error" in res ? `✕ ${res.error}` : "✓ Saved — live within 60s");
+      setMsg("error" in res ? `✕ ${res.error}` : "✓ Saved. Live within 60s");
       if (!("error" in res)) router.refresh();
     });
   };

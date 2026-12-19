@@ -14,7 +14,7 @@ import { resolvePeriodIDB } from "@/lib/budget/periodIDB";
  * budget to auto-carry from (so CarryController won't silently fill it), post a
  * single cat-voice local notification telling the user to set one up.
  *
- * Native only — web has no local-notification channel (notifyLocal no-ops there,
+ * Native only - web has no local-notification channel (notifyLocal no-ops there,
  * and we don't want to burn the once-per-month flag on a notif nobody sees).
  * Deduped per cycle label via localStorage, re-checked on visibilitychange so
  * a rollover on the start day while the app stays open still fires. Mounted once in

@@ -84,7 +84,7 @@ vi.mock("@/lib/actions/asset-history", () => ({
   addAssetEntry: (...args: unknown[]) => addAssetEntry(...args),
   upsertTodaySnapshot: vi.fn(async () => {}),
 }));
-// NOTE: debt module is NOT mocked — reverseSpend's debt cascade exercises the
+// NOTE: debt module is NOT mocked - reverseSpend's debt cascade exercises the
 // real reverseDebtPayment, and the reverseDebtPayment suite below tests it too.
 vi.mock("@/lib/utils/budget-completion", () => ({
   computeAutoCompletion: (planned: number, actual: number) => actual >= planned,

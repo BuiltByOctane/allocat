@@ -112,7 +112,7 @@ describe("selectRuleForPeriod", () => {
     const stale = rule({ id: "stale", template_item_id: "ti-removed" });
     const good = rule({ id: "good", template_item_id: ITEM });
     const sel = selectRuleForPeriod(
-      [stale, good], // stale first — must not shadow `good`
+      [stale, good], // stale first - must not shadow `good`
       ctx(TPL, [{ id: "feb-item", template_id: TPL, template_item_id: ITEM }]),
     );
     expect(sel?.rule.id).toBe("good");

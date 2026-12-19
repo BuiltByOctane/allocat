@@ -9,7 +9,7 @@ import { keepDeviceFields } from "@/lib/sync/deviceFields";
  * The classic case: an `sms_transactions` row is ingested (status `pending`,
  * temp id) and the user allocates it (status `categorized`) before the INSERT
  * has flushed. The server's INSERT response still says `pending`, so a blind
- * replace reverts the row to `pending` — popping it back into the pending list
+ * replace reverts the row to `pending` - popping it back into the pending list
  * until the next hydrate. Preserving the locally-advanced status keeps the row
  * out of the list; the subsequent CATEGORIZE sync makes the server consistent.
  */
@@ -20,7 +20,7 @@ export function reconcileInsertReplacement(
   realId: string
 ): Record<string, unknown> {
   // Device-only columns (an SMS's raw body/sender) are null on every server row
-  // by design — carry the local values across instead of erasing them.
+  // by design - carry the local values across instead of erasing them.
   const record: Record<string, unknown> = keepDeviceFields(table, local, {
     ...serverRecord,
     id: realId,
@@ -32,7 +32,7 @@ export function reconcileInsertReplacement(
     typeof local.status === "string" &&
     local.status !== "pending"
   ) {
-    // User categorized/ignored this row before its INSERT synced — keep it.
+    // User categorized/ignored this row before its INSERT synced - keep it.
     record.status = local.status;
     if (local.budget_item_id != null) {
       record.budget_item_id = local.budget_item_id;

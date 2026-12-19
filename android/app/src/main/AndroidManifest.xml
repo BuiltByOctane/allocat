@@ -96,7 +96,7 @@
 
     <!-- A dependency may pull in the advertising-ID permission. AlloCat runs no
          ads and does not use the advertising ID, so strip it from the merged
-         manifest — lets us answer "No" to Play's advertising-ID question. -->
+         manifest - lets us answer "No" to Play's advertising-ID question. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
 </manifest>

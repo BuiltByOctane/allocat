@@ -4,6 +4,7 @@
  */
 import { formatCurrency } from "@/lib/number-format";
 import type { InsightStats } from "@/lib/sms/insightStats";
+import { noEmDash } from "@/lib/text/noEmDash";
 
 const TITLE_MAX = 60;
 const BODY_MAX = 160;
@@ -19,6 +20,7 @@ export const INSIGHT_SYSTEM = [
   "If nothing is concerning, give a brief, encouraging recap.",
   "",
   "RULES:",
+  "- Never use the em dash character. Use periods or commas instead.",
   "- Never invent numbers. Only use figures from the data.",
   "- Be specific: include the relevant amount or percentage.",
   "- Calm, lightly witty, never preachy or guilt-inducing.",
@@ -99,8 +101,8 @@ export function parseInsightResponse(
     if (typeof content !== "string") return null;
 
     const parsed = JSON.parse(content) as { title?: unknown; body?: unknown };
-    const title = String(parsed.title ?? "").trim();
-    const body = String(parsed.body ?? "").trim();
+    const title = noEmDash(String(parsed.title ?? "")).trim();
+    const body = noEmDash(String(parsed.body ?? "")).trim();
     if (!title || !body) return null;
 
     return {

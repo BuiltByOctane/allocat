@@ -6,15 +6,15 @@ import { getSessionUser } from "@/lib/supabase/session";
  * Requests that must NOT pay for an auth round trip.
  *
  * `updateSession` runs on every matched request and calls Supabase Auth
- * (`/auth/v1/user`) — a real network hop. Server actions were paying it twice:
+ * (`/auth/v1/user`) - a real network hop. Server actions were paying it twice:
  * once here and once inside the action's own `getAuthed()`. An action (and a
- * route handler) can refresh the session cookie itself — unlike an RSC render,
- * writing cookies there is allowed — so the middleware pass is pure overhead.
+ * route handler) can refresh the session cookie itself - unlike an RSC render,
+ * writing cookies there is allowed - so the middleware pass is pure overhead.
  * Document / RSC navigations keep it: that is the only place the rotated cookie
  * can be written back, and the only place the redirect below matters.
  */
 export function skipsAuth(request: NextRequest): boolean {
-  // Server action POST — carries the Next-Action header.
+  // Server action POST - carries the Next-Action header.
   if (request.headers.get("next-action")) return true;
   // Route handlers authenticate themselves (or use the service role).
   if (request.nextUrl.pathname.startsWith("/api/")) return true;
@@ -23,7 +23,7 @@ export function skipsAuth(request: NextRequest): boolean {
 
 /**
  * Routes a signed-out visitor is redirected away from. Every top-level route
- * under `app/(app)/` MUST be listed here — a missing entry renders the app
+ * under `app/(app)/` MUST be listed here - a missing entry renders the app
  * shell to anyone (see middleware.test.ts, which enforces this).
  */
 export const PROTECTED_PREFIXES = [
@@ -82,7 +82,7 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Refreshes the token if needed and verifies it locally against the cached
-  // JWKS — no round trip to Supabase Auth on projects with signing keys.
+  // JWKS - no round trip to Supabase Auth on projects with signing keys.
   const user = await getSessionUser(supabase);
 
   // Redirect logic: simple protection for /auth vs app routes

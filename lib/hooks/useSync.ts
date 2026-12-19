@@ -23,7 +23,7 @@ export function useEnqueue() {
       await engine.enqueue(item);
       return;
     }
-    // Engine not ready yet (rare) — write directly to IDB queue
+    // Engine not ready yet (rare) - write directly to IDB queue
     const db = getDB();
     await db.sync_queue.add({
       ...item,

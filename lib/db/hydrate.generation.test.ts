@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * Wipe-generation guard.
  *
  * A pull that is already in flight when the user signs out (or switches
- * account) must NEVER write its payload into the freshly cleared IDB — that
+ * account) must NEVER write its payload into the freshly cleared IDB - that
  * resurrected the previous user's rows and, on a shared device, showed them to
  * whoever signed in next. `clearDB()` bumps a generation counter and every
  * write phase re-checks it.
@@ -57,7 +57,7 @@ db.table = (n: string) => db[n];
 
 vi.mock("./index", () => ({ getDB: () => db }));
 
-/** Resolves only when the test says so — the "slow network" seam. */
+/** Resolves only when the test says so - the "slow network" seam. */
 let releaseFetch: (() => void) | null = null;
 /** Counts the auth round trip we are trying NOT to make. */
 let getUserCalls = 0;
@@ -106,7 +106,7 @@ describe("hydrate wipe-generation guard", () => {
     await pull;
 
     expect(written.budgets).toHaveLength(1);
-    // The refresh path reads the session locally — no /auth/v1/user round trip.
+    // The refresh path reads the session locally - no /auth/v1/user round trip.
     expect(getUserCalls).toBe(0);
   });
 

@@ -8,7 +8,7 @@ import { DEFAULT_FLAGS, parseFlags, type AppFlags } from "@/lib/config/flags";
  * Cached in module memory for a minute: this sits in front of the AI chat
  * endpoint, and a Postgres round trip per message just to read four booleans
  * would be silly. A flip therefore takes up to 60s (plus instance spread) to
- * apply everywhere — acceptable for a kill switch.
+ * apply everywhere - acceptable for a kill switch.
  *
  * Uses the anon client on purpose: `app_config` has a public-read policy, so no
  * service role is needed to read it.
@@ -31,7 +31,7 @@ export async function getServerFlags(): Promise<AppFlags> {
     cache = { at: Date.now(), flags };
     return flags;
   } catch {
-    // Fail open — a DB blip must never dark a feature.
+    // Fail open - a DB blip must never dark a feature.
     return DEFAULT_FLAGS;
   }
 }

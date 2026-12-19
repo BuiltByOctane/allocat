@@ -24,7 +24,7 @@ export const SPLIT_PRESETS: readonly SplitPreset[] = [
 
 export const DEFAULT_PRESET = SPLIT_PRESETS[0];
 
-/** "50/30/20" — the preset as the user reads it. */
+/** "50/30/20" - the preset as the user reads it. */
 export function presetLabel(p: SplitPreset): string {
   return `${p.needs}/${p.wants}/${p.savings}`;
 }

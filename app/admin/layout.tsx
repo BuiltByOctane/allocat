@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { AdminNav } from "@/components/admin/AdminNav";
 
-// Every page here is a live read of the whole user base — never prerender or
+// Every page here is a live read of the whole user base - never prerender or
 // cache it, and never let a stale shell survive a deploy.
 export const dynamic = "force-dynamic";
 

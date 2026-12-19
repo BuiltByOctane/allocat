@@ -5,7 +5,7 @@ import { urlBase64ToUint8Array } from "@/lib/utils/urlBase64";
 
 /**
  * Web Push on this browser. On iPhone it only exists for a Home Screen web app
- * (iOS 16.4+, HTTPS) — Safari tabs have no PushManager at all.
+ * (iOS 16.4+, HTTPS) - Safari tabs have no PushManager at all.
  *
  * - "unsupported": no Push API here (iPhone Safari tab, http, old iOS)
  * - "denied":      the user blocked notifications; only Settings can undo it

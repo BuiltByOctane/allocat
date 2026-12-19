@@ -178,6 +178,10 @@ Keep `SmsParser.java` regex in sync with `lib/ai/parseSmsTransaction.ts` (both a
 
 **Serwist** (`@serwist/next`), not next-pwa. The service worker source is `app/sw.ts`, configured via `serwist.config.js`; `npm run build` runs `serwist build` after `next build`. Disabled in dev. Manifest at `app/manifest.ts` (includes `share_target` and shortcuts). Install prompt UI in `components/ui/InstallPrompt.tsx`.
 
+## No em dashes
+
+Never use the em dash character (U+2014) or `&mdash;` anywhere in the app: UI copy, notifications, error messages, AI prompts, comments, tests, Android sources. Use a period, comma or colon (in code comments a plain hyphen is fine). `lib/text/noEmDash.test.ts` scans `app/`, `components/`, `lib/`, `scripts/` and `android/app/src/main` and fails on any occurrence; code that must match the character writes `\u2014`. Text the app did not write (AI chat replies, model-written insights and summaries) goes through `noEmDash()` from `lib/text/noEmDash.ts` before it is shown, and every AI prompt tells the model not to use it.
+
 ## Git commit messages
 
 Keep commit messages short and precise. No detailed explanations/bodies needed for routine commits — a single concise subject line is enough.

@@ -1,6 +1,6 @@
 import { AllocatDB } from "./AllocatDB";
 
-// Singleton — only created in the browser
+// Singleton - only created in the browser
 let _db: AllocatDB | null = null;
 
 export function getDB(): AllocatDB {

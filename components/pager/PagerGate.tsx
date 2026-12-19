@@ -11,7 +11,7 @@ import { TabPager } from "./TabPager";
  * Decides between the native single-sheet TabPager and plain route content.
  *
  * On the Capacitor app, while the URL is one of the 5 tab roots, render the
- * TabPager (which owns all tab content) and drop `children` — the active route's
+ * TabPager (which owns all tab content) and drop `children` - the active route's
  * page would otherwise double-mount. Everywhere else (web/PWA/desktop, any
  * non-tab/detail route, or reduced-motion) render `children` exactly as before.
  */

@@ -154,7 +154,7 @@ export function PushRegistration() {
               try {
                 stamp = localStorage.getItem(FCM_REGISTERED_KEY);
               } catch {
-                /* storage blocked — fall through and register */
+                /* storage blocked - fall through and register */
               }
               if (!shouldRegisterToken(stamp, t.value, version, day)) return;
 
@@ -166,7 +166,7 @@ export function PushRegistration() {
                   `${t.value}|${version}|${day}`,
                 );
               } catch {
-                /* storage blocked — we just re-register next launch */
+                /* storage blocked - we just re-register next launch */
               }
             } catch (err) {
               console.warn("[push] token registration failed:", err);

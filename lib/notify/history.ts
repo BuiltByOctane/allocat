@@ -2,7 +2,7 @@
  * Device-local notification inbox recorder.
  *
  * Notifications are generated on-device (native SMS/budget alerts via
- * `notifyLocal`), so their history lives on-device too — in the local-only
+ * `notifyLocal`), so their history lives on-device too - in the local-only
  * `notifications` IDB table. Nothing here syncs to the server.
  *
  * `emitNotification` is the single entry point that replaces bare `notifyLocal`
@@ -18,7 +18,7 @@ import { notifyLocal } from "@/lib/native/notify";
 /** Fired after a notification is recorded so `useNotifications` can refetch. */
 export const NOTIF_EVENT = "allocat:notifications";
 
-/** Keep the inbox small — it's a glanceable device-local log, not an archive. */
+/** Keep the inbox small - it's a glanceable device-local log, not an archive. */
 const MAX = 50;
 const TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
@@ -37,7 +37,7 @@ export async function recordNotification(entry: NotificationInput): Promise<void
     const db = getDB();
     const now = Date.now();
     await db.notifications.add({
-      id: entry.id ?? randomUUID(), // plain uuid — never touches the sync engine
+      id: entry.id ?? randomUUID(), // plain uuid - never touches the sync engine
       kind: entry.kind,
       title: entry.title,
       body: entry.body,

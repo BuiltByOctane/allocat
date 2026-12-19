@@ -33,7 +33,7 @@ export function FeedbackSheet({ isOpen, onClose, initialKind = "feedback" }: Fee
         <Drawer.Content className="sheet feedback-sheet" aria-describedby={undefined}>
           <div className="sheet-handle" aria-hidden />
           {/* Keyed on isOpen so all transient state (kind/message/success) resets
-              cleanly each time the sheet reopens — no setState-in-effect needed. */}
+              cleanly each time the sheet reopens - no setState-in-effect needed. */}
           {isOpen && <FeedbackBody key={String(isOpen)} initialKind={initialKind} onClose={onClose} />}
         </Drawer.Content>
       </Drawer.Portal>

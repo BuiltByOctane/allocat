@@ -7,11 +7,11 @@ import { useEffect } from "react";
  * bottom sheet is open.
  *
  * Why this exists: vaul's own body scroll-lock is gated behind `if (!isSafari())
- * return` — it only pins the body on iOS Safari. In the Android WebView shell
+ * return` - it only pins the body on iOS Safari. In the Android WebView shell
  * (Chromium) and on desktop Chrome the background document stays scrollable, so
  * dragging/scrolling in the dimmed area above a sheet moved the page and the
  * fixed nav behind it. We watch for any open drawer (`[data-vaul-drawer-
- * visible="true"]`, set by vaul) and freeze `<html>` overflow — no position:fixed,
+ * visible="true"]`, set by vaul) and freeze `<html>` overflow - no position:fixed,
  * so there is no scroll jump and fixed elements don't shift. A `data-sheet-open`
  * flag on `<html>` lets globals.css hide the bottom dock so its buttons (which
  * can out-stack a lower-z overlay) can't be tapped through.

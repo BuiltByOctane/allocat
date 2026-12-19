@@ -7,13 +7,13 @@ import type { PluginListenerHandle } from "@capacitor/core";
 /**
  * Publishes two CSS variables that bottom sheets position themselves against.
  *
- *  1. `--app-vh` — the full-screen height in px. Written ONLY while nothing is
+ *  1. `--app-vh` - the full-screen height in px. Written ONLY while nothing is
  *     covering the viewport, so a WebView that shrinks when the keyboard opens
  *     can never latch a shrunken value here. `.sheet-3q` uses it for its
  *     constant top line (the top of the screen doesn't move when a keyboard
  *     opens), never for a height.
  *
- *  2. `--keyboard-inset` — the RESIDUAL keyboard occlusion: how much of the
+ *  2. `--keyboard-inset` - the RESIDUAL keyboard occlusion: how much of the
  *     *live* layout viewport the keyboard still covers, after whatever the
  *     native layer has already taken away.
  *
@@ -22,12 +22,12 @@ import type { PluginListenerHandle } from "@capacitor/core";
  * (`Keyboard.resize: "none"` + `windowSoftInputMode="adjustNothing"`). That
  * assumption is no longer true: since Capacitor 8 the Keyboard plugin skips its
  * own resizing whenever the SystemBars plugin is loaded, and SystemBars pads the
- * WebView's parent by the IME inset on Android 15+ — and on ANY Android version
+ * WebView's parent by the IME inset on Android 15+ - and on ANY Android version
  * once the device's WebView is >= 140 and the page sets `viewport-fit=cover`
  * (we do). On those devices the viewport is already sitting above the keyboard,
  * so lifting the sheet by the IME height again moved it a full keyboard clear of
  * the keyboard and ran its top edge off the screen. Devices on older WebViews
- * still get no native resize — which is exactly why this only ever reproduced on
+ * still get no native resize - which is exactly why this only ever reproduced on
  * "some devices".
  *
  * So: measure, don't assume.
@@ -50,8 +50,8 @@ export function KeyboardInset() {
 
     // Last IME height reported by the native plugin, in CSS px. Always 0 on web.
     let imeHeight = 0;
-    // Stable full-screen height. Seeded now — the app opens with no keyboard, so
-    // window.innerHeight is the true full height — then only ever refreshed by
+    // Stable full-screen height. Seeded now - the app opens with no keyboard, so
+    // window.innerHeight is the true full height - then only ever refreshed by
     // recompute() while nothing occludes the viewport.
     let appVh = window.innerHeight;
 
@@ -83,7 +83,7 @@ export function KeyboardInset() {
       // a plain `resize` can land before the plugin has reported the IME height,
       // and on a device where the native layer shrinks the WebView both viewport
       // measurements agree at that instant, so an unguarded re-seed would record
-      // the keyboard as the full screen and stay stuck there — the exact failure
+      // the keyboard as the full screen and stay stuck there - the exact failure
       // the previous revisions kept chasing. A keyboard can only ever shrink the
       // window, so growth is always genuine (mount under an open keyboard, split
       // screen, a stale rotation read). Real shrinks come from onOrientation.
@@ -172,7 +172,7 @@ export function KeyboardInset() {
         imeHeight = info.keyboardHeight;
         // Deferred a frame on purpose: `keyboardWillShow` fires as the IME
         // animation starts, and on a device whose native layer shrinks the
-        // WebView that shrink has not been laid out yet — reading innerHeight
+        // WebView that shrink has not been laid out yet - reading innerHeight
         // right now would report nativeShrink 0 and lift the sheet by a full
         // keyboard before the correction lands. One frame later both readings
         // agree. The `resize`/visualViewport listeners and keyboardDidShow

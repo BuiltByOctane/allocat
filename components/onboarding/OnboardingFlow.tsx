@@ -86,7 +86,7 @@ export function OnboardingFlow() {
   }, [go, previous]);
 
   /** Best-effort: a brand-new user has no budgets, so only the profile's start
-   *  day changes. Every answer — the 1st and "No fixed salary" (⇒ 1) included —
+   *  day changes. Every answer - the 1st and "No fixed salary" (⇒ 1) included -
    *  is an explicit choice and is saved, so it is never asked again. Returns the
    *  day the profile now holds, or null when nothing was saved. */
   async function applyPayday(): Promise<number | null> {
@@ -139,7 +139,7 @@ export function OnboardingFlow() {
       const budget = await getBudgetForPeriod(label.month, label.year);
       await setupBudgetPlan(budget.id, plan.total, toServerCategories(plan.categories), null);
     } catch {
-      /* best-effort — a network hiccup must never trap the user on onboarding */
+      /* best-effort - a network hiccup must never trap the user on onboarding */
     }
     await markOnboarded();
     await syncToDevice();

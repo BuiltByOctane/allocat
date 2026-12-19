@@ -3,7 +3,7 @@ import { fixedCategory } from "@/lib/budget/fixedCategories";
 
 /**
  * The fixed categories (Needs, Wants, Savings, Other) always use their own
- * glyph. Other categories store a free-form `icon` string — an emoji on older
+ * glyph. Other categories store a free-form `icon` string - an emoji on older
  * budgets, possibly a Material Symbols name. Map it to a Solar bold glyph for
  * kit tiles; unknown values fall back to a keyword match on the category
  * name, then to a neutral widget glyph. All names are string

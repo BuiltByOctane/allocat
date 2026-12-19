@@ -11,7 +11,7 @@ const Drawer = ({
     shouldScaleBackground={shouldScaleBackground}
     // vaul's own keyboard handling is off across this app: it writes inline
     // `height`/`bottom` onto the content on every visualViewport resize, and it
-    // captures its "initial" height inside that same handler — which only ever
+    // captures its "initial" height inside that same handler - which only ever
     // runs once the viewport has ALREADY shrunk for the keyboard. On close it
     // then "restores" that shrunken height, as an inline style that outranks
     // `.sheet-3q`, and the sheet stays stuck at ~half height (vaul#538). We do

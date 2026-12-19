@@ -79,7 +79,7 @@ final class SmsRules {
     /** True only when the stored period stamp covers the date of ts. Stamp is
      * either a budget-cycle range "yyyy-MM-dd|yyyy-MM-dd" (inclusive) or the
      * legacy calendar month "yyyy-MM". A missing/empty/malformed stamp (mirror
-     * pushed by an old app version) is stale — safe default is a generic
+     * pushed by an old app version) is stale - safe default is a generic
      * notification, not stale budget math. */
     static boolean isFresh(Context c, long ts) {
         String stored = stored(c);
@@ -94,7 +94,7 @@ final class SmsRules {
     }
 
     /** For a range stamp: {day-of-cycle of ts (1-based), cycle length in days}.
-     * Null for a legacy/invalid stamp — callers then use calendar-month math. */
+     * Null for a legacy/invalid stamp - callers then use calendar-month math. */
     static int[] cycleInfo(Context c, long ts) {
         String[] r = range(c);
         if (r == null) return null;

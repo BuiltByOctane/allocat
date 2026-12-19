@@ -2,6 +2,7 @@
 
 import ReactMarkdown from "react-markdown";
 import LoadingQuote from "./LoadingQuote";
+import { noEmDash } from "@/lib/text/noEmDash";
 
 interface ChatMessageProps {
   role: "user" | "assistant";
@@ -18,7 +19,7 @@ export default function ChatMessage({ role, content, isStreaming }: ChatMessageP
   if (role === "user") {
     return (
       <div className="msg-group msg-group--out">
-        <div className="bubble">{content}</div>
+        <div className="bubble">{noEmDash(content)}</div>
       </div>
     );
   }
@@ -29,7 +30,7 @@ export default function ChatMessage({ role, content, isStreaming }: ChatMessageP
     <div className="msg-group msg-group--in">
       {content ? (
         <div className="bubble bubble--md">
-          <ReactMarkdown>{content}</ReactMarkdown>
+          <ReactMarkdown>{noEmDash(content)}</ReactMarkdown>
         </div>
       ) : (
         <div className="bubble bubble--loading" role="status">

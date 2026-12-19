@@ -1,4 +1,4 @@
-// Pure utility — no "use server" needed, safe to import from both client and server
+// Pure utility - no "use server" needed, safe to import from both client and server
 
 export type FinanceTopic = "budget" | "goals" | "networth" | "debts" | "all";
 

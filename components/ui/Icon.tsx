@@ -7,7 +7,7 @@ export type SolarIconName = `solar:${string}`;
 
 type IconProps = {
   /** Full Solar name as a string literal, e.g. "solar:wallet-bold". Literals are
-   *  what scripts/icons/build-solar-subset.mjs picks up — never build the name. */
+   *  what scripts/icons/build-solar-subset.mjs picks up - never build the name. */
   name: SolarIconName;
   className?: string;
   style?: React.CSSProperties;
@@ -17,7 +17,7 @@ type IconProps = {
 
 /**
  * Solar icon, rendered inline from the bundled subset (offline, no fetch, works
- * in server components). Sized by font-size (1em), coloured by currentColor —
+ * in server components). Sized by font-size (1em), coloured by currentColor -
  * the kit's `.ic` rules size it inside buttons, rows, chips and tabs.
  */
 export function Icon({ name, className, style, label }: IconProps) {

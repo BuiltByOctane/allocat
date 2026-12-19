@@ -105,7 +105,7 @@ async function fetchMonth(
   // A month with no report yet (e.g. the app was not published then) is normal.
   if (res.status === 404) return [];
   // GCS answers 403 for "no permission" AND for "object exists but you may not
-  // know" — it will not leak existence. In practice a 403 here is always the
+  // know" - it will not leak existence. In practice a 403 here is always the
   // Play-side grant, because a genuinely missing object with valid access
   // returns 404. Translate it rather than surfacing Google's raw text, which
   // sends people hunting for a file problem that does not exist.
@@ -113,7 +113,7 @@ async function fetchMonth(
     throw new Error(
       `Play denied access to the reports bucket (${bucket}). The service account ` +
         `authenticated fine, so this is the Play Console grant, not the key. Check: ` +
-        `(1) it was granted less than 24h ago — propagation takes up to a day; ` +
+        `(1) it was granted less than 24h ago, and propagation takes up to a day; ` +
         `(2) Users and permissions shows the service account as Active, not Pending ` +
         `(a service account can never accept an invite, so a Pending row never works); ` +
         `(3) "View app information and download bulk reports" is ticked at ACCOUNT level.`,
@@ -138,7 +138,7 @@ function monthKeys(count: number): string[] {
 /**
  * Pull the last `months` monthly reports and upsert them.
  *
- * Re-fetching recent months on every run is the point — rows are keyed on
+ * Re-fetching recent months on every run is the point - rows are keyed on
  * (day, package) and simply overwrite as Play revises them.
  *
  * Default is 4, not 2, for two reasons: /admin/growth offers a 90-day window,

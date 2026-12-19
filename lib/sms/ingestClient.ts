@@ -3,7 +3,7 @@
  * the native SMS bridge. Parses entirely on-device (regex), writes an optimistic
  * IDB record, and enqueues the authoritative server ingest.
  *
- * Privacy / Play policy: the raw SMS body and sender never leave the device — the
+ * Privacy / Play policy: the raw SMS body and sender never leave the device - the
  * local IDB row keeps them for display/debug, but only the extracted fields
  * (amount, merchant, etc.) and a hashed dedupe key are synced to the server. No
  * SMS content is sent to any third party.
@@ -44,7 +44,7 @@ export interface IngestClientResult {
 const inFlight = new Set<string>();
 
 /**
- * Load the resolver context (budget + its items) for a period from IDB — mirror
+ * Load the resolver context (budget + its items) for a period from IDB - mirror
  * of the server's loadPeriodContext. Reads the budget of the budget cycle
  * containing the SMS's occurred_at (fallback: now) and its items. See lib/sms/resolveRuleItem.ts.
  */
@@ -93,7 +93,7 @@ export async function ingestSmsClient(
   const sender = input.sender ?? null;
   if (!raw) return { skipped: true, reason: "empty" };
 
-  // OTP / verification / pre-auth SMS are not transactions — drop early so a
+  // OTP / verification / pre-auth SMS are not transactions - drop early so a
   // pre-auth "Confirm debit … OTP" can't duplicate the real debit that follows.
   if (isOtpOrVerification(raw)) return { skipped: true, reason: "otp" };
 
@@ -129,7 +129,7 @@ export async function ingestSmsClient(
     const merchant = parsed.merchant;
     const direction = parsed.direction;
     // When the transaction happened, as a full ISO timestamp. The native receiver
-    // hands us the SMS receipt time (epoch ms) — authoritative and precise. The
+    // hands us the SMS receipt time (epoch ms) - authoritative and precise. The
     // text parser only ever yields a DATE-ONLY string (no clock time); storing
     // that rendered as 00:00 UTC = 05:30 IST on display (the "always 5:30" bug),
     // so we never use it for occurred_at. Fall back to now only for the dev paste
@@ -146,7 +146,7 @@ export async function ingestSmsClient(
     // Only track confirmed debits (spends). Credits are ignored; an ambiguous
     // SMS with an amount but no debit/credit cue is NOT assumed to be a spend
     // (that fallback let OTP/verification noise through). Card spends still pass
-    // — extractDirection returns "debit" for them via CARD_SPEND_RE.
+    // - extractDirection returns "debit" for them via CARD_SPEND_RE.
     if (direction !== "debit") {
       return { skipped: true, reason: direction === "credit" ? "credit" : "no-debit" };
     }
@@ -155,7 +155,7 @@ export async function ingestSmsClient(
     const merchantNormalized = merchant ? normalizeMerchant(merchant) : null;
 
     // Match learned rules from IDB (holds only the current user's rows), then
-    // pick the first that resolves to THIS month's item — a rule keyed to last
+    // pick the first that resolves to THIS month's item - a rule keyed to last
     // month's template item maps onto this month's item; stale/duplicate rules
     // that no longer resolve are skipped (never shadow a working one). No
     // resolution → leave pending. See lib/sms/resolveRuleItem.ts.
@@ -245,11 +245,11 @@ export async function ingestSmsClient(
             await db.budget_items.update(resolvedItemId, patch);
           }
         }
-        return null; // inserted — continue with enqueue + notify below
+        return null; // inserted - continue with enqueue + notify below
       },
     );
 
-    // The transaction detected a duplicate (race lost) — stop, don't enqueue.
+    // The transaction detected a duplicate (race lost) - stop, don't enqueue.
     if (txnResult) return txnResult;
 
     // Sync only the extracted fields + hashed dedupe key. The raw SMS body and
@@ -272,7 +272,7 @@ export async function ingestSmsClient(
 
     // Device-visible notifications (native local notifications; no-op on web).
     // Every branch records to the local inbox; the OS notification is suppressed
-    // when draining the native queue (`opts.silent`) — the receiver already
+    // when draining the native queue (`opts.silent`) - the receiver already
     // notified the user, but we still backfill the in-app history.
     const money = (v: number) =>
       formatCurrency(v, { code: currency ?? "INR", maximumFractionDigits: 0 });
@@ -318,7 +318,7 @@ export async function ingestSmsClient(
             { silent },
           );
         } else if (confirmAutoAllocate()) {
-          // Subtle confirmation that a known merchant was auto-logged — names the
+          // Subtle confirmation that a known merchant was auto-logged - names the
           // budget ITEM (falls back to category, then "your budget").
           const bi = await db.budget_items.get(resolvedItemId);
           const cat = bi ? await db.categories.get(bi.category_id) : null;
@@ -359,8 +359,8 @@ let reapplyRunning = false;
  * Defense-in-depth for the cold-open race: SMS drained BEFORE merchant_rules
  * were hydrated land as `pending` even though the user already has an auto-apply
  * rule for that merchant. Once rules are in IDB, this re-matches every pending
- * row and locally categorizes the ones that now match an auto-apply rule —
- * mirroring what ingestSmsClient would have done — and enqueues a CATEGORIZE so
+ * row and locally categorizes the ones that now match an auto-apply rule -
+ * mirroring what ingestSmsClient would have done - and enqueues a CATEGORIZE so
  * the server agrees.
  *
  * Idempotent: each row is advanced inside a readwrite transaction that re-checks
@@ -369,7 +369,7 @@ let reapplyRunning = false;
  *
  * `status === "pending"` is NOT on its own a licence to auto-apply: a row the
  * user explicitly UNALLOCATED is pending by choice. Those rows carry the
- * device-only `auto_apply_optout` flag and are skipped — otherwise a learned
+ * device-only `auto_apply_optout` flag and are skipped - otherwise a learned
  * rule dragged the transaction back into the Allocated tab (and re-logged its
  * spend) on the very next drain, which is every app open and every refresh.
  */
@@ -390,7 +390,7 @@ export async function reapplyRulesToPending(deps: {
 
     let applied = 0;
     for (const row of pending) {
-      // The user unallocated this row on purpose — never re-apply a rule to it.
+      // The user unallocated this row on purpose - never re-apply a rule to it.
       if (row.auto_apply_optout) continue;
       if (!row.merchant_raw && !row.merchant_normalized) continue;
       if (typeof row.amount !== "number" || row.amount <= 0) continue;
@@ -400,7 +400,7 @@ export async function reapplyRulesToPending(deps: {
       );
       if (candidates.length === 0) continue;
 
-      // Resolve to the row's own period — this is the whole point of the re-apply
+      // Resolve to the row's own period - this is the whole point of the re-apply
       // pass: a row that landed pending because its month's budget didn't exist
       // yet now resolves once that budget is created from the same template.
       // selectRuleForPeriod also skips stale/duplicate rules.
@@ -444,7 +444,7 @@ export async function reapplyRulesToPending(deps: {
 
       if (didApply) {
         applied += 1;
-        // The rule already exists — don't relearn it.
+        // The rule already exists - don't relearn it.
         await deps.enqueue({
           table: "sms_transactions",
           operation: "CATEGORIZE",

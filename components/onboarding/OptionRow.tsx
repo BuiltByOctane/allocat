@@ -11,7 +11,7 @@ export interface OptionRowProps {
   onSelect: () => void;
 }
 
-/** Single-select row inside a `.list.ob-options` radiogroup — tap selects and
+/** Single-select row inside a `.list.ob-options` radiogroup - tap selects and
  *  the caller moves on ("one tap, no forms"). */
 export function OptionRow({ label, leading, active, onSelect }: OptionRowProps) {
   return (

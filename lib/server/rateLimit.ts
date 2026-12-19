@@ -2,7 +2,7 @@
  * Minimal in-memory sliding-window rate limiter.
  *
  * Per-instance only (serverless spreads load across instances), so treat it as
- * abuse dampening — it caps how fast one user can brute-force prompt-injection
+ * abuse dampening - it caps how fast one user can brute-force prompt-injection
  * variants against the chat endpoint, not as a hard quota.
  */
 type Window = { count: number; resetAt: number };

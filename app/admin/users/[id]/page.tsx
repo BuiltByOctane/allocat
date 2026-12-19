@@ -40,7 +40,7 @@ export default async function AdminUserDetailPage({
       <div className="card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-[22px] leading-[28px] font-bold tracking-[-0.02em]">{profile.full_name || "—"}</h2>
+            <h2 className="font-display text-[22px] leading-[28px] font-bold tracking-[-0.02em]">{profile.full_name || "Unnamed"}</h2>
             <p className="text-[13px] leading-[18px] text-muted-foreground font-mono">{profile.email}</p>
             <p className="text-[13px] leading-[18px] text-muted-foreground font-mono">{profile.id}</p>
           </div>

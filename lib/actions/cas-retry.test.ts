@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * the first CAS attempt's update is filtered against a now-stale value and
  * matches no row (a lost race), forcing a re-read. The assertion is that the
  * FINAL counter value reflects both increments (ours + the concurrent one),
- * not just the last writer clobbering the first — i.e. the retry actually
+ * not just the last writer clobbering the first - i.e. the retry actually
  * re-read rather than reusing a stale local.
  */
 
@@ -24,7 +24,7 @@ const USER = { id: "u1" };
 
 // Counts reads (select().single() / .maybeSingle()) per table so we can inject the "concurrent
 // writer" mutation exactly once, right after our first read captures its
-// snapshot — mirroring a real race window between our SELECT and our UPDATE.
+// snapshot - mirroring a real race window between our SELECT and our UPDATE.
 const readCounts: Record<string, number> = { budget_items: 0, debts: 0 };
 // How much a simulated concurrent writer adds to the counter, keyed by table.
 const concurrentDelta: Record<string, number> = { budget_items: 0, debts: 0 };
@@ -83,7 +83,7 @@ class Builder {
     if (this.op === "select" && row && this.table in readCounts) {
       readCounts[this.table]++;
       // Snapshot BEFORE injecting the concurrent write, so the caller's local
-      // `previous` value is what it was at read time — exactly like real
+      // `previous` value is what it was at read time - exactly like real
       // Supabase, which returns a value, not a live-bound reference.
       const snapshot = { ...row };
       if (readCounts[this.table] === 1 && concurrentDelta[this.table]) {
@@ -150,7 +150,7 @@ describe("quickLogSpend CAS retry", () => {
     });
 
     // Simulate a second concurrent quickLogSpend (+30) landing between our
-    // first read and our first update attempt — our first CAS attempt's
+    // first read and our first update attempt - our first CAS attempt's
     // `.eq("actual_amount", 100)` will no longer match (row is now 130).
     concurrentDelta.budget_items = 30;
 

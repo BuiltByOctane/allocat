@@ -38,7 +38,7 @@ export function PlanStep({ amount, payday, preset, onPreset, onNext, onSkip, bus
     <>
       <h1 className="ob-q-title">Your plan</h1>
       <p className="ob-lead">
-        Here&apos;s how {fmt(amount)} splits across your month. Pick what fits — next, you&apos;ll fine-tune each part.
+        Here&apos;s how {fmt(amount)} splits across your month. Pick what fits. Next, you&apos;ll fine-tune each part.
       </p>
 
       <div className="ob-split-head">

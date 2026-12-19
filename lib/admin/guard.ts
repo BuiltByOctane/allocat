@@ -27,7 +27,7 @@ export function isAdminEmail(email: string | null | undefined): boolean {
  * Gate for every admin page, server action and route handler.
  *
  * Throws Next's NEXT_NOT_FOUND, so a non-admin sees a plain 404 rather than a
- * 403 — /admin should not advertise that it exists.
+ * 403 - /admin should not advertise that it exists.
  *
  * Call this at the top of EVERY admin entry point, not just the layout: server
  * actions and route handlers are independently addressable and a layout check

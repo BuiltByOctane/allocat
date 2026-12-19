@@ -10,7 +10,7 @@ export interface SmsStepProps {
 }
 
 /** Step 5 (Android app only): optional SMS tracking. This screen is the
- *  prominent disclosure — the OS prompt fires only after "Allow". */
+ *  prominent disclosure - the OS prompt fires only after "Allow". */
 export function SmsStep({ onAllow, onLater, busy }: SmsStepProps) {
   return (
     <>

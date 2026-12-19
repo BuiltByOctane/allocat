@@ -2,7 +2,7 @@
 
 /**
  * React layer over the v2 kit classes (app/kit/ui.css, documented in
- * allocat-design/KIT.md). Screens may use these or the raw class names — both
+ * allocat-design/KIT.md). Screens may use these or the raw class names - both
  * render the same markup. Keep these thin: markup + class names, no data logic.
  */
 import Link from "next/link";
@@ -148,7 +148,7 @@ type RowProps = {
   icon?: SolarIconName;
   /** Solid iOS tile colour (settings rows). */
   tone?: RowTone;
-  /** Tinted content tile colour (any CSS colour) — budget items, transactions. */
+  /** Tinted content tile colour (any CSS colour) - budget items, transactions. */
   tint?: string;
   /** Custom leading node instead of an icon tile (avatar, emoji). */
   leading?: ReactNode;

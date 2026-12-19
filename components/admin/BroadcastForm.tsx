@@ -45,7 +45,7 @@ export function BroadcastForm() {
     };
   }, [segment]);
 
-  // Any edit invalidates the test — you must preview what you're actually sending.
+  // Any edit invalidates the test - you must preview what you're actually sending.
   useEffect(() => {
     setTested(false);
     setConfirm("");
@@ -66,8 +66,8 @@ export function BroadcastForm() {
         return;
       }
       if (test) {
-        // Unlock either way — an admin with no subscription of their own must
-        // still be able to broadcast — but never claim delivery that did not
+        // Unlock either way - an admin with no subscription of their own must
+        // still be able to broadcast - but never claim delivery that did not
         // happen. notifyUser reports 0 rather than throwing.
         setTested(true);
         if (data.sent > 0) {
@@ -80,7 +80,7 @@ export function BroadcastForm() {
             "⚠ None of your own devices are registered, so there was nothing to deliver to. Open the Android app, or enable notifications in a browser, to preview. Sending is still unlocked.",
           );
         } else if (data.skipped === "vapid_unconfigured") {
-          setMsg("✕ Push is not configured on this deploy — no VAPID keys and no FCM.");
+          setMsg("✕ Push is not configured on this deploy: no VAPID keys and no FCM.");
           setTested(false);
         } else {
           setMsg(`⚠ Delivered to 0 of ${data.subscriptions} device(s). Sending is still unlocked.`);
@@ -126,7 +126,7 @@ export function BroadcastForm() {
         <p className="text-[13px] leading-[18px] text-muted-foreground mt-2">
           {reach === null
             ? "Counting devices…"
-            : `${reach.total} device${reach.total === 1 ? "" : "s"} will receive this — ` +
+            : `${reach.total} device${reach.total === 1 ? "" : "s"} will receive this. ` +
               `${reach.android} Android app, ${reach.web} browser/PWA.`}
         </p>
         <p className="text-[13px] leading-[18px] text-muted-foreground mt-1">

@@ -3,7 +3,7 @@ import { notifSound } from "@/lib/sms/notifPrefs";
 import { channelIdForSound, nativeSoundFile } from "@/lib/native/notifSounds";
 
 /**
- * Fire a native local notification (Android). No-op on web — the web build
+ * Fire a native local notification (Android). No-op on web - the web build
  * relies on server-side web push instead. Used so SMS "allocate it" and
  * near-limit alerts are visible inside the Capacitor shell, where the Web Push
  * API isn't available.

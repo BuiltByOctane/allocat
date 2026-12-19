@@ -64,8 +64,8 @@ export function parseOverspendResponse(
     })?.choices?.[0]?.message?.content;
     if (typeof content !== "string") return null;
     const parsed = JSON.parse(content) as { title?: unknown; body?: unknown };
-    const title = String(parsed.title ?? "").replace(/—/g, "-").trim().slice(0, TITLE_MAX);
-    const body = String(parsed.body ?? "").replace(/—/g, "-").trim().slice(0, BODY_MAX);
+    const title = String(parsed.title ?? "").replace(/\u2014/g, "-").trim().slice(0, TITLE_MAX);
+    const body = String(parsed.body ?? "").replace(/\u2014/g, "-").trim().slice(0, BODY_MAX);
     if (!title || !body) return null;
     return { title, body };
   } catch {

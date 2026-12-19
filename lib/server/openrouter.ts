@@ -1,11 +1,11 @@
 /**
  * Single place the app talks to OpenRouter. Keeps the model id + headers in one
  * spot so the chat route and the weekly-insight action stay in sync. Returns the
- * raw `Response` — callers stream `res.body` (chat) or read `res.json()` (insight).
+ * raw `Response` - callers stream `res.body` (chat) or read `res.json()` (insight).
  */
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-/** Update the model here — used by both the chat route and weekly insights. */
+/** Update the model here - used by both the chat route and weekly insights. */
 export const OPENROUTER_MODEL = "openrouter/free";
 
 export type ORMessage = {
@@ -50,7 +50,7 @@ export function openRouterChat(opts: {
     (res) => {
       // The signal stays bound to the whole fetch, body included. For a streamed
       // completion the body legitimately outlives the timeout, so once headers
-      // prove the upstream is alive we disarm — otherwise a working answer gets
+      // prove the upstream is alive we disarm - otherwise a working answer gets
       // cut off mid-stream. Non-streaming callers read the body immediately, so
       // their timer stays armed and still guards a hung body.
       if (opts.stream) clearTimeout(timer);

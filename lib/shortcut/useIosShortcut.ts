@@ -30,7 +30,7 @@ export function useIosShortcut(): IosShortcutState {
     try {
       setUp = window.localStorage.getItem(IOS_SHORTCUT_LS_KEY) === "1";
     } catch {
-      /* storage unavailable — treat as not set up */
+      /* storage unavailable - treat as not set up */
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({ eligible: true, setUp });

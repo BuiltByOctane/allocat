@@ -48,7 +48,7 @@ interface ItemDetailSheetProps {
     assets: LinkTarget[];
     debts: LinkTarget[];
   };
-  /** Quick-add name suggestions for this category (new items only) — tap to
+  /** Quick-add name suggestions for this category (new items only) - tap to
    *  fill the name field instead of typing. */
   suggestions?: string[];
   /** Hide the "Spent" field and force actual_amount to 0 on create.
@@ -138,7 +138,7 @@ export function ItemDetailSheet({
     }
   }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Smart-suggest link type when creating a new item — only after the user
+  // Smart-suggest link type when creating a new item - only after the user
   // opens "More options" (it's collapsed by default, so a silent link would
   // otherwise get set with no visible target and no way to notice it), and
   // only until the user explicitly touches the picker.
@@ -210,7 +210,7 @@ export function ItemDetailSheet({
       const finalLinkId: string | null = finalLinkType ? linkId : null;
 
       if (isNew) {
-        // Spent isn't collected at creation — planning and tracking are
+        // Spent isn't collected at creation - planning and tracking are
         // separate modes; actual spend is logged later via transactions/SMS.
         const createdActual = 0;
         await onCreate({
@@ -230,7 +230,7 @@ export function ItemDetailSheet({
         if (emoji !== (item.emoji ?? null)) updates.emoji = emoji;
         if (plannedVal !== item.planned) updates.planned_amount = plannedVal;
         if (actualVal !== item.actual) updates.actual_amount = actualVal;
-        // is_completed is no longer sent explicitly — the update path derives it
+        // is_completed is no longer sent explicitly - the update path derives it
         // from actual_amount vs planned.
         if (notesVal !== item.notes) updates.notes = notesVal;
         const prevLinkType = (item.link_type as LinkType | null) ?? null;
@@ -289,7 +289,7 @@ export function ItemDetailSheet({
               </Drawer.Close>
             </div>
 
-            {/* Category budget context — one line, not a ledger */}
+            {/* Category budget context - one line, not a ledger */}
             {hasCategoryBudget ? (
               <p className={`sheet-text ${isOverAllocation ? "text-danger" : ""}`}>
                 {isOverAllocation ? (
@@ -429,7 +429,7 @@ export function ItemDetailSheet({
               )}
             </div>
 
-            {/* More options — Link to + Notes, collapsed by default */}
+            {/* More options - Link to + Notes, collapsed by default */}
             <button
               type="button"
               onClick={() => {
@@ -511,7 +511,7 @@ export function ItemDetailSheet({
               {error}
             </p>
 
-            {/* Transactions — per-item activity history */}
+            {/* Transactions - per-item activity history */}
             {!isNew && item ? (
               <ItemTransactionList
                 itemId={item.id}
@@ -521,7 +521,7 @@ export function ItemDetailSheet({
             ) : null}
           </div>
 
-          {/* Pinned action footer — outside the scroll body so it stays above
+          {/* Pinned action footer - outside the scroll body so it stays above
               the keyboard. */}
           <div className="sheet-actions item-sheet-actions">
             {isNew ? (

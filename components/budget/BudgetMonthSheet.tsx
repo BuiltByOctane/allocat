@@ -8,7 +8,7 @@ import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { comparePeriods } from "@/lib/budget/carry";
 
 export interface MonthOption {
-  /** "<year>-<month>" — the URL label of a budget cycle. */
+  /** "<year>-<month>" - the URL label of a budget cycle. */
   value: string;
   label: string;
 }
@@ -62,7 +62,7 @@ const parse = (value: string) => {
 
 /**
  * Month sheet (allocat-design budget.html #month-sheet): the cycle window,
- * newest first, each with its status — "This month", "Planned"/"Not planned"
+ * newest first, each with its status - "This month", "Planned"/"Not planned"
  * ahead, "<amount> spent"/"No budget" behind. The only way to switch cycles.
  */
 export function BudgetMonthSheet({

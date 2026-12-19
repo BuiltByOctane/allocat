@@ -1,6 +1,6 @@
 /**
  * Copy helpers for the budget-cycle start-day switch. Pure string formatting
- * over `lib/budget/period.ts` types — no Date objects, so no timezone shifts.
+ * over `lib/budget/period.ts` types - no Date objects, so no timezone shifts.
  */
 import { LAST_DAY, periodDays, type ISODate, type PeriodLabel, type SwitchPlan } from "@/lib/budget/period";
 

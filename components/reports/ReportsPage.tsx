@@ -85,7 +85,7 @@ function summaryKey(month: number, year: number, range: PeriodRange | undefined)
 async function computeSummary(month: number, year: number, range: PeriodRange): Promise<MonthSummary> {
   let budget = await getBudgetFromIDB(month, year);
   if (!budget) {
-    // IDB miss (new month / first open) — read-only fetch; never create a row
+    // IDB miss (new month / first open) - read-only fetch; never create a row
     // just by viewing a report.
     try {
       budget = await getBudgetView(month, year);
@@ -138,7 +138,7 @@ async function computeSummary(month: number, year: number, range: PeriodRange): 
     merchantTotals.set(label, (merchantTotals.get(label) ?? 0) + amount);
   }
 
-  // Pending (uncategorized) spends that occurred this cycle — drives the
+  // Pending (uncategorized) spends that occurred this cycle - drives the
   // "were all transactions allocated" line in the AI summary.
   const pendingTxns = await db.sms_transactions
     .where("status")
@@ -356,7 +356,7 @@ export default function ReportsPage() {
         return;
       }
       haptic.success();
-      // Fill the field only — the user reviews and taps Save to persist.
+      // Fill the field only - the user reviews and taps Save to persist.
       setNotes(text);
     } catch {
       setGenError(true);

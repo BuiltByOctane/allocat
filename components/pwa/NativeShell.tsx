@@ -11,7 +11,7 @@ import { FeedbackSheet } from "@/components/feedback/FeedbackSheet";
 // time we asked in localStorage; only fires again after the interval.
 const FEEDBACK_ASKED_KEY = "allocat-feedback-asked-at";
 const FEEDBACK_INTERVAL_MS = 5 * 24 * 60 * 60 * 1000; // ~5 days
-// Don't pounce the moment a brand-new install resumes — seed the timer on first
+// Don't pounce the moment a brand-new install resumes - seed the timer on first
 // run so the earliest prompt is one interval out.
 function shouldAskFeedback(): boolean {
   try {
@@ -45,7 +45,7 @@ export function NativeShell() {
     if (!Capacitor.isNativePlatform()) return;
 
     // Native splash is held (launchAutoHide:false) until the WebView is ready.
-    // Now that the web layer has mounted, hide it — with a frame's delay so the
+    // Now that the web layer has mounted, hide it - with a frame's delay so the
     // first paint lands underneath before the splash fades out.
     let splashHidden = false;
     let splashFallback: ReturnType<typeof setTimeout> | undefined;
@@ -58,7 +58,7 @@ export function NativeShell() {
       };
       requestAnimationFrame(() => requestAnimationFrame(hide));
       // Safety net: if the RAF chain never fires (WebView throttled while still
-      // warming up), force-hide so the splash can't stick indefinitely — the
+      // warming up), force-hide so the splash can't stick indefinitely - the
       // root cause testers saw as "stuck on the splash for a long time".
       splashFallback = setTimeout(hide, 8000);
     })();
@@ -66,7 +66,7 @@ export function NativeShell() {
     // Reliable system-bar theming on Android 15+, where the OS forces
     // edge-to-edge. With SystemBars insetsHandling:"css" (capacitor.config.ts)
     // the WebView draws BEHIND the transparent bars, so the bar zones show the
-    // real page background — whatever in-app theme or accent is active, because
+    // real page background - whatever in-app theme or accent is active, because
     // that's literally the web pixels underneath. No native colour guess.
     //
     // Here we only flip the bar *icons* light/dark to stay legible against the
@@ -104,7 +104,7 @@ export function NativeShell() {
         if (!shouldAskFeedback()) return;
         void (async () => {
           const supabase = createClient();
-          // Only "is anyone signed in?" — the local session answers that
+          // Only "is anyone signed in?" - the local session answers that
           // without an Auth round trip on every resume.
           const {
             data: { session },
@@ -120,7 +120,7 @@ export function NativeShell() {
       });
 
       backHandle = await App.addListener("backButton", ({ canGoBack }) => {
-        // A bottom sheet / modal open? Let it consume the back press — close it
+        // A bottom sheet / modal open? Let it consume the back press - close it
         // instead of navigating (the old behaviour changed the page out from
         // under an open sheet). Custom portals (e.g. the emoji picker) register
         // on the sheet stack; vaul/Radix dialogs close on a synthetic Escape via

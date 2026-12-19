@@ -49,10 +49,10 @@ export const createClient = cache(async () => {
  *    `cache()` never spans requests, so two users can never share a result.
  * 2. `getSessionUser()` prefers local JWT verification against the cached JWKS
  *    over a round trip to Supabase Auth, where the installed auth-js supports it
- *    (see lib/supabase/session.ts — it falls back to `getUser()` otherwise, so
+ *    (see lib/supabase/session.ts - it falls back to `getUser()` otherwise, so
  *    behaviour is identical either way).
  *
- * Returns `null` when signed out — callers keep their own "Unauthorized"
+ * Returns `null` when signed out - callers keep their own "Unauthorized"
  * handling. Admin access deliberately does NOT come through here:
  * `requireAdmin()` calls `auth.getUser()` itself because it also needs
  * `email_confirmed_at`.

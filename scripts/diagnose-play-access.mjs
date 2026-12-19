@@ -4,7 +4,7 @@
  *   node scripts/diagnose-play-access.mjs
  *
  * Exists because Cloud Storage answers 403 for BOTH "you lack permission" and
- * "the object may not exist" — it refuses to leak existence. So the error from
+ * "the object may not exist" - it refuses to leak existence. So the error from
  * a single object fetch cannot tell you which problem you have. Listing the
  * bucket separates them: with a working grant, a missing report returns 404 on
  * the object while the listing still succeeds.
@@ -72,7 +72,7 @@ const pkg = env.PLAY_PACKAGE ?? "com.octane.allocat";
 
 console.log("service account :", sa.client_email);
 console.log("bucket          :", bucket);
-console.log("✓ OAuth token minted — the key is valid.\n");
+console.log("✓ OAuth token minted - the key is valid.\n");
 
 const listRes = await fetch(
   `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o?prefix=stats/installs/&maxResults=40`,
@@ -105,7 +105,7 @@ if (!listRes.ok) {
 }
 
 const names = ((await listRes.json()).items ?? []).map((i) => i.name);
-console.log(`✓ Bucket readable — ${names.length} object(s) under stats/installs/`);
+console.log(`✓ Bucket readable - ${names.length} object(s) under stats/installs/`);
 names.slice(0, 40).forEach((n) => console.log("   ", n));
 if (names.length === 0) {
   console.log("   (grant works; Play has just not produced any install reports yet)");

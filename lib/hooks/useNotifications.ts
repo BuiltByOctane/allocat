@@ -41,7 +41,7 @@ export function useUnreadCount(): number {
   return (data ?? []).filter((n) => !n.read).length;
 }
 
-// ─── Local mutations (no sync — this table never leaves the device) ────────────
+// ─── Local mutations (no sync - this table never leaves the device) ────────────
 
 export function useNotificationActions() {
   const qc = useQueryClient();

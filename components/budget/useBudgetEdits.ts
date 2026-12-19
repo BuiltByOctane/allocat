@@ -22,8 +22,8 @@ async function resolveId(table: "categories" | "budget_items", id: string): Prom
 
 /**
  * Items carry the plan now, so after items change a category's stored
- * allocation follows the sum of its items' planned amounts (other screens —
- * the SMS/quick-log "new item" sheet, the server's item caps — still read it).
+ * allocation follows the sum of its items' planned amounts (other screens -
+ * the SMS/quick-log "new item" sheet, the server's item caps - still read it).
  */
 export function useSyncCategoryAllocation() {
   const update = useUpdateCategoryAllocation();

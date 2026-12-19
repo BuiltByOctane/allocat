@@ -34,7 +34,7 @@ describe("onboarding state", () => {
 
   it("SET_PRESET switches to a known preset only", () => {
     expect(reducer(initialState, { type: "SET_PRESET", id: "60-20-20" }).preset.needs).toBe(60);
-    // @ts-expect-error — unknown id
+    // @ts-expect-error - unknown id
     expect(reducer(initialState, { type: "SET_PRESET", id: "10-10-80" })).toBe(initialState);
   });
 

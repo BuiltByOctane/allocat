@@ -13,7 +13,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { Caption, NavAction, Page } from "@/components/kit";
+import { Caption, ChipFilters, NavAction, Page } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
 import { useHaptic } from "@/lib/hooks/useHaptic";
@@ -25,6 +25,7 @@ import {
   useDeleteBudgetItem,
   useUpdateBudgetItem,
   useUpdateBudgetTotal,
+  useUpdateCategoryAllocation,
   useEnsureBudgetRow,
   useSetupBudget,
   budgetKey,
@@ -36,7 +37,7 @@ import { useCarrySource } from "@/lib/hooks/useBudgetCarry";
 import { comparePeriods, stepPeriod } from "@/lib/budget/carry";
 import { formatPeriodLabel, type ResolvedPeriod } from "@/lib/budget/period";
 import { useCurrentPeriod, usePeriodNavigator } from "@/lib/hooks/useCurrentPeriod";
-import { categoryTotals, notAssigned } from "@/lib/budget/assign";
+import { categoryTotals, notAssignedToCategories } from "@/lib/budget/assign";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
 import { FIXED_CATEGORIES, fixedCategory, fixedOrder, isFixedSet } from "@/lib/budget/fixedCategories";
 import { GUIDE_GROUPS, guideFor, guideNote, guideNoteText, type GuideEntry } from "@/lib/budget/guide";
@@ -231,6 +232,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const updateBudgetTotalMutation = useUpdateBudgetTotal();
   const addItemMutation = useAddBudgetItem();
   const updateItemMutation = useUpdateBudgetItem();
+  const updateCategoryAllocation = useUpdateCategoryAllocation();
   const deleteItemMutation = useDeleteBudgetItem();
   const setupMutation = useSetupBudget();
   const syncAllocation = useSyncCategoryAllocation();
@@ -457,7 +459,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
         ...cat,
         color: detail?.color ?? cat.color ?? null,
         items,
-        totals: categoryTotals(items),
+        totals: categoryTotals(items, cat.allocated),
         loaded: !!categoryQueries[index]?.isSuccess,
         durableId: detail?.id ?? cat.id,
         index,
@@ -545,6 +547,10 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [totalText, setTotalText] = useState("");
+  // Category totals typed in Edit mode (category id -> text), and which
+  // category is being edited (one at a time).
+  const [catTotals, setCatTotals] = useState<Record<string, string>>({});
+  const [editCatId, setEditCatId] = useState<string | null>(null);
   const touchedRef = useRef(new Set<string>());
   const pendingRef = useRef<Promise<unknown>[]>([]);
   const draftSeq = useRef(0);
@@ -565,6 +571,8 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     setAmounts({});
     setDrafts([]);
     setTotalText(amountToInput(data.totalBudget, locale));
+    setCatTotals({});
+    setEditCatId(selected?.id ?? categories[0]?.id ?? null);
     touchedRef.current = new Set();
     pendingRef.current = [];
     setEditing(true);
@@ -649,8 +657,29 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     const touched = [...touchedRef.current];
     pendingRef.current = [];
     touchedRef.current = new Set();
+    const typedTotals = categories
+      .filter((c) => catTotals[c.id] !== undefined)
+      .map((c) => ({ cat: c, total: Math.max(parseAmountInput(catTotals[c.id], locale), liveItemsSum(c)) }));
     await Promise.allSettled(pending);
-    await Promise.allSettled(touched.map((id) => syncAllocation(id, defaultMonth, defaultYear)));
+    // A typed category total is saved (raised to its items' sum if it was typed
+    // lower); other touched categories only grow to fit their items, so an
+    // edit never shrinks a total the user set.
+    await Promise.allSettled([
+      ...typedTotals.map(({ cat, total }) =>
+        total !== cat.allocated
+          ? updateCategoryAllocation.mutateAsync({
+              categoryId: cat.durableId,
+              allocatedAmount: total,
+              month: defaultMonth,
+              year: defaultYear,
+            })
+          : Promise.resolve(),
+      ),
+      ...touched
+        .filter((id) => !typedTotals.some(({ cat }) => cat.durableId === id || cat.id === id))
+        .map((id) => syncAllocation(id, defaultMonth, defaultYear)),
+    ]);
+    setCatTotals({});
     setAmounts({});
   }
 
@@ -658,22 +687,29 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const editTotal = editing ? parseAmountInput(totalText, locale) : data.totalBudget;
   const plannedOf = (item: BudgetItemRow) =>
     amounts[item.id] !== undefined ? parseAmountInput(amounts[item.id], locale) : item.planned;
-  const draftPlans = drafts.map((d) => ({ planned: parseAmountInput(d.amount, locale) }));
-  const liveUnassigned = notAssigned(editTotal, [
-    ...allItems.map((i) => ({ planned: plannedOf(i) })),
-    ...draftPlans,
-  ]);
-  const guideEntries: GuideEntry[] = categories.flatMap((cat) => [
-    ...cat.items.map((i) => ({ category: cat.name, planned: plannedOf(i) })),
-    ...drafts
-      .filter((d) => d.categoryId === cat.id)
-      .map((d) => ({ category: cat.name, planned: parseAmountInput(d.amount, locale) })),
-  ]);
+  /** Items' planned sum for a category, with this session's edits and new rows. */
+  const liveItemsSum = (cat: (typeof categories)[number]) =>
+    cat.items.reduce((sum, i) => sum + plannedOf(i), 0) +
+    drafts.filter((d) => d.categoryId === cat.id).reduce((sum, d) => sum + parseAmountInput(d.amount, locale), 0);
+  /** The category total as typed (else saved), never below its items. */
+  const liveCatTotal = (cat: (typeof categories)[number]) =>
+    Math.max(
+      catTotals[cat.id] !== undefined ? parseAmountInput(catTotals[cat.id], locale) : cat.allocated,
+      liveItemsSum(cat),
+    );
+  const liveUnassigned = notAssignedToCategories(
+    editTotal,
+    categories.map((c) => ({ planned: liveCatTotal(c) })),
+  );
+  const guideEntries: GuideEntry[] = categories.map((cat) => ({ category: cat.name, planned: liveCatTotal(cat) }));
   const guideGroups = guideFor(guideEntries, editTotal);
 
   // ─── View numbers ──────────────────────────────────────────────────────────
 
-  const unassigned = notAssigned(data.totalBudget, allItems);
+  const unassigned = notAssignedToCategories(
+    data.totalBudget,
+    categories.map((c) => ({ planned: c.totals.planned })),
+  );
   const assigned = data.totalBudget - unassigned;
   const overAssigned = unassigned < 0;
   const assignedShare = data.totalBudget > 0 ? assigned / data.totalBudget : assigned > 0 ? 1 : 0;
@@ -989,11 +1025,25 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             </section>
           )}
 
-          {categories.map((cat) => {
+          <section className="section budget-edit-tabs">
+            <ChipFilters
+              label="Category to edit"
+              options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              value={editCatId ?? categories[0]?.id ?? ""}
+              onChange={(id) => {
+                haptic.selection();
+                (document.activeElement as HTMLElement | null)?.blur?.();
+                setEditCatId(id);
+              }}
+            />
+          </section>
+
+          {categories.filter((c) => c.id === (editCatId ?? categories[0]?.id)).map((cat) => {
             const catDrafts = drafts.filter((d) => d.categoryId === cat.id);
-            const sum =
-              cat.items.reduce((s, i) => s + plannedOf(i), 0) +
-              catDrafts.reduce((s, d) => s + parseAmountInput(d.amount, locale), 0);
+            const sum = liveItemsSum(cat);
+            const typed = catTotals[cat.id];
+            const catTotal = typed !== undefined ? parseAmountInput(typed, locale) : cat.allocated;
+            const catLeft = Math.max(catTotal, typed !== undefined ? 0 : sum) - sum;
             const glyph = categoryIcon(cat.icon, cat.name);
             const fixed = fixedCategory(cat.name);
             const group = fixedSet && !guideMinimised && fixed && fixed.name !== "Other" ? guideGroups[fixed.name] : null;
@@ -1006,8 +1056,28 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             const metaClass = group?.status === "over" ? " is-over" : group?.status === "close" ? " is-close" : "";
             return (
               <section className="section budget-edit-section" key={cat.id}>
+                <label className="ob-cat-total budget-cat-total">
+                  <span className="ob-cat-total-label">Total for {cat.name}</span>
+                  <span className="ob-cat-total-field">
+                    <CurrencySymbol className="ob-cat-total-symbol" />
+                    <input
+                      className="ob-cat-total-input"
+                      inputMode="numeric"
+                      enterKeyHint="done"
+                      autoComplete="off"
+                      placeholder="0"
+                      aria-label={`Total for ${cat.name}`}
+                      value={typed ?? amountToInput(Math.max(cat.allocated, sum), locale)}
+                      onChange={(e) =>
+                        setCatTotals((prev) => ({ ...prev, [cat.id]: formatAmountInput(e.target.value, locale) }))
+                      }
+                      onKeyDown={amountKeyDown}
+                    />
+                    <Icon name="solar:pen-2-linear" className="ob-cat-total-edit" />
+                  </span>
+                </label>
                 <div className="section-head section-head--caption">
-                  <h2 className="section-caption">{cat.name}</h2>
+                  <h2 className="section-caption">Items</h2>
                   <span className={`section-meta${metaClass}`}>{meta}</span>
                 </div>
                 <ul className="list">
@@ -1102,6 +1172,13 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                     </button>
                   </li>
                 </ul>
+                <p className={`budget-cat-left${catLeft < 0 ? " is-over" : ""}`} role="status">
+                  {catLeft < 0
+                    ? `Items are over ${cat.name}'s total by ${fmt(-catLeft)}. Raise the total or lower an item.`
+                    : catLeft > 0
+                      ? `${fmt(catLeft)} of ${cat.name} not given to an item yet.`
+                      : `All of ${cat.name} is given to items.`}
+                </p>
               </section>
             );
           })}

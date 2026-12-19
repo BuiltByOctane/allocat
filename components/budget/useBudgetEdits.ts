@@ -21,9 +21,10 @@ async function resolveId(table: "categories" | "budget_items", id: string): Prom
 }
 
 /**
- * Items carry the plan now, so after items change a category's stored
- * allocation follows the sum of its items' planned amounts (other screens -
- * the SMS/quick-log "new item" sheet, the server's item caps - still read it).
+ * After items change, make sure the category's stored total can hold them: it
+ * is raised to the items' planned sum when they outgrow it, and never lowered
+ * (a total the user set, e.g. in onboarding with blank items, stays). Other
+ * screens and the server's item caps read this total.
  */
 export function useSyncCategoryAllocation() {
   const update = useUpdateCategoryAllocation();
@@ -38,7 +39,9 @@ export function useSyncCategoryAllocation() {
       ]);
       if (!category) return;
       const planned = items.reduce((sum, item) => sum + Number(item.planned_amount), 0);
-      if (Number(category.allocated_amount) === planned) return;
+      // Grow only: a category total the user set (e.g. in onboarding, with
+      // blank items) stays; it is raised just enough to fit its items.
+      if (planned <= Number(category.allocated_amount)) return;
       await update.mutateAsync({ categoryId: id, allocatedAmount: planned, month, year });
     },
     [update],

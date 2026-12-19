@@ -1285,3 +1285,28 @@ button.budget-big {
   flex: 2;
 }
 }
+
+/* Edit mode: one category at a time (chips), its total, items and what is left. */
+@layer components {
+  .budget-edit-tabs .chip-row {
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
+  }
+
+  .budget-edit-section .budget-cat-total {
+    margin: 0 0 20px;
+  }
+
+  .budget-cat-left {
+    margin-top: 10px;
+    padding: 0 4px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .budget-cat-left.is-over {
+    font-weight: 600;
+    color: var(--danger);
+  }
+}

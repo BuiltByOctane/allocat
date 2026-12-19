@@ -36,7 +36,6 @@ export const PROTECTED_PREFIXES = [
   "/chat",
   "/profile",
   "/sms",
-  "/support",
   "/transactions",
   "/notifications",
   "/onboarding",

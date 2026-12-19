@@ -1,5 +1,5 @@
 /* Profile tab (allocat-design/me.css) plus its option sheets (appearance,
-   currency, sound, avatar) and the feedback sheet (support.css). Lists, rows,
+   currency, sound, avatar) and the feedback sheet. Lists, rows,
    switches and sheets come from ui.css. */
 @layer components {
 /* ---------- Identity card ---------- */
@@ -180,7 +180,7 @@
   border-radius: 50%;
 }
 
-/* ---------- Feedback sheet (support.css) ---------- */
+/* ---------- Feedback sheet ---------- */
 
 .feedback-kinds {
   margin-top: 18px;

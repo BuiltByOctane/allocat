@@ -9,7 +9,6 @@ import { Icon } from "@/components/ui/Icon";
 import UserAvatar from "@/components/profile/UserAvatar";
 import AvatarPickerSheet from "@/components/profile/AvatarPickerSheet";
 import { FestiveToggle } from "@/components/festive/FestiveToggle";
-import SupportRow from "@/components/profile/SupportCard";
 import CurrencyRow from "@/components/profile/CurrencySelector";
 import NotificationSoundRow from "@/components/profile/NotificationSoundSelector";
 import { BudgetCycleSheet } from "@/components/budget/BudgetCycleSheet";
@@ -206,7 +205,6 @@ export default function ProfilePage() {
               <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
             </a>
           </li>
-          <SupportRow />
         </List>
       </Section>
 

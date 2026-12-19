@@ -32,7 +32,6 @@ export const PROFILE_OWNED = [
   "/sms",
   "/transactions",
   "/notifications",
-  "/support",
 ];
 
 // Old top-level routes folded into the Wealth tab (they redirect there).

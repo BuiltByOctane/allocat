@@ -65,7 +65,7 @@ export function DetailMenu({ label, items }: { label: string; items: MenuEntry[]
           setConfirming(false);
         }}
       >
-        <Icon name="solar:menu-dots-bold" />
+        <Icon name="solar:menu-dots-circle-linear" />
       </button>
       <div className="menu" role="menu" hidden={!open}>
         {items

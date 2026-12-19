@@ -62,12 +62,13 @@ export function NavBar({
   return (
     <header className="nav">
       {back ? (
-        <button type="button" className="icon-btn" aria-label="Back" onClick={onBack}>
+        <button type="button" className="nav-back" onClick={onBack}>
           <Icon name="solar:alt-arrow-left-linear" />
+          <span>Back</span>
         </button>
       ) : null}
       {title ? <span className="nav-title">{title}</span> : <span className="nav-spacer" />}
-      {action ?? (title ? <span style={{ width: 40 }} aria-hidden /> : null)}
+      {action ?? (title ? <span style={{ width: 64 }} aria-hidden /> : null)}
     </header>
   );
 }

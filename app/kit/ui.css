@@ -83,6 +83,44 @@
   flex: 1;
 }
 
+/* iOS nav bar: plain blue "‹ Back" and plain blue icon actions, no bubbles. */
+.nav-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 0 8px 0 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--link);
+  transition: opacity 0.15s ease;
+}
+
+.nav-back .ic {
+  font-size: 28px;
+}
+
+.nav .icon-btn {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  font-size: 26px;
+  color: var(--link);
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: opacity 0.15s ease;
+}
+
+.nav-back:active,
+.nav .icon-btn:active,
+.nav .icon-btn[aria-expanded="true"] {
+  opacity: 0.45;
+  transform: none;
+}
+
 .nav-action {
   min-height: 44px;
   padding: 0 4px;

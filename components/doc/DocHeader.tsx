@@ -45,8 +45,9 @@ export function DocHeader({ backHref = "/profile" }: { backHref?: string }) {
     <header className="nav doc-top">
       {inApp ? (
         <>
-          <button type="button" className="icon-btn" aria-label="Back" onClick={onBack}>
+          <button type="button" className="nav-back" onClick={onBack}>
             <Icon name="solar:alt-arrow-left-linear" />
+            <span>Back</span>
           </button>
           <span className="nav-spacer" />
           <span className="doc-brand" aria-hidden="true">

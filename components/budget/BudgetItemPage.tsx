@@ -223,7 +223,7 @@ function ItemContent({
                 setConfirmDelete(false);
               }}
             >
-              <Icon name="solar:menu-dots-bold" />
+              <Icon name="solar:menu-dots-circle-linear" />
             </button>
             <div className="menu" role="menu" hidden={!menuOpen}>
               <button

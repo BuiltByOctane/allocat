@@ -515,14 +515,25 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   // ─── Selected category (?category=<id>) ────────────────────────────────────
 
   const categoryParam = searchParams.get("category");
+  // The tapped card is selected at once; the URL (?category=) follows a beat
+  // later via router.replace. Waiting for it delayed the selection animation.
+  // Any URL change (the catch-up, or back/forward) hands control back to it.
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [seenParam, setSeenParam] = useState(categoryParam);
+  if (seenParam !== categoryParam) {
+    setSeenParam(categoryParam);
+    setPickedId(null);
+  }
+  const selectedKey = pickedId ?? categoryParam;
   const selectedIndex = Math.max(
     0,
-    categories.findIndex((c) => c.id === categoryParam || c.durableId === categoryParam),
+    categories.findIndex((c) => c.id === selectedKey || c.durableId === selectedKey),
   );
   const selected = categories[selectedIndex] ?? null;
 
   function selectCategory(id: string) {
     haptic.selection();
+    setPickedId(id);
     const params = new URLSearchParams(searchParams.toString());
     params.set("category", id);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });

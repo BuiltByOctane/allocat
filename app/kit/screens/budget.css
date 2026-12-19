@@ -190,35 +190,33 @@ button.budget-big {
     inset 0 0 0 0.5px var(--glass-border),
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow);
-  transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease, background-color 0.2s ease;
+  transform: scale(0.92);
+  transform-origin: center;
+  opacity: 0.78;
+  transition:
+    transform 0.45s var(--ease-spring),
+    opacity 0.3s ease;
+}
+
+/* Selected: the card springs up to full size; the others sit a little
+   smaller and quieter (iOS-style). No background highlight. */
+.cat-card[aria-pressed="true"] {
+  transform: scale(1);
+  opacity: 1;
 }
 
 .cat-card:active {
+  transform: scale(0.9);
+}
+
+.cat-card[aria-pressed="true"]:active {
   transform: scale(0.97);
 }
 
-/* Selected: only the icon is highlighted, with a soft squircle of the
-   category's own colour behind its ring. The card itself stays plain glass,
-   with no wash or extra shadow. */
-.cat-card .cat-ring {
-  isolation: isolate;
-}
-
-.cat-card .cat-ring::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -6px;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--row-color) 24%, transparent);
-  opacity: 0;
-  transform: scale(0.85);
-  transition: opacity 0.2s ease, transform 0.25s var(--ease-spring);
-}
-
-.cat-card[aria-pressed="true"] .cat-ring::before {
-  opacity: 1;
-  transform: scale(1);
+@media (prefers-reduced-motion: reduce) {
+  .cat-card {
+    transition: opacity 0.2s ease;
+  }
 }
 
 .cat-card[aria-disabled="true"] {

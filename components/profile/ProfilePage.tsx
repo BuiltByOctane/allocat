@@ -89,7 +89,7 @@ export default function ProfilePage() {
           type="button"
           className="card card--hero me-identity pressable paw-watermark"
           onClick={() => setAvatarOpen(true)}
-          aria-label="Change avatar"
+          aria-label="Edit profile"
         >
           <span className="me-avatar">
             <UserAvatar id={profile?.avatar} size={60} />
@@ -289,7 +289,12 @@ export default function ProfilePage() {
         cancelText="Cancel"
       />
 
-      <AvatarPickerSheet open={avatarOpen} onClose={() => setAvatarOpen(false)} current={profile?.avatar} />
+      <AvatarPickerSheet
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        current={profile?.avatar}
+        currentName={profile?.full_name}
+      />
 
       <FeedbackSheet isOpen={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </Page>

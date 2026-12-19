@@ -113,13 +113,38 @@
   font-weight: 600;
 }
 
-/* ---------- Avatar picker ---------- */
+/* ---------- Profile card sheet (avatar + name) ---------- */
+
+/* Sized to fit a 375x667 phone without an inner scroll: big preview, all
+   twelve avatars in one 6x2 grid, the name field, one Save. */
+.identity-preview {
+  display: grid;
+  place-items: center;
+  margin-top: 4px;
+}
+
+.identity-preview img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--fill-subtle);
+  box-shadow: 0 0 0 3px var(--brand);
+}
 
 .avatar-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.identity-form .field {
   margin-top: 16px;
+}
+
+.identity-form .sheet-actions {
+  margin-top: 18px;
 }
 
 .avatar-option {
@@ -142,14 +167,14 @@
 }
 
 .avatar-option[aria-pressed="true"] {
-  box-shadow: 0 0 0 3px var(--brand);
+  box-shadow: 0 0 0 2.5px var(--brand);
 }
 
 .avatar-option-check {
   position: absolute;
-  top: -2px;
-  right: -2px;
-  font-size: 24px;
+  top: -4px;
+  right: -4px;
+  font-size: 18px;
   color: var(--brand);
   background: var(--sheet-bg);
   border-radius: 50%;

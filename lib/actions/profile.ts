@@ -3,6 +3,7 @@
 import { createClient, getAuthedUser } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { isKnownAvatar } from "@/lib/profile/avatars";
+import { validateDisplayName } from "@/lib/profile/displayName";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -75,10 +76,27 @@ export async function updateUserCurrency(code: string) {
   return { success: true };
 }
 
-export async function updateUserAvatar(avatarId: string) {
-  if (!isKnownAvatar(avatarId)) {
-    return { error: `Unknown avatar: ${avatarId}` };
+/**
+ * Save the profile identity shown on the Profile card: the avatar and/or the
+ * display name (`profiles.full_name`). Either field may be omitted.
+ */
+export async function updateUserIdentity(input: { avatar?: string; fullName?: string }) {
+  const patch: { avatar?: string; full_name?: string } = {};
+
+  if (input.avatar !== undefined) {
+    if (!isKnownAvatar(input.avatar)) {
+      return { error: `Unknown avatar: ${input.avatar}` };
+    }
+    patch.avatar = input.avatar;
   }
+
+  if (input.fullName !== undefined) {
+    const name = validateDisplayName(input.fullName);
+    if (!name.ok) return { error: name.error };
+    patch.full_name = name.value;
+  }
+
+  if (Object.keys(patch).length === 0) return { success: true };
 
   const supabase = await createClient();
 
@@ -89,11 +107,11 @@ export async function updateUserAvatar(avatarId: string) {
 
   const { error } = await supabase
     .from("profiles")
-    .update({ avatar: avatarId })
+    .update(patch)
     .eq("id", user.id);
 
   if (error) {
-    console.error("Failed to update avatar:", error.message);
+    console.error("Failed to update profile:", error.message);
     return { error: error.message };
   }
 

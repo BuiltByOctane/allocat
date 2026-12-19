@@ -1,16 +1,13 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Segmented } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { AnimatedNumber } from "../AnimatedNumber";
-import { BudgetGaugeCard, daysLeftText } from "@/components/dashboard/BudgetGaugeCard";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { FIXED_CATEGORIES } from "@/lib/budget/fixedCategories";
 import { SPLIT_PRESETS, STARTER_ITEMS, presetLabel, presetPct, splitTotal, type SplitPreset } from "@/lib/budget/starterPlan";
-import { computeRange, daysLeft, labelForDate, toISODate } from "@/lib/budget/period";
-import { shortDate } from "@/lib/budget/cycleText";
 
 export interface PlanStepProps {
   amount: number;
@@ -26,18 +23,11 @@ export interface PlanStepProps {
 // Other starts at 0, so the preview shows the three it fills.
 const SHOWN = FIXED_CATEGORIES.filter((c) => c.name !== "Other");
 
-/** Step 4: Home's budget card as it will look today, and the split across
- *  Needs / Wants / Savings, live as the preset changes. */
+/** Step 4: the split of the monthly amount across Needs / Wants / Savings,
+ *  live as the preset changes. */
 export function PlanStep({ amount, payday, preset, onPreset, onStart, onSkip, busy }: PlanStepProps) {
   const fmt = useFormatCurrency();
   const haptic = useHaptic();
-
-  const cycle = useMemo(() => {
-    const today = toISODate(new Date());
-    const day = payday ?? 1;
-    const range = computeRange(labelForDate(today, day), day);
-    return { range: `${shortDate(range.start)} – ${shortDate(range.end)}`, left: daysLeft(range, today) };
-  }, [payday]);
 
   const amounts = splitTotal(amount, preset);
   const pct = presetPct(preset);
@@ -45,18 +35,9 @@ export function PlanStep({ amount, payday, preset, onPreset, onStart, onSkip, bu
   return (
     <>
       <h1 className="ob-q-title">Your plan</h1>
-      <p className="ob-lead">This is your Home screen today. Pick a split — you can fine-tune it later.</p>
-
-      <BudgetGaugeCard
-        className="ob-gauge"
-        ariaLabel="Your budget this cycle"
-        total={amount}
-        spent={0}
-        remaining={amount}
-        tone="good"
-        range={cycle.range}
-        daysLeft={daysLeftText(cycle.left)}
-      />
+      <p className="ob-lead">
+        Here&apos;s how {fmt(amount)} splits across your month. Pick what fits — you can fine-tune it later.
+      </p>
 
       <div className="ob-split-head">
         <h2 className="section-caption">Needs / Wants / Savings</h2>

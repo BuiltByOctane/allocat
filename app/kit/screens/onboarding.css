@@ -320,13 +320,9 @@
   background: var(--brand);
 }
 
-/* Plan: Home's gauge card (home.css), then the split. */
-.ob-gauge {
-  margin-top: 20px;
-}
-
+/* Plan: the split. */
 .ob-split-head {
-  margin-top: 24px;
+  margin-top: 28px;
 }
 
 .ob-split-head .section-caption {

@@ -62,10 +62,7 @@
 .me-name,
 .ob-title,
 .ob-q-title,
-.support-story-title,
-.founding-member-title,
-.feedback-done-title,
-.wn-title {
+.feedback-done-title {
   font-family: var(--font-display);
   font-optical-sizing: auto;
 }

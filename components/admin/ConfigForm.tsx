@@ -15,14 +15,6 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "SMS tracking",
     hint: "Off unmounts the SMS bridge: no live ingest, no queue drain, no rule mirror.",
   },
-  founding_offer_open: {
-    label: "Founding offer open",
-    hint: "Off stops new founding-member claims; Support page shows \"spots closed\". Existing members keep their crown.",
-  },
-  founding_banner_visible: {
-    label: "Founding banner on dashboard",
-    hint: "Off hides the slim dashboard banner. The offer stays claimable on the Support page while open.",
-  },
   daily_ai_messages: {
     label: "Daily AI messages",
     hint: "Per-account ceiling, counted in Postgres.",

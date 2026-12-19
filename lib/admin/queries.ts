@@ -212,41 +212,6 @@ export async function listFeedback(includeResolved = false): Promise<FeedbackRow
   return (data ?? []) as FeedbackRow[];
 }
 
-export interface FoundingMemberRow {
-  user_id: string;
-  email: string;
-  source: "app" | "kofi";
-  platform: "web" | "pwa" | "android" | null;
-  claimed_at: string;
-}
-
-export interface FoundingMembersSummary {
-  total: number;
-  rows: FoundingMemberRow[];
-}
-
-/** Exact founding-member count (head-only, no rows). */
-export async function countFoundingMembers(): Promise<number> {
-  const client = createServiceClient();
-  const { count, error } = await client
-    .from("founding_members")
-    .select("user_id", { count: "exact", head: true });
-  if (error) throw new Error(`countFoundingMembers: ${error.message}`);
-  return count ?? 0;
-}
-
-/** Founding-member claims, newest first. `total` is exact; `rows` is capped. */
-export async function listFoundingMembers(): Promise<FoundingMembersSummary> {
-  const client = createServiceClient();
-  const { data, error, count } = await client
-    .from("founding_members")
-    .select("user_id, email, source, platform, claimed_at", { count: "exact" })
-    .order("claimed_at", { ascending: false })
-    .limit(500);
-  if (error) throw new Error(`listFoundingMembers: ${error.message}`);
-  return { total: count ?? data?.length ?? 0, rows: (data ?? []) as FoundingMemberRow[] };
-}
-
 export interface WaitlistRow {
   email: string;
   preference: string;

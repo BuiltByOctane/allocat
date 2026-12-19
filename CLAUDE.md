@@ -40,7 +40,7 @@ Requires Android Studio JBR (JDK 21). Open `android/` in Android Studio to build
 ```
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=
-SUPABASE_SERVICE_ROLE_KEY=   # push, AI daily counter, founding-member ledger, /admin
+SUPABASE_SERVICE_ROLE_KEY=   # push, AI daily counter, /admin
 OPENROUTER_API_KEY=          # used by app/api/ai/chat
 ADMIN_EMAILS=                # comma-separated allowlist for /admin; unset ⇒ 404
 CRON_SECRET=                 # bearer token for /api/admin/cron/play-sync
@@ -116,17 +116,9 @@ Auth uses `@supabase/ssr` with cookie-based sessions:
 
 Protected paths (redirect to `/auth/login` if no user) live in `PROTECTED_PREFIXES` (`lib/supabase/middleware.ts`): every top-level route under `app/(app)/`, plus `/onboarding` and `/admin`. Adding a new `(app)` route means adding it there — `lib/supabase/middleware.test.ts` fails otherwise.
 
-### Monetization: free now, founding-member waitlist
+### Monetization: free
 
-AlloCat is **free for everyone** — no tiers, no trial, no caps, no paywall, no billing. A Premium tier is planned for later, decided from analytics; until then the only money surface is a **founding-member waitlist** (claim now, get "exclusive founding-member pricing" at launch). The old Adapty/Play-Billing subscription and the Ko-fi donation flow were both removed; any reference to entitlement, premium gating, trial, paywall or Ko-fi in app code is stale.
-
-- `founding_members` table (user_id, email snapshot, source `app`|`kofi`, platform, claimed_at) — service-role only, zero RLS policies. This is the list honoured at Premium launch. Past Ko-fi donors were back-filled (`source='kofi'`); `supporters` / `profiles.is_supporter` are kept as historical data, unread by the app.
-- `profiles.founding_member_since` mirrors membership so the offline-first app knows it from the hydrated profile. `useIsFoundingMember()` (`lib/hooks/useFoundingMember.ts`) — **cosmetic only** (the `CrownBadge`). Never gate a feature on it.
-- `claimFoundingSpot()` (`lib/actions/founding.ts`) — called directly, **not** via the sync queue (a queued claim could land after the offer closed); enforces `founding_offer_open` server-side; idempotent.
-- UI: `components/founding/FoundingBanner.tsx` (slim, dismissible dashboard row) + the offer section in `components/support/SupportPage.tsx` (Support page; the old "Why AlloCat is free" story was removed because a paid version ships from v2).
-- Admin: two runtime flags in `/admin/config` (`founding_offer_open`, `founding_banner_visible`), the list at `/admin/support?tab=founding`, and a `founding` broadcast segment.
-
-Migration: `supabase/migrations/20261005000000_founding_members.sql`.
+AlloCat is **free for everyone** — no tiers, no trial, no caps, no paywall, no billing, and no in-app money surface. A Premium tier may come later, decided from analytics. The old Adapty/Play-Billing subscription, the Ko-fi donation flow and the founding-member waitlist were all removed; any reference to entitlement, premium gating, trial, paywall, Ko-fi or founding members in app code is stale. The `founding_members` table, `profiles.founding_member_since` and `supporters` / `profiles.is_supporter` stay in the database as historical data, unread by the app.
 
 ### Admin portal (`/admin`)
 
@@ -134,15 +126,15 @@ Internal-only insights + operations. Plain RSC + server actions — **no React Q
 
 - **Access**: `lib/admin/guard.ts` → `requireAdmin()`. Email allowlist from the server-only `ADMIN_EMAILS`; a non-admin gets `notFound()` (404, not 403 — `/admin` should not advertise itself). Call it at the top of **every** page, server action and route handler; a layout check does not protect an independently addressable server action. `/admin` is also in the protected-prefix list in `lib/supabase/middleware.ts`.
 - **Reads**: `lib/admin/queries.ts` (`server-only`) via `createServiceClient()` — RLS is uniformly "own row", so cross-user reads have no other path. Aggregates are Postgres functions (`admin_overview`, `admin_daily_series`, `admin_user_search`, `admin_user_detail`, `admin_feature_usage`) in `supabase/migrations/20260908000000_admin_portal.sql`, all `security definer` with EXECUTE revoked from `public, anon, authenticated`. supabase-js has no GROUP BY / COUNT DISTINCT — that is why they exist.
-- **Writes**: `lib/admin/actions.ts`. New tables (`landing_events`, `play_install_stats`, `push_campaigns`) have RLS on with **zero policies**, i.e. service-role only, matching `supporters` and `founding_members`.
-- Pages: overview, growth (funnel + Play installs), users (+ detail, delete/force-signout/test-push), support (feedback inbox + founding members), broadcast, config.
+- **Writes**: `lib/admin/actions.ts`. New tables (`landing_events`, `play_install_stats`, `push_campaigns`) have RLS on with **zero policies**, i.e. service-role only, matching `supporters`.
+- Pages: overview, growth (funnel + Play installs), users (+ detail, delete/force-signout/test-push), support (feedback inbox), broadcast, config.
 - Charts are two inline-SVG components in `components/admin/charts/` — do not add a charting library.
 
 **Active-user signal**: `activity_logs` records mutations only, so a user who opens the app daily just to read is invisible there. `touchLastSeen()` (`lib/actions/profile.ts`), called once per UTC day from `SyncProvider` and gated on a `localStorage` day key, writes two things: `profiles.last_seen_at` (for display on a user's detail page) and a row in **`user_active_days` (user_id, day)** — the actual DAU history. All DAU/WAU/MAU counts and the daily series read `user_active_days`; `last_seen_at` is a single overwritten column and **cannot** answer "how many were active on day X" (past buckets drain as users return). `activity_logs` distinct-users stays as the separate "engaged" number. Caveat: `SyncProvider` only mounts under `app/(app)/*`, so `/onboarding`, `/auth` and `/legal` do not count as activity.
 
 **Platform (`profiles.last_app_mode`)**: written by that same daily `touchLastSeen()` call, from `Capacitor.isNativePlatform()`. It **must** be stamped client-side — the native shell is a Capacitor WebView of this same app, so `login()` and `/auth/callback` see an identical server request from both platforms and cannot distinguish them. Both previously hardcoded `'web'`, which made the column meaningless; that code and the old `updateAppMode()` action are gone. Do not reintroduce a server-side platform guess.
 
-**Runtime flags** (`lib/config/flags.ts`, stored in `app_config.flags` jsonb): `ai_enabled`, `sms_enabled`, `daily_ai_messages`, `analytics_enabled`, `founding_offer_open`, `founding_banner_visible`. These exist because every `NEXT_PUBLIC_*` switch is inlined at build time and the thing needing a kill switch is usually an already-shipped Android build. Read server-side via `getServerFlags()` (60s memo, fails open) and client-side via `useAppFlags()`.
+**Runtime flags** (`lib/config/flags.ts`, stored in `app_config.flags` jsonb): `ai_enabled`, `sms_enabled`, `daily_ai_messages`, `analytics_enabled`, `wrapped_open`, `festive_enabled`. These exist because every `NEXT_PUBLIC_*` switch is inlined at build time and the thing needing a kill switch is usually an already-shipped Android build. Read server-side via `getServerFlags()` (60s memo, fails open) and client-side via `useAppFlags()`.
 
 **Play install stats**: Play exposes no REST API for installs — the numbers come from the bulk-report CSVs in the developer account's GCS bucket. `lib/play/installs.ts` signs its own JWT (no `google-auth-library` dependency) and `lib/play/csv.ts` parses. **Those CSVs are UTF-16LE with a BOM**; decoding as UTF-8 silently breaks every column lookup. Nightly via `vercel.json` cron → `/api/admin/cron/play-sync` (CRON_SECRET bearer), plus a manual "Sync now" button.
 

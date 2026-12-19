@@ -39,8 +39,6 @@ export type AnalyticsEvent =
   | "theme_changed"
   | "currency_changed"
   | "budget_cycle_changed"
-  | "founding_banner_dismissed"
-  | "founding_claimed"
   | "shortcut_setup_opened"
   | "shortcut_key_created"
   | "wrapped_banner_viewed"

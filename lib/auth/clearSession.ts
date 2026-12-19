@@ -36,6 +36,7 @@ export const ACCOUNT_SCOPED_LS_KEYS = [
   "allocat-whats-new-seen",
   "allocat-whats-new-inboxed",
   "allocat-whats-new-cache",
+  "allocat-founding-banner-dismissed",
 ] as const;
 
 /** Removes the account-scoped keys from the given storage. Pure — testable. */

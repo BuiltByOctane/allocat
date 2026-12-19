@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import UserAvatar from "@/components/profile/UserAvatar";
 import AvatarPickerSheet from "@/components/profile/AvatarPickerSheet";
 import { FestiveToggle } from "@/components/festive/FestiveToggle";
-import FoundingRow from "@/components/profile/SupportCard";
+import SupportRow from "@/components/profile/SupportCard";
 import CurrencyRow from "@/components/profile/CurrencySelector";
 import NotificationSoundRow from "@/components/profile/NotificationSoundSelector";
 import { BudgetCycleSheet } from "@/components/budget/BudgetCycleSheet";
@@ -29,8 +29,6 @@ import {
 } from "@/lib/sms/notifPrefs";
 import { scheduleWeeklyRecap } from "@/lib/sms/recap";
 import { SmsReader } from "@/lib/native/SmsReader";
-import { useIsFoundingMember } from "@/lib/hooks/useFoundingMember";
-import { CrownBadge } from "@/components/ui/CrownBadge";
 import { APP_VERSION, FeedbackSheet } from "@/components/feedback/FeedbackSheet";
 import { track } from "@/lib/analytics/client";
 import { IOS_SETUP_HREF, useIosShortcut } from "@/lib/shortcut/useIosShortcut";
@@ -45,7 +43,6 @@ const subscribeNoop = () => () => {};
 export default function ProfilePage() {
   const { data: profile } = useProfile();
   const { engine } = useSyncContext();
-  const isFoundingMember = useIsFoundingMember();
   const iosShortcut = useIosShortcut();
   const wrappedVisible = useWrappedEntryVisible();
   const { data: pending } = usePendingSms();
@@ -104,7 +101,6 @@ export default function ProfilePage() {
             <span className="me-name">
               <span className="me-name-text">{name}</span>
               <Icon name="solar:verified-check-bold" className="verified" label="Verified" />
-              {isFoundingMember && <CrownBadge size={26} />}
             </span>
             {profile?.email ? <span className="me-meta">{profile.email}</span> : null}
           </span>
@@ -223,7 +219,7 @@ export default function ProfilePage() {
               </Link>
             </li>
           )}
-          <FoundingRow />
+          <SupportRow />
         </List>
       </Section>
 

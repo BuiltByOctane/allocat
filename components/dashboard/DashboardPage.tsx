@@ -6,13 +6,10 @@ import { Empty, Page } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import QuickLogCard from "@/components/dashboard/QuickLogCard";
 import { useProfile } from "@/lib/hooks/useProfile";
-import { useIsFoundingMember } from "@/lib/hooks/useFoundingMember";
 import { usePendingSms } from "@/lib/hooks/useSmsTransactions";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
-import { FoundingBanner } from "@/components/founding/FoundingBanner";
 import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
-import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { BudgetGaugeCard, daysLeftText } from "@/components/dashboard/BudgetGaugeCard";
 import { daysElapsed, daysLeft, periodDays, toISODate } from "@/lib/budget/period";
@@ -40,10 +37,9 @@ function getTodaySnapshot(): string {
 }
 const subscribeNoop = () => () => {};
 
-/** "Hey {first name}," + bell (and the founding crown). */
+/** "Hey {first name}," + bell. */
 export function HomeHead() {
   const { data: profile } = useProfile();
-  const isFoundingMember = useIsFoundingMember();
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? "";
   return (
     <header className="page-head">
@@ -51,7 +47,6 @@ export function HomeHead() {
         <h1 className="page-title home-title">Hey {firstName || "there"},</h1>
       </div>
       <div className="page-head-actions">
-        {isFoundingMember && <CrownBadge size={36} />}
         <NotificationBell />
       </div>
     </header>
@@ -142,7 +137,6 @@ export default function DashboardPage({ data }: DashboardProps) {
 
       <section className="section home-extras">
         <IosShortcutPrompt />
-        <FoundingBanner />
         <WrappedBanner />
       </section>
     </Page>

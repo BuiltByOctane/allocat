@@ -109,7 +109,7 @@ export default function DashboardPage({ data }: DashboardProps) {
     <Page tabbed className="home">
       <HomeHead />
 
-      <section className="section home-hero">
+      <section className={`section home-hero${data.budget ? "" : " home-hero--empty"}`}>
         {data.budget ? (
           <BudgetCard budget={data.budget} />
         ) : (

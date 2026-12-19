@@ -842,3 +842,22 @@
   color: var(--placeholder);
 }
 }
+
+/* No budget yet: the card sits in the middle of the screen, between the
+   greeting and the tab bar (Home has nothing else to show). */
+@layer components {
+  .home-hero--empty {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(
+      var(--app-vh, 100dvh) - env(safe-area-inset-top, 0px) - 16px - 48px - 28px - 120px - var(--safe-bottom)
+    );
+  }
+
+  @media (min-width: 768px) {
+    .home-hero--empty {
+      min-height: calc(100vh - 32px - 48px - 28px - 64px);
+    }
+  }
+}

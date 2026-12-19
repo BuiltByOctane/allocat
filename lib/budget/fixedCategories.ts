@@ -3,7 +3,7 @@ import type { SolarIconName } from "@/components/ui/Icon";
 
 /**
  * The four fixed budget categories. Every budget created from scratch (Budget
- * tab "Start from scratch", the onboarding quiz) gets exactly these, in this
+ * tab "Start from scratch", the onboarding plan) gets exactly these, in this
  * order. Older budgets may still hold other (legacy) category names — those
  * keep working; only the guide and the tile styling key off this list.
  */

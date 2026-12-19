@@ -40,8 +40,6 @@ import { categoryTotals, notAssigned } from "@/lib/budget/assign";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
 import { FIXED_CATEGORIES, fixedCategory, fixedOrder, isFixedSet } from "@/lib/budget/fixedCategories";
 import { GUIDE_GROUPS, guideFor, guideNote, guideNoteText, type GuideEntry } from "@/lib/budget/guide";
-import { draftToSetupCategories } from "@/lib/budget/quizMapping";
-import { clearDraftPlan, readDraftPlan, type QuizDraft } from "@/lib/budget/quizDraft";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
 import { catVar, type CatKey } from "@/lib/theme/dataViz";
 import { fitFontSize } from "@/lib/utils/fitText";
@@ -168,7 +166,6 @@ interface DraftItem {
 /** A budget-creating action held while a new account picks its start day. */
 export type BudgetCreateIntent =
   | { kind: "scratch" }
-  | { kind: "quiz" }
   | { kind: "carry" }
   | { kind: "total"; amount: number };
 
@@ -251,14 +248,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const needsRow = !effectiveBudgetId;
   const hasCategories = data.categories.length > 0;
 
-  // A budget plan the onboarding quiz built but the user deferred ("Not now
-  // — keep it for later"). Offered while this cycle has no categories yet.
-  const [quizDraft, setQuizDraft] = useState<QuizDraft | null>(null);
-  useEffect(() => {
-    // localStorage is client-only, so the draft is read after mount.
-    setQuizDraft(hasCategories ? null : readDraftPlan());
-  }, [hasCategories]);
-
   const ensureRow = useEnsureBudgetRow();
   const ensureBudgetId = useCallback(async (): Promise<string> => {
     if (data.id) return data.id;
@@ -315,7 +304,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   // ─── Creating a plan for an empty cycle ────────────────────────────────────
 
   const carrySource = useCarrySource(defaultMonth, defaultYear);
-  const [creating, setCreating] = useState<"copy" | "scratch" | "quiz" | null>(null);
+  const [creating, setCreating] = useState<"copy" | "scratch" | null>(null);
   // Set by "Start from scratch": enter Edit mode once the new categories render.
   const [editAfterCreate, setEditAfterCreate] = useState(false);
 
@@ -372,31 +361,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     }
   }
 
-  // "Use your quiz plan": the saved onboarding plan on the fixed categories.
-  async function runQuizPlan() {
-    const draft = quizDraft ?? readDraftPlan();
-    if (!draft || hasCategories) return;
-    setCreating("quiz");
-    setEnsureError(null);
-    try {
-      const budgetId = await ensureBudgetId();
-      await setupMutation.mutateAsync({
-        budgetId,
-        month: defaultMonth,
-        year: defaultYear,
-        totalBudget: draft.total,
-        templateId: null,
-        categories: draftToSetupCategories(draft, () => crypto.randomUUID()),
-      });
-      clearDraftPlan();
-      setQuizDraft(null);
-      haptic.success();
-    } catch (err) {
-      fail(err, "Couldn't create the budget.");
-    } finally {
-      setCreating(null);
-    }
-  }
 
   function gated(intent: BudgetCreateIntent, run: () => Promise<void>) {
     haptic.light();
@@ -459,7 +423,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   // chosen day (this page may have re-mounted in between).
   const replayCreate = useEffectEvent((intent: BudgetCreateIntent) => {
     if (intent.kind === "scratch") void runStartFresh();
-    else if (intent.kind === "quiz") void runQuizPlan();
     else if (intent.kind === "carry") void runCopyFrom();
     else runUpdateBudget(intent.amount);
   });
@@ -786,28 +749,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                             <span className="row-title row-title--strong">Copy {source.label}&apos;s plan</span>
                             <span className="row-subtitle">
                               {fmt(source.totalBudget)} · {source.itemCount} {source.itemCount === 1 ? "item" : "items"}
-                            </span>
-                          </span>
-                          <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
-                        </button>
-                      </li>
-                    )}
-                    {quizDraft && !hasCategories && (
-                      <li>
-                        <button
-                          type="button"
-                          className="row"
-                          disabled={creating !== null}
-                          aria-busy={creating === "quiz"}
-                          onClick={() => gated({ kind: "quiz" }, runQuizPlan)}
-                        >
-                          <span className="row-icon tone-purple">
-                            <Icon name="solar:magic-stick-3-bold" />
-                          </span>
-                          <span className="row-body">
-                            <span className="row-title row-title--strong">Use your quiz plan</span>
-                            <span className="row-subtitle">
-                              {fmt(quizDraft.total)} · from your onboarding answers
                             </span>
                           </span>
                           <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />

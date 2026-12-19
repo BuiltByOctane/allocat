@@ -181,8 +181,7 @@ export interface SetupBudgetInput {
 
 /**
  * Create a cycle's budget in one shot: optimistic IDB rows + a single
- * BULK_SETUP enqueue ("Start from scratch" with the fixed categories, or a
- * saved quiz plan). Item
+ * BULK_SETUP enqueue ("Start from scratch" with the fixed categories). Item
  * planned amounts are fitted inside each category allocation so the server's
  * allocation invariants can never reject the batch.
  */

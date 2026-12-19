@@ -8,7 +8,6 @@ import {
   useEffectEvent,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
@@ -39,8 +38,7 @@ import { formatPeriodLabel, type ResolvedPeriod } from "@/lib/budget/period";
 import { useCurrentPeriod, usePeriodNavigator } from "@/lib/hooks/useCurrentPeriod";
 import { categoryTotals, notAssignedToCategories } from "@/lib/budget/assign";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
-import { FIXED_CATEGORIES, fixedCategory, fixedOrder, isFixedSet } from "@/lib/budget/fixedCategories";
-import { GUIDE_GROUPS, guideFor, guideNote, guideNoteText, type GuideEntry } from "@/lib/budget/guide";
+import { FIXED_CATEGORIES, fixedCategory, fixedOrder } from "@/lib/budget/fixedCategories";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
 import { catVar, type CatKey } from "@/lib/theme/dataViz";
 import { fitFontSize } from "@/lib/utils/fitText";
@@ -186,37 +184,6 @@ function categoryPaint(
 ): { className: string; style?: CSSProperties } {
   if (color && !fixedCategory(name)) return { className: "", style: { "--row-color": catVar(color as CatKey) } as CSSProperties };
   return { className: `tone-${categoryTone(index, name)}` };
-}
-
-// ─── 50/30/20 guide: minimised flag (localStorage, shared across mounts) ─────
-
-const GUIDE_MINIMISED_KEY = "budgetGuideMinimised";
-const guideListeners = new Set<() => void>();
-
-function subscribeGuide(listener: () => void) {
-  guideListeners.add(listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    guideListeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
-}
-
-function readGuideMinimised(): boolean {
-  try {
-    return localStorage.getItem(GUIDE_MINIMISED_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function setGuideMinimised(value: boolean) {
-  try {
-    localStorage.setItem(GUIDE_MINIMISED_KEY, String(value));
-  } catch {
-    /* private mode: the toggle still works for this render */
-  }
-  guideListeners.forEach((l) => l());
 }
 
 export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGate }: BudgetPageProps) {
@@ -471,7 +438,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     .map((cat, position) => ({ ...cat, paint: categoryPaint(cat.name, cat.color, position) }));
   const allItems = categories.flatMap((c) => c.items);
   const categoriesLoaded = categories.every((c) => c.loaded);
-  const fixedSet = isFixedSet(categories.map((c) => c.name));
 
   // A category set up with only an allocation gets one starter item ("Item 1")
   // holding it, the first time it is shown - items carry the plan here. Once
@@ -554,7 +520,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const touchedRef = useRef(new Set<string>());
   const pendingRef = useRef<Promise<unknown>[]>([]);
   const draftSeq = useRef(0);
-  const guideMinimised = useSyncExternalStore(subscribeGuide, readGuideMinimised, () => false);
 
   useEffect(() => {
     if (!editing) return;
@@ -701,8 +666,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     editTotal,
     categories.map((c) => ({ planned: liveCatTotal(c) })),
   );
-  const guideEntries: GuideEntry[] = categories.map((cat) => ({ category: cat.name, planned: liveCatTotal(cat) }));
-  const guideGroups = guideFor(guideEntries, editTotal);
 
   // ─── View numbers ──────────────────────────────────────────────────────────
 
@@ -976,55 +939,6 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             </label>
           </section>
 
-          {fixedSet && (
-            <section className="section budget-guide-section">
-              <div className={`card budget-guide${guideMinimised ? " is-minimised" : ""}`} id="budget-guide">
-                <div className="budget-guide-head">
-                  <div className="budget-guide-titles">
-                    <p className="card-title">50/30/20 guide</p>
-                    <p className="budget-guide-sub">
-                      Suggested from your {fmt(editTotal)} budget. Other counts as Wants.
-                    </p>
-                    <p className="budget-guide-summary">{guideNoteText(guideNote(guideEntries, editTotal), fmt)}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn--sm icon-btn--plain budget-guide-toggle"
-                    aria-expanded={!guideMinimised}
-                    aria-label={guideMinimised ? "Show 50/30/20 guide" : "Minimise 50/30/20 guide"}
-                    onClick={() => {
-                      haptic.selection();
-                      setGuideMinimised(!guideMinimised);
-                    }}
-                  >
-                    <Icon name="solar:alt-arrow-up-linear" />
-                  </button>
-                </div>
-                {GUIDE_GROUPS.map((name) => {
-                  const group = guideGroups[name];
-                  return (
-                    <div
-                      key={name}
-                      className={`guide-row${group.status === "over" ? " is-over" : group.status === "close" ? " is-close" : ""}`}
-                    >
-                      <div className="guide-row-top">
-                        <span className="guide-name">{name}</span>
-                        <span className="guide-amounts">
-                          {fmt(group.yours)} / {fmt(group.guide)}
-                        </span>
-                      </div>
-                      <span className="guide-bar" aria-hidden>
-                        <span
-                          style={{ width: `${group.guide ? Math.min(100, (group.yours / group.guide) * 100) : 0}%` }}
-                        />
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
           <section className="section budget-edit-tabs">
             <ChipFilters
               label="Category to edit"
@@ -1045,15 +959,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             const catTotal = typed !== undefined ? parseAmountInput(typed, locale) : cat.allocated;
             const catLeft = Math.max(catTotal, typed !== undefined ? 0 : sum) - sum;
             const glyph = categoryIcon(cat.icon, cat.name);
-            const fixed = fixedCategory(cat.name);
-            const group = fixedSet && !guideMinimised && fixed && fixed.name !== "Other" ? guideGroups[fixed.name] : null;
-            const meta =
-              fixedSet && !guideMinimised && fixed?.name === "Other"
-                ? "Counts toward Wants"
-                : group
-                  ? `${fmt(group.yours)} of ${fmt(group.guide)} suggested`
-                  : fmt(sum);
-            const metaClass = group?.status === "over" ? " is-over" : group?.status === "close" ? " is-close" : "";
+            const meta = fmt(sum);
             return (
               <section className="section budget-edit-section" key={cat.id}>
                 <label className="ob-cat-total budget-cat-total">
@@ -1078,7 +984,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                 </label>
                 <div className="section-head section-head--caption">
                   <h2 className="section-caption">Items</h2>
-                  <span className={`section-meta${metaClass}`}>{meta}</span>
+                  <span className="section-meta">{meta}</span>
                 </div>
                 <ul className="list">
                   {cat.items.map((item) => (

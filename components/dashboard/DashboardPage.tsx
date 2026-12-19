@@ -7,7 +7,6 @@ import { Icon } from "@/components/ui/Icon";
 import QuickLogCard from "@/components/dashboard/QuickLogCard";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useIsFoundingMember } from "@/lib/hooks/useFoundingMember";
-import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { usePendingSms } from "@/lib/hooks/useSmsTransactions";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
 import { FoundingBanner } from "@/components/founding/FoundingBanner";
@@ -17,11 +16,10 @@ import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
 import { CrownBadge } from "@/components/ui/CrownBadge";
 import NotificationBell from "@/components/notifications/NotificationBell";
-import { SantaHat } from "@/components/festive/SantaHat";
+import { BudgetGaugeCard, daysLeftText } from "@/components/dashboard/BudgetGaugeCard";
 import { daysElapsed, daysLeft, periodDays, toISODate } from "@/lib/budget/period";
 import { shortDate } from "@/lib/budget/cycleText";
-import { paceTone, type PaceTone } from "@/lib/budget/pace";
-import { fitFontSize } from "@/lib/utils/fitText";
+import { paceTone } from "@/lib/budget/pace";
 import type { DashboardCategory, DashboardItem } from "@/lib/hooks/useDashboard";
 
 interface DashboardProps {
@@ -44,17 +42,6 @@ function getTodaySnapshot(): string {
 }
 const subscribeNoop = () => () => {};
 
-const STATUS: Record<PaceTone, { label: string; chip: string }> = {
-  good: { label: "On track", chip: "chip--positive" },
-  fast: { label: "Spending fast", chip: "chip--warning" },
-  over: { label: "Over budget", chip: "chip--danger" },
-};
-
-function daysLeftText(n: number): string {
-  if (n <= 0) return "Last day";
-  return n === 1 ? "1 day" : `${n} days`;
-}
-
 /** "Hey {first name}," + bell (and the founding crown). */
 export function HomeHead() {
   const { data: profile } = useProfile();
@@ -74,7 +61,6 @@ export function HomeHead() {
 }
 
 function BudgetCard({ budget }: { budget: NonNullable<DashboardProps["data"]["budget"]> }) {
-  const fmt = useFormatCurrency();
   const { period } = useCurrentPeriod();
   const { data: pending } = usePendingSms();
   const today = useSyncExternalStore(subscribeNoop, getTodaySnapshot, () => null);
@@ -90,9 +76,6 @@ function BudgetCard({ budget }: { budget: NonNullable<DashboardProps["data"]["bu
   const { totalBudget: total, spent, remaining } = budget;
   // Before the clock hydrates, judge as if the cycle were over (good / over only).
   const tone = paceTone(spent, total, cycle?.elapsed ?? 1);
-  const over = remaining < 0;
-  const spentPct = total > 0 ? Math.min(100, Math.max(0, (spent / total) * 100)) : spent > 0 ? 100 : 0;
-  const figure = fmt(Math.abs(remaining));
   const pendingCount = pending?.length ?? 0;
 
   return (
@@ -103,56 +86,16 @@ function BudgetCard({ budget }: { budget: NonNullable<DashboardProps["data"]["bu
           <span>You&apos;re spending faster than planned this cycle.</span>
         </p>
       )}
-      <article
+      <BudgetGaugeCard
         id="dashboard-budget-summary"
-        className={`card paw-watermark home-budget is-${tone}`}
-        aria-label="Budget this cycle"
+        progressId="dashboard-budget-progress"
+        total={total}
+        spent={spent}
+        remaining={remaining}
+        tone={tone}
+        range={`${shortDate(period.start)} – ${shortDate(period.end)}`}
+        daysLeft={cycle ? daysLeftText(cycle.left) : "–"}
       >
-        <SantaHat className="home-hat" />
-        <div className="home-budget-row">
-          <div>
-            <span className="home-budget-key">Monthly</span>
-            <span className="home-budget-val">
-              {shortDate(period.start)} – {shortDate(period.end)}
-            </span>
-          </div>
-          <div className="home-budget-end">
-            <span className="home-budget-key">Days left</span>
-            <span className="home-budget-val">{cycle ? daysLeftText(cycle.left) : "–"}</span>
-          </div>
-        </div>
-
-        <div className="home-gauge" id="dashboard-budget-progress">
-          <svg className="home-gauge-arc" viewBox="0 0 268 160" aria-hidden="true">
-            <path className="home-gauge-track" d="M 36.3 149.6 A 104 104 0 1 1 231.7 149.6" pathLength="100" />
-            <path
-              className="home-gauge-fill"
-              d="M 36.3 149.6 A 104 104 0 1 1 231.7 149.6"
-              pathLength="100"
-              strokeDasharray="100"
-              strokeDashoffset={Math.round((100 - spentPct) * 10) / 10}
-            />
-          </svg>
-          <div className="home-gauge-centre">
-            <span className="home-budget-key">{over ? "Over by" : "Left to spend"}</span>
-            <p className="figure figure--md home-left" style={{ fontSize: fitFontSize(figure, 34, 18, 8) }}>
-              {figure}
-            </p>
-            <span className={`chip ${STATUS[tone].chip} home-status`}>{STATUS[tone].label}</span>
-          </div>
-        </div>
-
-        <div className="home-budget-row">
-          <div>
-            <span className="home-budget-key">Spent</span>
-            <span className="home-budget-val">{fmt(spent)}</span>
-          </div>
-          <div className="home-budget-end">
-            <span className="home-budget-key">Budget</span>
-            <span className="home-budget-val">{fmt(total)}</span>
-          </div>
-        </div>
-
         {pendingCount > 0 && (
           <Link className="home-pending" href="/sms">
             <span className="home-pending-dot" aria-hidden />
@@ -162,7 +105,7 @@ function BudgetCard({ budget }: { budget: NonNullable<DashboardProps["data"]["bu
             <Icon name="solar:alt-arrow-right-linear" />
           </Link>
         )}
-      </article>
+      </BudgetGaugeCard>
     </>
   );
 }

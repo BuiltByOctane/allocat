@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/brand/Brand";
-import { Caption, Page, PageHead, Section } from "@/components/kit";
+import { Page, PageHead, Section } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import ChatInput from "./ChatInput";
@@ -18,9 +18,10 @@ function formatTime(date: Date) {
 
 /**
  * AlloCat AI tab (allocat-design chat-modes.html → chat.html). With no
- * conversation it shows the modes screen; picking a mode or a suggested
- * question opens the conversation view, whose composer is pinned above the tab
- * bar (or the soft keyboard) while only the message list scrolls.
+ * conversation it shows the modes screen (Chat, Voice log, Bill log, Budget
+ * planning); a mode opens the conversation view, whose composer is pinned
+ * above the soft keyboard while only the message list scrolls. Voice log and
+ * Bill log are listed as coming soon until those features exist.
  */
 export default function ChatScreen() {
   const { messages, isStreaming, startedAt, sendMessage, reset } = useChat();
@@ -62,6 +63,26 @@ export default function ChatScreen() {
               </button>
             </li>
             <li>
+              <div className="card mode-card is-soon" aria-disabled="true">
+                <span className="row-icon tone-pink">
+                  <Icon name="solar:microphone-bold" />
+                </span>
+                <span className="mode-card-soon">Soon</span>
+                <span className="card-title">Voice log</span>
+                <span className="mode-card-text">Say what you spent</span>
+              </div>
+            </li>
+            <li>
+              <div className="card mode-card is-soon" aria-disabled="true">
+                <span className="row-icon tone-orange">
+                  <Icon name="solar:bill-list-bold" />
+                </span>
+                <span className="mode-card-soon">Soon</span>
+                <span className="card-title">Bill log</span>
+                <span className="mode-card-text">Snap or upload a bill</span>
+              </div>
+            </li>
+            <li>
               <button
                 type="button"
                 className="card mode-card"
@@ -76,10 +97,6 @@ export default function ChatScreen() {
               </button>
             </li>
           </ul>
-        </Section>
-        <Section>
-          <Caption>Suggested questions</Caption>
-          <SuggestedPrompts onSelect={openChat} />
         </Section>
       </Page>
     );
@@ -107,14 +124,15 @@ export default function ChatScreen() {
 
       <div className="chat-body" ref={bodyRef} role="log" aria-live="polite" aria-label="Conversation">
         {messages.length === 0 ? (
-          <div className="chat-welcome">
-            <span className="chat-welcome-mark">
-              <BrandMark title="" />
-            </span>
-            <h2 className="section-title">Hey! I&apos;m AlloCat</h2>
-            <p className="chat-welcome-text">Your personal finance buddy. Ask me anything about your money.</p>
-            <SuggestedPrompts variant="chips" onSelect={(p) => void sendMessage(p)} />
-          </div>
+          <>
+            <div className="msg-group msg-group--in">
+              <div className="bubble">Hi! I&apos;m AlloCat.</div>
+              <div className="bubble">
+                Ask me anything about your money: your budget, spending, goals, net worth or debts.
+              </div>
+            </div>
+            <SuggestedPrompts onSelect={(p) => void sendMessage(p)} />
+          </>
         ) : (
           <>
             {startedAt ? (

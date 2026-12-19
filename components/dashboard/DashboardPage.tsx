@@ -8,7 +8,6 @@ import QuickLogCard from "@/components/dashboard/QuickLogCard";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { usePendingSms } from "@/lib/hooks/useSmsTransactions";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
-import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { BudgetGaugeCard, daysLeftText } from "@/components/dashboard/BudgetGaugeCard";
@@ -137,7 +136,6 @@ export default function DashboardPage({ data }: DashboardProps) {
 
       <section className="section home-extras">
         <IosShortcutPrompt />
-        <WrappedBanner />
       </section>
     </Page>
   );

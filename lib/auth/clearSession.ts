@@ -1,7 +1,6 @@
 import { clearDB } from "@/lib/db/hydrate";
 import { FCM_TOKEN_KEY } from "@/components/pwa/PushRegistration";
 import { resetAnalytics } from "@/lib/analytics/client";
-import { clearWrappedCache } from "@/lib/wrapped/cache";
 
 /**
  * localStorage keys holding per-account / personal state. Cleared on logout and
@@ -37,6 +36,9 @@ export const ACCOUNT_SCOPED_LS_KEYS = [
   "allocat-whats-new-inboxed",
   "allocat-whats-new-cache",
   "allocat-founding-banner-dismissed",
+  "allocat-wrapped-2026",
+  "allocat-wrapped-2026-dismissed",
+  "allocat-wrapped-muted",
 ] as const;
 
 /** Removes the account-scoped keys from the given storage. Pure — testable. */
@@ -79,8 +81,6 @@ export async function clearClientSession(): Promise<void> {
   } catch {
     /* best effort */
   }
-  // Wrapped's cached year belongs to the account that just signed out.
-  clearWrappedCache();
   // Fresh anonymous id so the next account on this device is not linked to
   // this one in analytics.
   try {

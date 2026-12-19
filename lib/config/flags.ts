@@ -8,7 +8,6 @@
  * a config system: keep the list short and the semantics boolean-obvious.
  *
  * Defaults are "everything on", so a missing or corrupt row can never dark the app.
- * Exception: `wrapped_open` defaults off — a launch switch, not a kill switch.
  */
 export interface AppFlags {
   ai_enabled: boolean;
@@ -17,8 +16,6 @@ export interface AppFlags {
   daily_ai_messages: number;
   /** PostHog product analytics + session replay (lib/analytics/client.ts). */
   analytics_enabled: boolean;
-  /** AlloCat Wrapped 2026 entry points + /wrapped for non-admins. The ONE flag that defaults off. */
-  wrapped_open: boolean;
   /** Festive decorations (no date window — switch off here after the season). Kill switch — defaults on. */
   festive_enabled: boolean;
 }
@@ -28,7 +25,6 @@ export const DEFAULT_FLAGS: AppFlags = {
   sms_enabled: true,
   daily_ai_messages: 30,
   analytics_enabled: true,
-  wrapped_open: false,
   festive_enabled: true,
 };
 

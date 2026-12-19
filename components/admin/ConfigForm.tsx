@@ -23,10 +23,6 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "Product analytics",
     hint: "Off stops PostHog capture + session replay on every client after its next flag fetch.",
   },
-  wrapped_open: {
-    label: "Wrapped 2026 open",
-    hint: "On shows the Wrapped card/row (Dec 4 – Jan 15 only) and opens /wrapped to everyone. Admins can always preview.",
-  },
   festive_enabled: {
     label: "Festive decorations",
     hint: "Christmas theme: red tab highlight, Santa hat on the Home budget card, drifting app backdrop. No date window — turn off here when the season ends. Users can also turn them off in Profile.",

@@ -134,7 +134,7 @@ Internal-only insights + operations. Plain RSC + server actions — **no React Q
 
 **Platform (`profiles.last_app_mode`)**: written by that same daily `touchLastSeen()` call, from `Capacitor.isNativePlatform()`. It **must** be stamped client-side — the native shell is a Capacitor WebView of this same app, so `login()` and `/auth/callback` see an identical server request from both platforms and cannot distinguish them. Both previously hardcoded `'web'`, which made the column meaningless; that code and the old `updateAppMode()` action are gone. Do not reintroduce a server-side platform guess.
 
-**Runtime flags** (`lib/config/flags.ts`, stored in `app_config.flags` jsonb): `ai_enabled`, `sms_enabled`, `daily_ai_messages`, `analytics_enabled`, `wrapped_open`, `festive_enabled`. These exist because every `NEXT_PUBLIC_*` switch is inlined at build time and the thing needing a kill switch is usually an already-shipped Android build. Read server-side via `getServerFlags()` (60s memo, fails open) and client-side via `useAppFlags()`.
+**Runtime flags** (`lib/config/flags.ts`, stored in `app_config.flags` jsonb): `ai_enabled`, `sms_enabled`, `daily_ai_messages`, `analytics_enabled`, `festive_enabled`. These exist because every `NEXT_PUBLIC_*` switch is inlined at build time and the thing needing a kill switch is usually an already-shipped Android build. Read server-side via `getServerFlags()` (60s memo, fails open) and client-side via `useAppFlags()`.
 
 **Play install stats**: Play exposes no REST API for installs — the numbers come from the bulk-report CSVs in the developer account's GCS bucket. `lib/play/installs.ts` signs its own JWT (no `google-auth-library` dependency) and `lib/play/csv.ts` parses. **Those CSVs are UTF-16LE with a BOM**; decoding as UTF-8 silently breaks every column lookup. Nightly via `vercel.json` cron → `/api/admin/cron/play-sync` (CRON_SECRET bearer), plus a manual "Sync now" button.
 
@@ -159,19 +159,6 @@ Native push needs `android/app/google-services.json` (committed; not a secret, i
 ### Activity log
 
 Server actions write to `activity_logs` via `lib/server/activity-logger.ts` (`logActivity` + `fmt` for INR formatting). Per memory: the SQL migration for the `activity_logs` table still needs to be run on Supabase if missing.
-
-### AlloCat Wrapped 2026
-
-Year-end recap at `/wrapped` (in `PROTECTED_PREFIXES`): graph-paper story slides, ending in a shareable 1080×1920 poster in the dashboard banner's style (dark-green texture, persona on a lime bar, rupee coins, frosted stat tiles). Not part of the sync engine — read-only, server-computed. Spec: `docs/superpowers/specs/2026-12-04-allocat-wrapped-design.md`.
-
-- **Data**: `wrapped_2026_stats()` (security invoker — only ever the caller's rows) aggregates 2026; `getWrapped()` (`lib/actions/wrapped.ts`) caches it in `wrapped_2026` (stats jsonb, persona id, `share_token`), recomputing at most once per UTC day until Dec 31, then frozen. IDB can't do this: SMS/activity/snapshot first pulls are truncated. Migration `20261204000000_wrapped_2026.sql` — **apply before deploying**.
-- **Rules live in pure, tested modules** under `lib/wrapped/`: `format.ts` (parse + `≈` time, signed %), `persona.ts` (rule-based persona; `personaCopy` renders a stored id), `slides.ts` (which slides / card blocks show — never a 0, a loss or an amount on the card), `window.ts` (dates).
-- **Gating**: entry points (large `WrappedBanner` at the bottom of the dashboard — pure-CSS gradient, Wrapped type — and a Profile row) need the `wrapped_open` flag (defaults **off**) AND Dec 4 2026 – Jan 15 2027. `/wrapped` needs only the flag. Admins (`ADMIN_EMAILS`) bypass the flag to QA on prod.
-- **Share card**: `app/api/wrapped/card/[token]` (public, token = 32 random bytes, dead after 2027-01-31). Layout is `components/wrapped/CardArt.tsx`, shared by `next/og` (PNG) and the in-app reveal — keep it to Satori-safe CSS (inline styles, flex, solid/dashed borders). The background texture is pre-baked to `public/wrapped/layers/back.jpg` by `scripts/wrapped/bake-layers.mjs`; fonts are static TTFs beside the route; `next.config.ts` `outputFileTracingIncludes` ships both to the function.
-- **Sizing**: slides (390×720), the dashboard banner (400×200) and the in-app poster (360×640) are laid out on fixed design canvases scaled to fit (`components/wrapped/FitCanvas.tsx`) — never size Wrapped text to the viewport. Android WebViews scale fonts by the system "Font size" setting without scaling boxes; Wrapped measures that (`lib/wrapped/text-zoom.ts`) and cancels it, so every Wrapped font size must be written as `calc(Npx * var(--tz, 1))` (`fz()` inline). Text zoom is deliberately NOT locked app-wide natively (accessibility elsewhere).
-- **Android** can't download/share files from the WebView (no plugin), so the native "Save image" opens the PNG URL in the browser via `@capacitor/browser`.
-- **Preview** with sample data in dev: `/dev/wrapped?v=full|manual|fresh`, banner at `?v=banner` (404 outside `next dev`).
-- 3D stickers: 3dicons.co premium (CC0) in `public/wrapped/3d/`.
 
 ### Native Android + SMS transaction tracking (Android-only)
 

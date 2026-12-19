@@ -41,14 +41,6 @@ export type AnalyticsEvent =
   | "budget_cycle_changed"
   | "shortcut_setup_opened"
   | "shortcut_key_created"
-  | "wrapped_banner_viewed"
-  | "wrapped_banner_dismissed"
-  | "wrapped_entry_clicked"
-  | "wrapped_opened"
-  | "wrapped_slide_viewed"
-  | "wrapped_completed"
-  | "wrapped_shared"
-  | "wrapped_load_failed"
   | "festive_toggled";
 
 export function platform(): "android" | "pwa" | "web" {

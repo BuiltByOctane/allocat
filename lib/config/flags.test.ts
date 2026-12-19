@@ -33,9 +33,4 @@ describe("parseFlags", () => {
   it("drops unknown keys", () => {
     expect(parseFlags({ evil: true })).toEqual(DEFAULT_FLAGS);
   });
-
-  it("wrapped_open is off by default and can be switched on", () => {
-    expect(DEFAULT_FLAGS.wrapped_open).toBe(false);
-    expect(parseFlags({ wrapped_open: true }).wrapped_open).toBe(true);
-  });
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { useTheme } from "next-themes";
 import { Capacitor } from "@capacitor/core";
 import { Caption, List, Page, PageHead, Row, Section } from "@/components/kit";
@@ -32,7 +31,6 @@ import { SmsReader } from "@/lib/native/SmsReader";
 import { APP_VERSION, FeedbackSheet } from "@/components/feedback/FeedbackSheet";
 import { track } from "@/lib/analytics/client";
 import { IOS_SETUP_HREF, useIosShortcut } from "@/lib/shortcut/useIosShortcut";
-import { useWrappedEntryVisible } from "@/lib/hooks/useWrapped";
 import { usePendingSms } from "@/lib/hooks/useSmsTransactions";
 import { useUnreadCount } from "@/lib/hooks/useNotifications";
 
@@ -44,7 +42,6 @@ export default function ProfilePage() {
   const { data: profile } = useProfile();
   const { engine } = useSyncContext();
   const iosShortcut = useIosShortcut();
-  const wrappedVisible = useWrappedEntryVisible();
   const { data: pending } = usePendingSms();
   const unread = useUnreadCount();
 
@@ -202,23 +199,6 @@ export default function ProfilePage() {
               <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
             </a>
           </li>
-          {wrappedVisible && (
-            <li>
-              <Link
-                className="row"
-                href="/wrapped"
-                onClick={() => track("wrapped_entry_clicked", { source: "profile" })}
-              >
-                <span className="row-icon tone-pink">
-                  <Icon name="solar:gift-bold" />
-                </span>
-                <span className="row-body">
-                  <span className="row-title">Your 2026 Wrapped</span>
-                </span>
-                <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
-              </Link>
-            </li>
-          )}
           <SupportRow />
         </List>
       </Section>

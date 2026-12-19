@@ -9,14 +9,6 @@ const nextConfig: NextConfig = {
   // PostHog is proxied first-party (lib/analytics/client.ts api_host) so
   // ad-blockers don't drop it. Required by PostHog's trailing-slash endpoints.
   skipTrailingSlashRedirect: true,
-  // The Wrapped share-card route reads its art and fonts from disk; public/ is
-  // not traced into serverless functions by default.
-  outputFileTracingIncludes: {
-    "/api/wrapped/card/[token]": [
-      "./public/wrapped/**/*",
-      "./app/api/wrapped/card/[token]/fonts/*",
-    ],
-  },
   // Net worth, Debt and Goals are panels of the Wealth tab now. Redirect at the
   // edge so old links, push payloads and installed shortcuts land without a
   // flash (the page files also redirect, as a fallback).

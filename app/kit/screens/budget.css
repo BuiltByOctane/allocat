@@ -785,6 +785,24 @@ button.budget-big {
   margin-top: 12px;
 }
 
+/* No plan this cycle: the card sits in the middle of the screen, between the
+   top bar and the tab bar (the page has nothing else to show). */
+.budget-month-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 0;
+  min-height: calc(
+    var(--app-vh, 100dvh) - env(safe-area-inset-top, 0px) - 16px - 48px - 120px - var(--safe-bottom)
+  );
+}
+
+@media (min-width: 768px) {
+  .budget-month-empty {
+    min-height: calc(100vh - 32px - 48px - 64px);
+  }
+}
+
 .budget-month-empty .empty {
   padding: 26px 16px 16px;
 }

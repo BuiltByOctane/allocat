@@ -16,11 +16,12 @@ export interface PaydayStepProps {
   onNext: () => void;
 }
 
-// 1–28 plus 31 = "last day of the month" (lib/budget/period.ts LAST_DAY).
-const DAYS = [...Array.from({ length: 28 }, (_, i) => i + 1), LAST_DAY];
+// The date grid offers 1–28; the last day of the month (31, LAST_DAY in
+// lib/budget/period.ts) has its own row above it.
+const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 const TITLE = "When does your salary arrive?";
 
-type Choice = "first" | "pick" | "none";
+type Choice = "first" | "last" | "pick" | "none";
 
 /** Step 3: the budget cycle's start day. Choosing advances the flow. */
 export function PaydayStep({ value, onChange, onNext }: PaydayStepProps) {
@@ -29,7 +30,7 @@ export function PaydayStep({ value, onChange, onNext }: PaydayStepProps) {
   // "No fixed salary" stores 1 like "1st of the month"; this only tracks which
   // row shows the checkmark.
   const [choice, setChoice] = useState<Choice | null>(() =>
-    value === null ? null : value === 1 ? "first" : "pick"
+    value === null ? null : value === 1 ? "first" : value === LAST_DAY ? "last" : "pick"
   );
   const picking = choice === "pick";
 
@@ -60,6 +61,19 @@ export function PaydayStep({ value, onChange, onNext }: PaydayStepProps) {
           onSelect={() => {
             setChoice("first");
             choose(1, 220);
+          }}
+        />
+        <OptionRow
+          label="Last day of the month"
+          leading={
+            <span className="row-icon tone-orange" aria-hidden="true">
+              <Icon name="solar:calendar-date-bold" />
+            </span>
+          }
+          active={choice === "last" && value === LAST_DAY}
+          onSelect={() => {
+            setChoice("last");
+            choose(LAST_DAY, 220);
           }}
         />
         <OptionRow
@@ -94,13 +108,13 @@ export function PaydayStep({ value, onChange, onNext }: PaydayStepProps) {
           {DAYS.map((d) => (
             <button
               key={d}
-              className={d === LAST_DAY ? "ob-day ob-day--last" : "ob-day"}
+              className="ob-day"
               type="button"
-              aria-label={d === LAST_DAY ? "Last day of the month" : ordinal(d)}
+              aria-label={ordinal(d)}
               aria-pressed={value === d}
               onClick={() => choose(d, 180)}
             >
-              {d === LAST_DAY ? "Last day of month" : d}
+              {d}
             </button>
           ))}
         </div>

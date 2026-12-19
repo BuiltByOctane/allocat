@@ -100,11 +100,10 @@
   }
 }
 
-/* "Last day of month" sits after day 28 as a full-width pill (cycle sheet and
-   the onboarding payday grid). */
+/* "Last day of month" sits after day 28 as a full-width pill in the cycle
+   sheet (onboarding has a separate "Last day of the month" row instead). */
 @layer components {
-  .cycle-days .cycle-day--last,
-  .ob-days .ob-day--last {
+  .cycle-days .cycle-day--last {
     grid-column: 1 / -1;
     width: 100%;
     height: 40px;

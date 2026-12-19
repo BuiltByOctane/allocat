@@ -10,7 +10,6 @@ import { useIsFoundingMember } from "@/lib/hooks/useFoundingMember";
 import { usePendingSms } from "@/lib/hooks/useSmsTransactions";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
 import { FoundingBanner } from "@/components/founding/FoundingBanner";
-import { BudgetCycleCard } from "@/components/budget/BudgetCycleCard";
 import { WhatsNewCard } from "@/components/whats-new/WhatsNewCard";
 import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
 import { IosShortcutPrompt } from "@/components/sms/IosShortcutPrompt";
@@ -145,7 +144,6 @@ export default function DashboardPage({ data }: DashboardProps) {
       <section className="section home-extras">
         <IosShortcutPrompt />
         <WhatsNewCard />
-        <BudgetCycleCard />
         <FoundingBanner />
         <WrappedBanner />
       </section>

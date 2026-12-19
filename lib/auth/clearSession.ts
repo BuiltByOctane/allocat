@@ -31,6 +31,9 @@ export const ACCOUNT_SCOPED_LS_KEYS = [
   "allocat-supporter-checked-day",
   "allocat-fcm-registered",
   "allocat-ios-shortcut",
+  // Keys of removed features, still cleared so stale per-account data does
+  // not linger on the device.
+  "allocat-cycle-card-dismissed",
 ] as const;
 
 /** Removes the account-scoped keys from the given storage. Pure — testable. */

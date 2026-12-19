@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { amountToInput, formatWholeAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
@@ -26,6 +26,15 @@ export function AmountStep({ value, onChange, onNext }: AmountStepProps) {
     onChange(parseAmountInput(next, def.locale));
   }
 
+  // Focus once the step has slid in (OnboardingDeck enter: 0.42s). Focusing
+  // mid-slide made the browser scroll the field into view during the
+  // animation, which made the screen jump.
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 450);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <>
       <h1 className="ob-q-title">{TITLE}</h1>
@@ -37,7 +46,7 @@ export function AmountStep({ value, onChange, onNext }: AmountStepProps) {
           inputMode="numeric"
           enterKeyHint="next"
           autoComplete="off"
-          autoFocus
+          ref={inputRef}
           placeholder="0"
           aria-label={`${TITLE} Amount in ${def.code}`}
           value={text}

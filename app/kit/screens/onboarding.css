@@ -96,13 +96,13 @@
 
 .ob-slide.is-enter-next { animation: ob-in-next 0.42s var(--ease-out) both; }
 .ob-slide.is-enter-prev { animation: ob-in-prev 0.42s var(--ease-out) both; }
-.ob-slide.is-exit-next { animation: ob-out-next 0.32s ease both; pointer-events: none; }
-.ob-slide.is-exit-prev { animation: ob-out-prev 0.32s ease both; pointer-events: none; }
+.ob-slide.is-exit-next { animation: ob-out-next 0.32s var(--ease-out) both; pointer-events: none; }
+.ob-slide.is-exit-prev { animation: ob-out-prev 0.32s var(--ease-out) both; pointer-events: none; }
 
-@keyframes ob-in-next { from { opacity: 0; transform: translateX(42%); } }
-@keyframes ob-in-prev { from { opacity: 0; transform: translateX(-42%); } }
-@keyframes ob-out-next { to { opacity: 0; transform: translateX(-42%); } }
-@keyframes ob-out-prev { to { opacity: 0; transform: translateX(42%); } }
+@keyframes ob-in-next { from { opacity: 0; transform: translate3d(24%, 0, 0); } }
+@keyframes ob-in-prev { from { opacity: 0; transform: translate3d(-24%, 0, 0); } }
+@keyframes ob-out-next { to { opacity: 0; transform: translate3d(-24%, 0, 0); } }
+@keyframes ob-out-prev { to { opacity: 0; transform: translate3d(24%, 0, 0); } }
 
 @keyframes ob-rise {
   from { opacity: 0; transform: translateY(16px); }
@@ -136,16 +136,17 @@
   color: var(--muted);
 }
 
-.ob-q.is-enter-next > :not(.ob-actions),
-.ob-q.is-enter-prev > :not(.ob-actions),
+/* Only the very first screen rises in, block by block. Between steps the
+   whole screen slides as one piece: a per-block rise on top of the slide
+   made the move look uneven. */
 .ob-q.is-first > :not(.ob-actions) {
   animation: ob-rise 0.45s var(--ease-out) both;
 }
 
-.ob-q > :nth-child(2) { animation-delay: 0.05s !important; }
-.ob-q > :nth-child(3) { animation-delay: 0.1s !important; }
-.ob-q > :nth-child(4) { animation-delay: 0.15s !important; }
-.ob-q > :nth-child(5) { animation-delay: 0.2s !important; }
+.ob-q.is-first > :nth-child(2) { animation-delay: 0.05s; }
+.ob-q.is-first > :nth-child(3) { animation-delay: 0.1s; }
+.ob-q.is-first > :nth-child(4) { animation-delay: 0.15s; }
+.ob-q.is-first > :nth-child(5) { animation-delay: 0.2s; }
 
 /* Bottom-pinned actions, like the sign-in screen's .auth-actions. */
 .ob-actions {

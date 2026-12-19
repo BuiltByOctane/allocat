@@ -3,17 +3,17 @@
 import { useState } from "react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { Icon } from "@/components/ui/Icon";
-import { QuizQuestionShell } from "../QuizQuestionShell";
-import { QuizOptionCard } from "../QuizOptionCard";
-import type { QuizAction, QuizAnswersState } from "../useQuizAnswers";
-import type { OnboardingDeckHandle } from "../../OnboardingDeck";
+import { OptionRow } from "../OptionRow";
 import { ordinal } from "@/lib/budget/cycleText";
 import { LAST_DAY } from "@/lib/budget/period";
 
-export interface Q0PaydayProps {
-  answers: QuizAnswersState;
-  dispatch: (action: QuizAction) => void;
-  deckNav: OnboardingDeckHandle;
+export interface PaydayStepProps {
+  /** The chosen start day, or null until the user picks one. */
+  value: number | null;
+  /** Stores the chosen day. */
+  onChange: (day: number) => void;
+  /** Moves on once the selection has landed. */
+  onNext: () => void;
 }
 
 // 1–28 plus 31 = "last day of the month" (lib/budget/period.ts LAST_DAY).
@@ -22,53 +22,47 @@ const TITLE = "When does your salary arrive?";
 
 type Choice = "first" | "pick" | "none";
 
-export function Q0Payday({ answers, dispatch, deckNav }: Q0PaydayProps) {
+/** Step 3: the budget cycle's start day. Choosing advances the flow. */
+export function PaydayStep({ value, onChange, onNext }: PaydayStepProps) {
   const haptic = useHaptic();
   // Nothing is pre-selected: a new account must say which day (the 1st too).
   // "No fixed salary" stores 1 like "1st of the month"; this only tracks which
   // row shows the checkmark.
   const [choice, setChoice] = useState<Choice | null>(() =>
-    answers.payday === null ? null : answers.payday === 1 ? "first" : "pick"
+    value === null ? null : value === 1 ? "first" : "pick"
   );
   const picking = choice === "pick";
 
-  function choose(payday: number, delay: number) {
+  function choose(day: number, delay: number) {
     haptic.selection();
-    dispatch({ type: "SET_PAYDAY", payday });
+    onChange(day);
     // Let the selection land before the step slides away.
-    setTimeout(() => deckNav.next(), delay);
+    setTimeout(onNext, delay);
   }
 
   return (
-    <QuizQuestionShell
-      eyebrow="One last thing"
-      title={TITLE}
-      reassurance="📅 Your budget month will start on this day."
-      onSkip={() => {
-        haptic.selection();
-        dispatch({ type: "SKIP_PAYDAY" });
-        deckNav.next();
-      }}
-    >
+    <>
+      <h1 className="ob-q-title">{TITLE}</h1>
+      <p className="ob-lead">Your budget month starts on this day.</p>
       <div
         className={`list ob-options ob-options--icons${picking ? " ob-options--picking" : ""}`}
         role="radiogroup"
         aria-label={TITLE}
       >
-        <QuizOptionCard
+        <OptionRow
           label="1st of the month"
           leading={
             <span className="row-icon tone-red" aria-hidden="true">
               <Icon name="solar:calendar-mark-bold" />
             </span>
           }
-          active={choice === "first" && answers.payday === 1}
+          active={choice === "first" && value === 1}
           onSelect={() => {
             setChoice("first");
             choose(1, 220);
           }}
         />
-        <QuizOptionCard
+        <OptionRow
           label="Pick a date"
           leading={
             <span className="row-icon tone-blue" aria-hidden="true">
@@ -81,14 +75,14 @@ export function Q0Payday({ answers, dispatch, deckNav }: Q0PaydayProps) {
             setChoice("pick");
           }}
         />
-        <QuizOptionCard
+        <OptionRow
           label="No fixed salary"
           leading={
             <span className="row-icon tone-indigo" aria-hidden="true">
               <Icon name="solar:shuffle-bold" />
             </span>
           }
-          active={choice === "none" && answers.payday === 1}
+          active={choice === "none" && value === 1}
           onSelect={() => {
             setChoice("none");
             choose(1, 220);
@@ -103,7 +97,7 @@ export function Q0Payday({ answers, dispatch, deckNav }: Q0PaydayProps) {
               className={d === LAST_DAY ? "ob-day ob-day--last" : "ob-day"}
               type="button"
               aria-label={d === LAST_DAY ? "Last day of the month" : ordinal(d)}
-              aria-pressed={answers.payday === d && !answers.paydaySkipped}
+              aria-pressed={value === d}
               onClick={() => choose(d, 180)}
             >
               {d === LAST_DAY ? "Last day of month" : d}
@@ -111,6 +105,6 @@ export function Q0Payday({ answers, dispatch, deckNav }: Q0PaydayProps) {
           ))}
         </div>
       ) : null}
-    </QuizQuestionShell>
+    </>
   );
 }

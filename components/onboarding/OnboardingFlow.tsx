@@ -1,0 +1,227 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { Capacitor } from "@capacitor/core";
+import { OnboardingDeck, type DeckSlide } from "./OnboardingDeck";
+import { PREVIOUS, useOnboarding, type OnboardingStep } from "./useOnboarding";
+import { WelcomeStep } from "./steps/WelcomeStep";
+import { AmountStep } from "./steps/AmountStep";
+import { PaydayStep } from "./steps/PaydayStep";
+import { PlanStep } from "./steps/PlanStep";
+import { SmsStep } from "./steps/SmsStep";
+import { KeyboardInset } from "@/components/pwa/KeyboardInset";
+import { SmsReader } from "@/lib/native/SmsReader";
+import { useSheetBackClose } from "@/lib/native/sheetRegistry";
+import { useHaptic } from "@/lib/hooks/useHaptic";
+import { track } from "@/lib/analytics/client";
+import { buildStarterPlan, toServerCategories } from "@/lib/budget/starterPlan";
+import { labelForDate, toISODate } from "@/lib/budget/period";
+import { getBudgetForPeriod, setupBudgetPlan } from "@/lib/actions/budget";
+import { setBudgetStartDay } from "@/lib/actions/budget-cycle";
+import { markUserAsOnboarded } from "@/lib/actions/profile";
+import { getDashboardData } from "@/lib/actions/dashboard";
+import { DASHBOARD_KEY } from "@/lib/hooks/useDashboard";
+
+const ORDER: OnboardingStep[] = ["welcome", "amount", "payday", "plan", "sms"];
+/** Steps under the progress track (amount → plan). */
+const PROGRESS: OnboardingStep[] = ["amount", "payday", "plan"];
+
+function isAndroidApp(): boolean {
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+}
+
+/**
+ * Post-signup onboarding: welcome → monthly amount → payday → a live preview
+ * of the plan (Home's budget card + the Needs/Wants/Savings split) → (Android
+ * app only) SMS tracking. "Start budgeting" creates the first budget; "Skip
+ * for now" leaves setup to the Budget tab's empty state.
+ *
+ * Runs outside the app shell (no IDB/SyncProvider), so the save path calls
+ * the raw server actions directly rather than useSetupBudget /
+ * useEnsureBudgetRow, which assume a mounted SyncEngine to drain their queue.
+ */
+export function OnboardingFlow() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const haptic = useHaptic();
+  const [state, dispatch] = useOnboarding();
+  const [busy, setBusy] = useState<"save" | "skip" | "sms" | null>(null);
+  const { step } = state;
+
+  // Warm the dashboard route + data so landing after onboarding has no skeleton.
+  useEffect(() => {
+    router.prefetch("/dashboard");
+    // fetchQuery (not prefetchQuery): with staleTime:Infinity prefetchQuery skips
+    // an already-cached key, serving a stale snapshot (see lib/db/prefetch.ts).
+    qc.fetchQuery({ queryKey: DASHBOARD_KEY, queryFn: () => getDashboardData() }).catch(() => {});
+  }, [router, qc]);
+
+  useEffect(() => {
+    track("onboarding_step_viewed", { step });
+  }, [step]);
+
+  const go = useCallback(
+    (next: OnboardingStep, dir: 1 | -1 = 1) => {
+      haptic.selection();
+      dispatch({ type: "GO", step: next, dir });
+    },
+    [dispatch, haptic]
+  );
+
+  const previous = busy === null ? PREVIOUS[step] : null;
+  const back = useCallback(() => {
+    if (previous) go(previous, -1);
+  }, [go, previous]);
+
+  /** Best-effort: a brand-new user has no budgets, so only the profile's start
+   *  day changes. Every answer — the 1st and "No fixed salary" (⇒ 1) included —
+   *  is an explicit choice and is saved, so it is never asked again. Returns the
+   *  day the profile now holds, or null when nothing was saved. */
+  async function applyPayday(): Promise<number | null> {
+    const day = state.payday;
+    if (day === null) return null;
+    try {
+      const res = await setBudgetStartDay(day, toISODate(new Date()), { deleteBudgetIds: [], currentEnd: null });
+      return res.ok ? day : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function markOnboarded() {
+    try {
+      await markUserAsOnboarded();
+    } catch {
+      /* flag is best-effort; dashboard is still reachable */
+    }
+  }
+
+  function finish(path: "plan" | "skip") {
+    track("onboarding_completed", { path });
+    router.push("/dashboard");
+  }
+
+  async function startBudgeting() {
+    if (busy || state.payday === null || state.amount <= 0) return;
+    haptic.success();
+    setBusy("save");
+    // A failed save falls back to the effective day 1 (the DB trigger stamps
+    // the same); the Budget tab asks for the day before the next budget.
+    const startDay = (await applyPayday()) ?? 1;
+    try {
+      // The DB trigger stamps the new budget's range from the profile's start day.
+      const label = labelForDate(toISODate(new Date()), startDay);
+      const budget = await getBudgetForPeriod(label.month, label.year);
+      const plan = buildStarterPlan(state.amount, state.preset, () => crypto.randomUUID());
+      await setupBudgetPlan(budget.id, state.amount, toServerCategories(plan), null);
+      await qc.fetchQuery({ queryKey: DASHBOARD_KEY, queryFn: () => getDashboardData(), staleTime: 0 });
+    } catch {
+      /* best-effort — a network hiccup must never trap the user on onboarding */
+    }
+    await markOnboarded();
+    if (isAndroidApp()) {
+      setBusy(null);
+      go("sms");
+    } else {
+      finish("plan");
+    }
+  }
+
+  async function skip() {
+    if (busy) return;
+    haptic.light();
+    setBusy("skip");
+    await applyPayday();
+    await markOnboarded();
+    finish("skip");
+  }
+
+  async function allowSms() {
+    if (busy) return;
+    setBusy("sms");
+    let granted = false;
+    try {
+      granted = (await SmsReader.requestPermission()).granted;
+    } catch {
+      /* the transaction-alerts setup on Home asks again */
+    }
+    track("onboarding_sms", { result: granted ? "granted" : "denied" });
+    if (granted) haptic.success();
+    finish("plan");
+  }
+
+  function smsLater() {
+    if (busy) return;
+    track("onboarding_sms", { result: "later" });
+    finish("plan");
+  }
+  // The budget is saved by the SMS step, so Android back there means "Not now".
+  useSheetBackClose(step === "sms", smsLater);
+
+  const slides: DeckSlide[] = [
+    {
+      key: "welcome",
+      label: "Welcome",
+      content: <WelcomeStep onNext={() => go("amount")} />,
+    },
+    {
+      key: "amount",
+      label: "Monthly amount",
+      content: (
+        <AmountStep
+          value={state.amount}
+          onChange={(amount) => dispatch({ type: "SET_AMOUNT", amount })}
+          onNext={() => go("payday")}
+        />
+      ),
+    },
+    {
+      key: "payday",
+      label: "Payday",
+      content: (
+        <PaydayStep
+          value={state.payday}
+          onChange={(payday) => dispatch({ type: "SET_PAYDAY", payday })}
+          onNext={() => go("plan")}
+        />
+      ),
+    },
+    {
+      key: "plan",
+      label: "Your plan",
+      content: (
+        <PlanStep
+          amount={state.amount}
+          payday={state.payday}
+          preset={state.preset}
+          onPreset={(id) => dispatch({ type: "SET_PRESET", id })}
+          onStart={startBudgeting}
+          onSkip={skip}
+          busy={busy === "save" || busy === "skip" ? busy : null}
+        />
+      ),
+    },
+    {
+      key: "sms",
+      label: "Track spends automatically",
+      content: <SmsStep onAllow={allowSms} onLater={smsLater} busy={busy === "sms"} />,
+    },
+  ];
+
+  const progressIndex = PROGRESS.indexOf(step);
+
+  return (
+    <>
+      <KeyboardInset />
+      <OnboardingDeck
+        slides={slides}
+        current={ORDER.indexOf(step)}
+        dir={state.dir}
+        onBack={previous ? back : undefined}
+        progress={progressIndex >= 0 ? { index: progressIndex, total: PROGRESS.length } : undefined}
+      />
+    </>
+  );
+}

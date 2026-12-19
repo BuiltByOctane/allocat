@@ -31,6 +31,8 @@ let started = false;
 /** Feature events beyond pageviews and sync writes (see `trackWrite`). */
 export type AnalyticsEvent =
   | "ai_chat_sent"
+  | "onboarding_step_viewed"
+  | "onboarding_sms"
   | "onboarding_completed"
   | "tour_page_seen"
   | "accent_changed"

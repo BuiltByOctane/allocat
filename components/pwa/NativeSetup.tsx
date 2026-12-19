@@ -32,6 +32,12 @@ export function NativeSetup() {
     } catch {
       /* ignore */
     }
+    // Already granted (e.g. in onboarding)? Show that step as done.
+    SmsReader.checkPermission()
+      .then((r) => {
+        if (r.granted) setSms(true);
+      })
+      .catch(() => {});
   }, []);
 
   function dismiss() {

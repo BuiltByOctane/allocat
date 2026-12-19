@@ -1,8 +1,8 @@
-/* Onboarding (/onboarding) — ported from allocat-design/onboarding.css: tour
-   deck + 60-second budget quiz. Buttons, chips, lists, fields and cards come
-   from ui.css; this file holds the deck layout, page control, feature
-   previews and motion. The design's mock .screen is replaced by a full-height
-   column (.ob) that is centred on wide screens. */
+/* Onboarding (/onboarding) — visual language from allocat-design/onboarding.css:
+   welcome → amount → payday → plan preview (→ SMS on Android). Buttons, lists,
+   fields, cards and Home's gauge card come from ui.css / home.css; this file
+   holds the frame, progress track, step layouts and motion. The design's mock
+   .screen is replaced by a full-height column (.ob) centred on wide screens. */
 @layer components {
 
 .ob {
@@ -15,13 +15,16 @@
   display: flex;
   flex-direction: column;
   padding-top: calc(var(--status-height) - 4px);
+  /* Keep the amount field and its button above an open keyboard
+     (components/pwa/KeyboardInset.tsx). */
+  padding-bottom: var(--keyboard-inset, 0px);
 }
 
 .ob [hidden] {
   display: none !important;
 }
 
-/* ─── Top bar: back · quiz progress ───────────────────────────────── */
+/* ─── Top bar: back · progress ────────────────────────────────────── */
 
 .ob-top {
   padding: 0 var(--gutter);
@@ -63,36 +66,8 @@
 }
 
 .ob-progress .ob-dot.is-done span,
-.ob-progress .ob-dot[aria-current="step"] span {
+.ob-progress .ob-dot.is-current span {
   background: var(--brand);
-}
-
-/* ─── Page control (tour) ─────────────────────────────────────────── */
-
-.ob-dots {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 14px;
-}
-
-.ob-dots .ob-dot {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 24px;
-}
-
-.ob-dots .ob-dot span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text);
-  opacity: 0.25;
-  transition: opacity 0.3s ease;
-}
-
-.ob-dots .ob-dot[aria-current="step"] span {
-  opacity: 1;
 }
 
 /* ─── Stage + slides ──────────────────────────────────────────────── */
@@ -133,450 +108,16 @@
   from { opacity: 0; transform: translateY(16px); }
 }
 
-/* ─── Tour: visual over a centred large title ─────────────────────── */
-
-.ob-teach {
-  justify-content: center;
-  gap: 36px;
-  text-align: center;
-}
-
-.ob-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 210px;
-}
-
-.ob-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.ob-title {
-  margin-top: 14px;
-  font-size: 34px;
-  line-height: 41px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-.ob-body {
-  max-width: 32ch;
-  margin-top: 12px;
-  font-size: 17px;
-  line-height: 24px;
-  color: var(--muted);
-}
-
-.ob-teach.is-enter-next .ob-copy > *,
-.ob-teach.is-enter-prev .ob-copy > *,
-.ob-teach.is-first .ob-copy > * {
-  animation: ob-rise 0.5s var(--ease-out) both;
-}
-
-.ob-copy > :nth-child(2) { animation-delay: 0.06s !important; }
-.ob-copy > :nth-child(3) { animation-delay: 0.12s !important; }
-.ob-copy > :nth-child(4) { animation-delay: 0.18s !important; }
-
-.ob-tags {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 20px;
-  list-style: none;
-}
-
-.ob-tags .chip {
-  height: 32px;
-  padding: 0 12px;
-}
-
-.ob-tags .ic {
-  font-size: 16px;
-  color: var(--brand);
-}
-
-/* Footer: page dots + bottom-anchored buttons. */
-.ob-foot {
-  padding: 4px 24px max(24px, calc(var(--safe-bottom) + 8px));
-}
-
-.ob-foot .btn-stack {
-  gap: 4px;
-}
-
-/* Welcome: app icon in rings. */
-.ob-welcome {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 210px;
-  height: 210px;
-}
-
-.ob-ring {
-  position: absolute;
-  border-radius: 50%;
-}
-
-.ob-ring--outer {
-  width: 206px;
-  height: 206px;
-  box-shadow: inset 0 0 0 0.5px var(--separator);
-}
-
-.ob-ring--inner {
-  width: 156px;
-  height: 156px;
-  background-color: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow:
-    inset 0 0 0 0.5px var(--glass-border),
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow);
-}
-
-.ob-ring--pulse {
-  width: 100px;
-  height: 100px;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand) 45%, transparent);
-  animation: ob-pulse 2.4s ease-out infinite;
-}
-
-@keyframes ob-pulse {
-  from { transform: scale(1); opacity: 0.8; }
-  to { transform: scale(2.1); opacity: 0; }
-}
-
-.ob-welcome-tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100px;
-  height: 100px;
-  border-radius: 23px;
-  color: #fff;
-  background: linear-gradient(160deg, #5aa9ff, var(--brand) 70%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 18px 36px -14px color-mix(in srgb, var(--brand) 90%, transparent);
-}
-
-.ob-welcome-tile svg {
-  width: 58px;
-  height: 58px;
-}
-
-/* Budget + net worth previews (a kit .card). */
-.ob-frame {
-  width: 100%;
-  max-width: 300px;
-  text-align: left;
-}
-
-.ob-frame-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 26px;
-}
-
-.ob-figure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  min-width: 0;
-  gap: 2px;
-  margin-top: 4px;
-}
-
-.ob-figure-symbol {
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.ob-segments {
-  display: flex;
-  gap: 3px;
-  margin-top: 14px;
-}
-
-.ob-segments span {
-  flex: 1;
-  height: 26px;
-  border-radius: 3px;
-  background: var(--fill-subtle);
-}
-
-.ob-segments span.is-filled {
-  background: var(--brand);
-}
-
-.ob-slide:not([hidden]) .ob-segments span.is-filled {
-  animation: ob-seg 0.2s ease both;
-  animation-delay: calc(0.35s + var(--i) * 22ms);
-}
-
-@keyframes ob-seg {
-  from { opacity: 0.15; }
-}
-
-.ob-frame-range {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--muted);
-}
-
-.ob-spark {
-  display: block;
-  width: 100%;
-  height: 72px;
-  margin-top: 10px;
-  overflow: visible;
-}
-
-.ob-spark-line {
-  stroke-dasharray: 1;
-}
-
-.ob-slide:not([hidden]) .ob-spark-line {
-  animation: ob-draw 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
-}
-
-.ob-slide:not([hidden]) .ob-spark-area {
-  animation: ob-fade 0.8s ease 0.7s both;
-}
-
-.ob-slide:not([hidden]) .ob-spark-dot {
-  transform-origin: 236px 8px;
-  animation: ob-pop 0.3s ease 1.4s both;
-}
-
-@keyframes ob-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes ob-fade { from { opacity: 0; } }
-@keyframes ob-pop { from { opacity: 0; transform: scale(0); } }
-
-/* SMS preview: message bubble → logged row. */
-.ob-sms {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 310px;
-  text-align: left;
-}
-
-.ob-bubble,
-.ob-chat-msg--cat {
-  background-color: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow:
-    inset 0 0 0 0.5px var(--glass-border),
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow);
-}
-
-.ob-bubble {
-  width: 100%;
-  padding: 12px 16px;
-  border-radius: 6px 20px 20px 20px;
-}
-
-.ob-bubble-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.ob-bubble-meta .ic {
-  font-size: 15px;
-  color: var(--positive);
-}
-
-.ob-bubble p {
-  margin-top: 4px;
-  font-size: 15px;
-  line-height: 20px;
-  color: var(--text-soft);
-}
-
-.ob-bubble strong {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.ob-sms-arrow {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  font-size: 15px;
-  color: var(--muted);
-  background: var(--fill-subtle);
-}
-
-.ob-logged {
-  width: 100%;
-}
-
-.ob-slide:not([hidden]) .ob-logged {
-  animation: ob-rise 0.4s ease 0.6s both;
-}
-
-.ob-logged-check {
-  font-size: 24px;
-  color: var(--positive);
-}
-
-/* Chat preview. */
-.ob-chat {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 310px;
-  text-align: left;
-}
-
-.ob-chat-msg {
-  max-width: 84%;
-  padding: 10px 14px;
-  font-size: 15px;
-  line-height: 20px;
-}
-
-.ob-chat-msg--me {
-  align-self: flex-end;
-  border-radius: 20px 20px 6px 20px;
-  color: #fff;
-  background: var(--brand);
-}
-
-.ob-chat-msg--cat {
-  align-self: flex-start;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  max-width: 90%;
-  padding-left: 10px;
-  border-radius: 6px 20px 20px 20px;
-}
-
-.ob-slide:not([hidden]) .ob-chat-msg--cat {
-  animation: ob-rise 0.4s ease 0.55s both;
-}
-
-.ob-chat-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  color: #fff;
-  background: var(--brand);
-}
-
-.ob-chat-avatar svg {
-  width: 17px;
-  height: 17px;
-}
-
-/* Invite: fanned answer cards. */
-.ob-fan {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.ob-fan-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 18px 0 8px;
-  border-radius: 100px;
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-  background-color: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow:
-    inset 0 0 0 0.5px var(--glass-border),
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow);
-}
-
-.ob-fan-card:nth-child(1) { transform: translateX(-40px) rotate(-4deg); }
-.ob-fan-card:nth-child(2) { transform: translateX(30px) rotate(3deg); }
-.ob-fan-card:nth-child(3) { transform: translateX(-8px) rotate(-1.5deg); }
-
-.ob-fan-card.is-on {
-  color: #fff;
-  background-color: var(--brand);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 12px 24px -12px color-mix(in srgb, var(--brand) 90%, transparent);
-}
-
-.ob-fan-emoji {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-size: 17px;
-  background: var(--fill-subtle);
-}
-
-.ob-fan-card.is-on .ob-fan-emoji {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.ob-slide:not([hidden]) .ob-fan-card {
-  animation: ob-fan-in 0.5s var(--ease-out) both;
-}
-
-.ob-fan-card:nth-child(2) { animation-delay: 0.08s; }
-.ob-fan-card:nth-child(3) { animation-delay: 0.16s; }
-
-@keyframes ob-fan-in {
-  from { opacity: 0; translate: 0 14px; }
-}
-
-/* ─── Quiz ────────────────────────────────────────────────────────── */
+/* ─── Steps ───────────────────────────────────────────────────────── */
 
 .ob-q {
   padding-top: 16px;
   padding-bottom: max(24px, calc(var(--safe-bottom) + 8px));
 }
 
-.ob-kicker {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--brand);
-}
-
-[data-theme="dark"] .ob-kicker {
-  color: color-mix(in srgb, var(--brand) 55%, #fff);
+/* The step scrolls as a whole; its blocks never squash to fit. */
+.ob-q > * {
+  flex-shrink: 0;
 }
 
 /* Title 1 (kit gap: 28/34 between .page-title and .section-title). */
@@ -588,6 +129,13 @@
   letter-spacing: -0.02em;
 }
 
+.ob-lead {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
 .ob-q.is-enter-next > :not(.ob-actions),
 .ob-q.is-enter-prev > :not(.ob-actions),
 .ob-q.is-first > :not(.ob-actions) {
@@ -597,15 +145,117 @@
 .ob-q > :nth-child(2) { animation-delay: 0.05s !important; }
 .ob-q > :nth-child(3) { animation-delay: 0.1s !important; }
 .ob-q > :nth-child(4) { animation-delay: 0.15s !important; }
+.ob-q > :nth-child(5) { animation-delay: 0.2s !important; }
 
-/* Single-choice: inset grouped list with a checkmark. */
-.ob-options {
-  --sep-inset: 68px;
+/* Bottom-pinned actions, like the sign-in screen's .auth-actions. */
+.ob-actions {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.ob-actions.btn-stack {
+  gap: 4px;
+}
+
+/* Welcome + SMS: a centred column above the pinned actions. */
+.ob-hello {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ob-app-icon {
+  width: 88px;
+  height: 88px;
+  border-radius: 21px;
+}
+
+.ob-app-icon svg {
+  width: 52px;
+  height: 52px;
+}
+
+.ob-hello-icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  font-size: 46px;
+  color: var(--positive);
+  background: color-mix(in srgb, var(--positive) 16%, transparent);
+}
+
+.ob-title {
+  margin-top: 24px;
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.ob-body {
+  max-width: 32ch;
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--muted);
+}
+
+.ob-body strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ob-facts {
+  width: 100%;
+  margin-top: 24px;
+  text-align: left;
+}
+
+.ob-link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 10px 4px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--link, var(--brand));
+}
+
+/* Amount: kit .field-amount at hero size. */
+.ob-amount {
   margin-top: 24px;
 }
 
-.ob-options--icons {
+.ob-amount .field-input {
+  height: 72px;
+  /* Room for the currency symbol: ₹/$ are 1 char, "CHF"/"US$" more. */
+  padding-left: calc(28px + var(--sym-len, 1) * 18px);
+  border-radius: var(--r-list);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ob-amount .field-amount-symbol {
+  left: 18px;
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 600;
+}
+
+.ob-amount .field-input::placeholder {
+  font-weight: 500;
+}
+
+/* Payday: single-choice inset list with a checkmark, then the day grid. */
+.ob-options {
   --sep-inset: 60px;
+  margin-top: 24px;
 }
 
 .ob-option {
@@ -624,17 +274,6 @@
   font-weight: 600;
 }
 
-.ob-emoji {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  font-size: 22px;
-  background: var(--fill-subtle);
-}
-
 .ob-check {
   flex-shrink: 0;
   font-size: 24px;
@@ -649,87 +288,10 @@
   transform: none;
 }
 
-/* Multi-choice chips: kit .chip-filter at a 44px touch height. */
-.ob-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 24px;
+.ob-options--picking .ob-option {
+  min-height: 52px;
 }
 
-.ob-chips .chip-filter,
-.ob-anchors .chip-filter {
-  height: 44px;
-  padding: 0 16px;
-}
-
-.ob-chips .chip-filter span {
-  font-size: 17px;
-}
-
-.ob-reassure {
-  margin-top: 16px;
-  font-size: 13px;
-  line-height: 18px;
-  text-align: center;
-  color: var(--muted);
-}
-
-.ob-actions {
-  margin-top: auto;
-  padding-top: 16px;
-}
-
-.ob-actions.btn-stack {
-  gap: 4px;
-}
-
-/* Q5 amount: kit .field-amount at hero size. */
-.ob-amount-block {
-  margin-top: 24px;
-}
-
-.ob-amount .field-input {
-  height: 72px;
-  /* Room for the currency symbol: ₹/$ are 1 char, "CHF"/"US$" more. */
-  padding-left: calc(28px + var(--sym-len, 1) * 18px);
-  border-radius: var(--r-list);
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  -moz-appearance: textfield;
-}
-
-.ob-amount .field-amount-symbol {
-  left: 18px;
-  font-size: 28px;
-  line-height: 1;
-  font-weight: 600;
-}
-
-.ob-amount .field-input::-webkit-outer-spin-button,
-.ob-amount .field-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.ob-amount .field-input::placeholder {
-  font-weight: 500;
-}
-
-.ob-anchors {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.ob-anchors .chip-filter {
-  flex: 1;
-  justify-content: center;
-  padding: 0 8px;
-}
-
-/* Payday date grid. */
 .ob-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -758,36 +320,35 @@
   background: var(--brand);
 }
 
-.ob-options--picking .ob-option {
-  min-height: 52px;
+/* Plan: Home's gauge card (home.css), then the split. */
+.ob-gauge {
+  margin-top: 20px;
 }
 
-/* Reveal. */
-.ob-reveal-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+.ob-split-head {
+  margin-top: 24px;
 }
 
-.ob-reveal-head .ob-q-title {
-  margin-top: 12px;
+.ob-split-head .section-caption {
+  margin-bottom: 8px;
 }
 
 .ob-split {
   display: flex;
   gap: 3px;
   height: 10px;
-  margin-top: 22px;
+  margin-top: 16px;
   border-radius: 100px;
   overflow: hidden;
 }
 
 .ob-split span {
+  flex: 1 1 0;
   min-width: 0;
   border-radius: 2px;
   background: var(--c);
   transform-origin: left;
+  transition: flex-grow 0.5s var(--ease-out);
 }
 
 .ob-slide:not([hidden]) .ob-split span {
@@ -801,7 +362,7 @@
 
 .ob-cats {
   --sep-inset: 68px;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .ob-slide:not([hidden]) .ob-cats li {
@@ -816,13 +377,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ob-slide,
-  .ob-slide *,
-  .ob-ring--pulse {
+  .ob-slide * {
     animation: none !important;
-  }
-
-  .ob-ring--pulse {
-    display: none;
+    transition: none !important;
   }
 }
 }

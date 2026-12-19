@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountToInput, formatAmountInput, parseAmountInput } from "./amountInput";
+import { amountToInput, formatAmountInput, formatWholeAmountInput, parseAmountInput } from "./amountInput";
 
 describe("formatAmountInput", () => {
   it("groups digits in the locale", () => {
@@ -33,5 +33,26 @@ describe("amountToInput", () => {
     expect(amountToInput(0, "en-US")).toBe("");
     expect(amountToInput(18000, "en-US")).toBe("18,000");
     expect(amountToInput(1234.5, "en-US")).toBe("1,234.5");
+  });
+});
+
+describe("formatWholeAmountInput", () => {
+  it("groups whole amounts in the locale", () => {
+    expect(formatWholeAmountInput("1245800", "en-IN")).toBe("12,45,800");
+    expect(formatWholeAmountInput("75000", "de-DE")).toBe("75.000");
+  });
+
+  it("ignores separators, so regrouped text keeps growing", () => {
+    expect(formatWholeAmountInput("75.0001", "de-DE")).toBe("750.001");
+    expect(formatWholeAmountInput("1,2345", "en-US")).toBe("12,345");
+  });
+
+  it("drops leading zeros and empties on no digits", () => {
+    expect(formatWholeAmountInput("000", "en-US")).toBe("");
+    expect(formatWholeAmountInput("₹", "en-US")).toBe("");
+  });
+
+  it("caps the digit count", () => {
+    expect(formatWholeAmountInput("12345", "en-US", 3)).toBe("123");
   });
 });

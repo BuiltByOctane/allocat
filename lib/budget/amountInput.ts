@@ -56,3 +56,11 @@ export function amountToInput(value: number, locale: string): string {
   if (!value) return "";
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
 }
+
+/** Whole amounts only (no decimals), at most `maxDigits` digits, grouped like
+ *  formatAmountInput. Any separator typed is ignored, so "75.000" in a
+ *  "." -grouping locale keeps reading as 75000. */
+export function formatWholeAmountInput(text: string, locale: string, maxDigits = 12): string {
+  const digits = text.replace(/\D/g, "").replace(/^0+/, "").slice(0, maxDigits);
+  return digits ? formatAmountInput(digits, locale) : "";
+}

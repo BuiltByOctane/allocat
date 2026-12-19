@@ -46,12 +46,13 @@
 /* ---------- Conversation frame ----------
    Mobile: a fixed full-height column (header, scrolling messages, composer)
    inside the 480px app frame, so the document never scrolls under the pinned
-   composer. The composer clears the floating tab bar, or rides the soft
-   keyboard (--keyboard-inset, components/pwa/KeyboardInset.tsx) while typing. */
+   composer. The conversation has no tab bar (as in allocat-design chat.html),
+   so the composer sits on the safe area, or rides the soft keyboard
+   (--keyboard-inset, components/pwa/KeyboardInset.tsx) while typing. */
 
 .chat-screen {
   --chat-top: calc(env(safe-area-inset-top, 0px) + 56px);
-  --chat-tab-clear: calc(var(--tab-bar-bottom) + 84px + 8px);
+  --chat-tab-clear: max(12px, calc(var(--safe-bottom) + 8px));
   position: fixed;
   top: 0;
   bottom: 0;
@@ -556,7 +557,8 @@
 }
 }
 
-/* While the chat composer has focus the floating tab bar steps aside (mobile). */
-html:has(.chat-screen .composer-field:focus-within) .tab-bar {
+/* The open conversation hides the tab bar (only the modes screen has it).
+   Unlayered next to .tab-bar on purpose: a layered rule would lose to it. */
+html:has(.chat-screen) .tab-bar {
   display: none;
 }

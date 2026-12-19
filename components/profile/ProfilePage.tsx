@@ -77,8 +77,13 @@ export default function ProfilePage() {
     void scheduleWeeklyRecap();
   }
 
-  const pendingCount = pending?.length ?? 0;
-  const name = profile?.full_name?.trim() || "Anonymous Architect";
+  // The server (and the hydrating first client render) cannot see the cached
+  // profile or the on-device counts, so those render only once mounted; the
+  // first render matches the server exactly (no hydration mismatch).
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const me = mounted ? profile : undefined;
+  const pendingCount = mounted ? (pending?.length ?? 0) : 0;
+  const name = me ? me.full_name?.trim() || "Anonymous Architect" : null;
 
   return (
     <Page tabbed className="me">
@@ -92,14 +97,18 @@ export default function ProfilePage() {
           aria-label="Edit profile"
         >
           <span className="me-avatar">
-            <UserAvatar id={profile?.avatar} size={60} />
+            {me ? <UserAvatar id={me.avatar} size={60} /> : <span className="me-avatar-skel" aria-hidden />}
           </span>
           <span className="me-who">
             <span className="me-name">
-              <span className="me-name-text">{name}</span>
+              {name !== null ? (
+                <span className="me-name-text">{name}</span>
+              ) : (
+                <span className="me-name-skel" aria-hidden />
+              )}
               <Icon name="solar:verified-check-bold" className="verified" label="Verified" />
             </span>
-            {profile?.email ? <span className="me-meta">{profile.email}</span> : null}
+            {me?.email ? <span className="me-meta">{me.email}</span> : null}
           </span>
           <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
         </button>
@@ -132,7 +141,7 @@ export default function ProfilePage() {
             icon="solar:bell-bold"
             tone="red"
             title="Notifications"
-            value={unread > 0 ? `${unread} new` : undefined}
+            value={mounted && unread > 0 ? `${unread} new` : undefined}
             chevron
           />
         </List>

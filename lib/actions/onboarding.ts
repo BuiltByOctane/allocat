@@ -55,11 +55,16 @@ export async function completeOnboarding(input: {
     try {
       // The DB trigger stamps the new budget's range from the saved start day.
       const label = labelForDate(input.today, startDay);
-      const budgetId = await budgetRowId(user.id, label.month, label.year);
+      const budget = await budgetRowId(user.id, label.month, label.year);
       mark("budgetRow");
-      await setupBudgetPlan(budgetId, input.plan.total, input.plan.categories, null);
+      // Onboarding run again (or retried after a lost response) must not add a
+      // second set of categories to a budget that already has a plan: the
+      // existing plan wins.
+      if (budget.created || !(await hasCategories(budget.id))) {
+        await setupBudgetPlan(budget.id, input.plan.total, input.plan.categories, null);
+        planSaved = true;
+      }
       mark("plan");
-      planSaved = true;
     } catch {
       /* the Budget tab's empty state offers setup again */
     }
@@ -72,15 +77,19 @@ export async function completeOnboarding(input: {
 }
 
 /** The budget row for this label: one insert for a new user (the period
- *  trigger stamps its range), falling back to the existing row's id. */
-async function budgetRowId(userId: string, month: number, year: number): Promise<string> {
+ *  trigger stamps its range), falling back to the existing row. */
+async function budgetRowId(
+  userId: string,
+  month: number,
+  year: number,
+): Promise<{ id: string; created: boolean }> {
   const supabase = await createClient();
   const { data: inserted, error } = await supabase
     .from("budgets")
     .insert({ user_id: userId, month, year, total_budget: 0 })
     .select("id")
     .single();
-  if (inserted) return inserted.id;
+  if (inserted) return { id: inserted.id, created: true };
   const { data: existing } = await supabase
     .from("budgets")
     .select("id")
@@ -88,6 +97,15 @@ async function budgetRowId(userId: string, month: number, year: number): Promise
     .eq("month", month)
     .eq("year", year)
     .maybeSingle();
-  if (existing) return existing.id;
+  if (existing) return { id: existing.id, created: false };
   throw new Error(error?.message ?? "Couldn't create the budget.");
+}
+
+async function hasCategories(budgetId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("categories")
+    .select("id", { count: "exact", head: true })
+    .eq("budget_id", budgetId);
+  return (count ?? 0) > 0;
 }

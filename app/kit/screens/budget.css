@@ -568,8 +568,16 @@ button.budget-big {
   cursor: text;
 }
 
-.budget-edit-total {
-  margin-top: 18px;
+.budget-editor > .budget-edit-total {
+  margin-top: 20px;
+}
+
+/* Smaller tiles in Edit mode: the minus already takes room, names need it. */
+.budget-edit-section .row-icon--tint {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 18px;
 }
 
 .ios-amount {
@@ -610,9 +618,14 @@ button.budget-big {
   margin-right: -2px;
 }
 
-.ios-amount::placeholder,
 .budget-name-input::placeholder {
   color: var(--placeholder);
+}
+
+/* An empty amount still reads as tappable: link colour, faded. */
+.ios-amount::placeholder {
+  color: var(--link);
+  opacity: 0.45;
 }
 
 .budget-edit-name,
@@ -646,15 +659,15 @@ button.budget-big {
 }
 
 .budget-edit-section .list:has(.row-icon--tint) {
-  --sep-inset: 106px;
+  --sep-inset: 98px;
 }
 
 /* Green plus in the minus column, iOS style; the label lines up with the
-   item names (16px row padding + 28px icon + 12px gap + 50px = 106px). */
+   item names (16px row padding + 28px icon + 12px gap + 42px = 98px). */
 .budget-add-plus {
   flex-shrink: 0;
   width: 28px;
-  margin-right: 50px;
+  margin-right: 42px;
   font-size: 22px;
   color: var(--positive);
 }

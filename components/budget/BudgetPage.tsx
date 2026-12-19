@@ -942,7 +942,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                 {totalError}
               </p>
             ) : (
-              <p className="section-footer">Your total for the cycle. Categories are given money from it.</p>
+              <p className="section-footer">Your total for this cycle.</p>
             )}
           </section>
 
@@ -985,12 +985,12 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
               <Fragment key={cat.id}>
                 <section className="section">
                   <div className="section-head section-head--caption">
-                    <h2 className="section-caption">Total</h2>
+                    <h2 className="section-caption">{cat.name}</h2>
                   </div>
                   <ul className="list list--flush">
                     <li>
                       <label className="row ios-edit-row">
-                        <span className="row-title">{cat.name}</span>
+                        <span className="row-title">Total</span>
                         <input
                           className="ios-amount"
                           inputMode="decimal"
@@ -1013,7 +1013,9 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                 <section className="section budget-edit-section">
                   <div className="section-head section-head--caption">
                     <h2 className="section-caption">Items</h2>
-                    <span className="section-meta">{fmt(sum)}</span>
+                    <span className="section-meta">
+                      {fmt(sum)} of {fmt(Math.max(catTotal, sum))}
+                    </span>
                   </div>
                   <ul className="list">
                     {cat.items.map((item) => (

@@ -42,8 +42,6 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      eyebrow="Create account"
-      eyebrowIcon="solar:user-plus-linear"
       title="Start tracking"
       subtitle="Take control of your finances in minutes - no spreadsheets required."
       switchPrompt="Already have an account?"
@@ -65,7 +63,7 @@ export default function SignupPage() {
       <form className="auth-form" id={FORM_ID} action={handleSubmit} aria-label="Create account">
         <AuthError message={errorMsg} attempt={attempt} />
 
-        <AuthField label="Full name" htmlFor="signup-name">
+        <AuthField label="Full name" htmlFor="signup-name" icon="solar:user-rounded-linear">
           <input
             className="field-input"
             id="signup-name"
@@ -73,11 +71,11 @@ export default function SignupPage() {
             type="text"
             required
             autoComplete="name"
-            placeholder="John Doe"
+            placeholder="Full name"
           />
         </AuthField>
 
-        <AuthField label="Email address" htmlFor="signup-email">
+        <AuthField label="Email address" htmlFor="signup-email" icon="solar:letter-linear">
           <input
             className="field-input"
             id="signup-email"
@@ -86,7 +84,7 @@ export default function SignupPage() {
             required
             autoComplete="email"
             inputMode="email"
-            placeholder="name@example.com"
+            placeholder="Email"
           />
         </AuthField>
 
@@ -95,9 +93,9 @@ export default function SignupPage() {
           form={FORM_ID}
           label="Password"
           autoComplete="new-password"
-          placeholder="Create a secure password"
+          placeholder="Password"
           minLength={6}
-          hint="Min 6 characters"
+          hint="At least 6 characters."
         />
       </form>
     </AuthShell>

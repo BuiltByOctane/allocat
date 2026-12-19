@@ -1,15 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
 import { BrandMark } from "@/components/brand/Brand";
+import { useState, type ReactNode } from "react";
 import { Icon, type SolarIconName } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 
 interface AuthShellProps {
-  /** Chip above the title (e.g. "Sign in"). */
-  eyebrow: string;
-  eyebrowIcon: SolarIconName;
   title: string;
   subtitle: string;
   /** The form (fields + error callout). */
@@ -23,14 +20,13 @@ interface AuthShellProps {
 }
 
 /**
- * v2 sign-in / sign-up scaffold (allocat-design/login.html, auth.css): app icon,
- * chip and large title on the plain screen background, grouped fields, and the
- * actions pinned to the bottom of the viewport in normal flow (so the native
- * keyboard never covers a focused field). Centred column on desktop.
+ * v2 sign-in / sign-up scaffold, laid out like a native iOS sign-in screen: the
+ * app icon and a large left-aligned title at the top, the fields as one inset
+ * grouped card, and the actions pinned to the bottom (thumb reach) in normal
+ * flow, so the keyboard never covers a focused field. Same phone-width layout
+ * on every screen size.
  */
 export function AuthShell({
-  eyebrow,
-  eyebrowIcon,
   title,
   subtitle,
   children,
@@ -42,12 +38,8 @@ export function AuthShell({
   return (
     <main className="page auth">
       <header className="auth-head">
-        <span className="app-icon">
+        <span className="auth-app-icon">
           <BrandMark />
-        </span>
-        <span className="chip auth-chip">
-          <Icon name={eyebrowIcon} />
-          {eyebrow}
         </span>
         <h1 className="page-title">{title}</h1>
         <p className="page-subtitle">{subtitle}</p>
@@ -62,20 +54,32 @@ export function AuthShell({
           <span>{switchPrompt}</span> <Link href={switchHref}>{switchCta}</Link>
         </p>
         <p className="auth-legal">
-          By continuing, you agree to AlloCat&apos;s <Link href="/legal/privacy-policy">Privacy Policy</Link>.
+          By continuing, you agree to AlloCat&apos;s{" "}
+          <Link href="/legal/privacy-policy">Privacy Policy</Link>.
         </p>
       </div>
     </main>
   );
 }
 
-/** Kit field: label above a grouped input. */
-export function AuthField({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+/** One row of the grouped sign-in card: leading icon + input (label kept for screen readers). */
+export function AuthField({
+  label,
+  htmlFor,
+  icon,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  icon: SolarIconName;
+  children: ReactNode;
+}) {
   return (
-    <div className="field">
-      <label className="field-label" htmlFor={htmlFor}>
+    <div className="field auth-row">
+      <label className="visually-hidden" htmlFor={htmlFor}>
         {label}
       </label>
+      <Icon name={icon} className="auth-row-icon" />
       {children}
     </div>
   );
@@ -104,47 +108,67 @@ export function PasswordField({
   const hintId = hint ? `${id}-hint` : undefined;
 
   return (
-    <AuthField label={label} htmlFor={id}>
-      <div className="field-affix">
-        <input
-          className="field-input"
-          id={id}
-          form={form}
-          name="password"
-          type={show ? "text" : "password"}
-          required
-          minLength={minLength}
-          aria-describedby={hintId}
-          autoComplete={autoComplete}
-          placeholder={placeholder}
-        />
-        <button
-          className="field-accessory"
-          type="button"
-          aria-label={show ? "Hide password" : "Show password"}
-          aria-pressed={show}
-          onClick={() => {
-            haptic.light();
-            setShow((s) => !s);
-          }}
-        >
-          {show ? <Icon name="solar:eye-closed-linear" /> : <Icon name="solar:eye-linear" />}
-        </button>
-      </div>
+    <>
+      <AuthField
+        label={label}
+        htmlFor={id}
+        icon="solar:lock-keyhole-minimalistic-linear"
+      >
+        <div className="field-affix">
+          <input
+            className="field-input"
+            id={id}
+            form={form}
+            name="password"
+            type={show ? "text" : "password"}
+            required
+            minLength={minLength}
+            aria-describedby={hintId}
+            autoComplete={autoComplete}
+            placeholder={placeholder}
+          />
+          <button
+            className="field-accessory"
+            type="button"
+            aria-label={show ? "Hide password" : "Show password"}
+            aria-pressed={show}
+            onClick={() => {
+              haptic.light();
+              setShow((s) => !s);
+            }}
+          >
+            {show ? (
+              <Icon name="solar:eye-closed-linear" />
+            ) : (
+              <Icon name="solar:eye-linear" />
+            )}
+          </button>
+        </div>
+      </AuthField>
       {hint ? (
-        <p className="field-hint" id={hintId}>
+        <p className="field-hint auth-hint" id={hintId}>
           {hint}
         </p>
       ) : null}
-    </AuthField>
+    </>
   );
 }
 
 /** Failed-auth callout. Pass a changing `attempt` key so a repeat failure shakes again. */
-export function AuthError({ message, attempt }: { message: string | null; attempt: number }) {
+export function AuthError({
+  message,
+  attempt,
+}: {
+  message: string | null;
+  attempt: number;
+}) {
   if (!message) return null;
   return (
-    <p key={attempt} className="callout callout--danger auth-error" role="alert">
+    <p
+      key={attempt}
+      className="callout callout--danger auth-error"
+      role="alert"
+    >
       <Icon name="solar:danger-circle-bold" />
       <span>{message}</span>
     </p>
@@ -164,7 +188,13 @@ export function AuthSubmit({
   busyLabel: string;
 }) {
   return (
-    <button className="btn btn--primary" type="submit" form={form} disabled={pending} aria-busy={pending}>
+    <button
+      className="btn btn--primary"
+      type="submit"
+      form={form}
+      disabled={pending}
+      aria-busy={pending}
+    >
       <span className="spinner" aria-hidden="true" />
       <span>{pending ? busyLabel : idleLabel}</span>
     </button>

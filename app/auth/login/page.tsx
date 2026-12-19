@@ -42,8 +42,6 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      eyebrow="Sign in"
-      eyebrowIcon="solar:login-2-linear"
       title="Welcome back"
       subtitle="Pick up right where you left off - your money, your way."
       switchPrompt="Don't have an account?"
@@ -60,7 +58,7 @@ export default function LoginPage() {
       <form className="auth-form" id={FORM_ID} action={handleSubmit} aria-label="Sign in">
         <AuthError message={errorMsg} attempt={attempt} />
 
-        <AuthField label="Email address" htmlFor="login-email">
+        <AuthField label="Email address" htmlFor="login-email" icon="solar:letter-linear">
           <input
             className="field-input"
             id="login-email"
@@ -69,7 +67,7 @@ export default function LoginPage() {
             required
             autoComplete="email"
             inputMode="email"
-            placeholder="name@example.com"
+            placeholder="Email"
           />
         </AuthField>
 
@@ -78,7 +76,7 @@ export default function LoginPage() {
           form={FORM_ID}
           label="Password"
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder="Password"
         />
       </form>
     </AuthShell>

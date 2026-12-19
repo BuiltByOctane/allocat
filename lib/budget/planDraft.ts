@@ -3,7 +3,6 @@ import { FIXED_CATEGORIES, type FixedCategoryName } from "@/lib/budget/fixedCate
 import {
   STARTER_ITEMS,
   splitTotal,
-  starterItemAmounts,
   starterItemId,
   type SplitPreset,
 } from "@/lib/budget/starterPlan";
@@ -14,14 +13,17 @@ import {
  * components/onboarding/useOnboarding.ts holds it; keys are passed in.
  *
  * Rules (product choices):
- * - A split category's amount is fixed by the preset. Its items fill it; what
- *   they leave is "not assigned" on the Budget tab, and a category can't move
- *   on while its items go over it.
- * - Other has no share of the split. Its items are paid from what the other
- *   categories left unassigned first; anything beyond that raises the monthly
- *   total.
- * - The saved plan follows the Budget tab's convention: a category's
- *   allocation is the sum of its items.
+ * - Starter items are listed with no amounts; the user fills them in.
+ * - A split category's total starts at its share of the preset and can be
+ *   changed freely (it may differ from the percentages). Its items fill it;
+ *   what they leave stays "not assigned" in that category, and a category
+ *   can't move on while its items go over its total.
+ * - The monthly total never drops below the amount the user typed. Category
+ *   totals that add up to more raise it.
+ * - Other has no share of the split. Its items are paid from what the
+ *   category totals left unassigned first; anything beyond that raises the
+ *   monthly total.
+ * - Saved: each split category at its own total; Other at the sum of its items.
  */
 
 export type SplitCategory = Exclude<FixedCategoryName, "Other">;
@@ -54,7 +56,7 @@ export interface PlanDraft {
   basis: string;
   /** The monthly amount the user typed. */
   total: number;
-  /** Each split category's fixed amount. */
+  /** Each split category's total (starts at the split, editable). */
   targets: Record<SplitCategory, number>;
   items: Record<FixedCategoryName, DraftItem[]>;
 }
@@ -67,11 +69,11 @@ function wholeAmount(n: number): number {
   return Number.isFinite(n) ? Math.min(ITEM_AMOUNT_MAX, Math.max(0, Math.round(n))) : 0;
 }
 
-function starterItems(category: FixedCategoryName, amount: number): DraftItem[] {
-  const amounts = starterItemAmounts(category, amount);
-  return STARTER_ITEMS[category].map((name, i) => {
+/** The suggested items, with no amounts filled in. */
+function starterItems(category: FixedCategoryName): DraftItem[] {
+  return STARTER_ITEMS[category].map((name) => {
     const id = starterItemId(category, name);
-    return { key: id, name, amount: amounts[i] ?? 0, suggested: true, templateItemId: id };
+    return { key: id, name, amount: 0, suggested: true, templateItemId: id };
   });
 }
 
@@ -89,12 +91,22 @@ export function buildPlanDraft(total: number, preset: SplitPreset, previous: Pla
     total: Math.max(0, Math.round(total)),
     targets: { Needs: split.Needs, Wants: split.Wants, Savings: split.Savings },
     items: {
-      Needs: starterItems("Needs", split.Needs),
-      Wants: starterItems("Wants", split.Wants),
-      Savings: starterItems("Savings", split.Savings),
+      Needs: starterItems("Needs"),
+      Wants: starterItems("Wants"),
+      Savings: starterItems("Savings"),
       Other: previous?.items.Other ?? [],
     },
   };
+}
+
+/** Change a split category's total (whole, ≥ 0, capped). */
+export function setDraftTarget(draft: PlanDraft, category: SplitCategory, amount: number): PlanDraft {
+  return { ...draft, targets: { ...draft.targets, [category]: wholeAmount(amount) } };
+}
+
+/** Sum of the split categories' totals. */
+export function targetsTotal(draft: PlanDraft): number {
+  return SPLIT_CATEGORIES.reduce((s, c) => s + draft.targets[c], 0);
 }
 
 export function itemsTotal(items: readonly DraftItem[]): number {
@@ -112,7 +124,7 @@ export function canContinue(draft: PlanDraft, category: SplitCategory): boolean 
 }
 
 export interface OtherFunding {
-  /** Monthly amount Needs/Wants/Savings left unassigned. */
+  /** Monthly amount the Needs/Wants/Savings totals leave unassigned. */
   unassigned: number;
   /** Sum of Other's items. */
   other: number;
@@ -126,12 +138,13 @@ export interface OtherFunding {
 
 /** Where Other's money comes from (unassigned first, then a bigger total). */
 export function otherFunding(draft: PlanDraft, includeOther = true): OtherFunding {
-  const assigned = SPLIT_CATEGORIES.reduce((s, c) => s + itemsTotal(draft.items[c]), 0);
-  const unassigned = Math.max(0, draft.total - assigned);
+  const split = targetsTotal(draft);
+  const base = Math.max(draft.total, split);
+  const unassigned = base - split;
   const other = includeOther ? itemsTotal(draft.items.Other) : 0;
   const fromUnassigned = Math.min(other, unassigned);
   const addedToTotal = other - fromUnassigned;
-  return { unassigned, other, fromUnassigned, addedToTotal, total: draft.total + addedToTotal };
+  return { unassigned, other, fromUnassigned, addedToTotal, total: base + addedToTotal };
 }
 
 function mapItems(
@@ -187,7 +200,9 @@ export function setDraftItemName(
   );
 }
 
-/** Items to save: blank names are dropped at 0, else named after the category. */
+/** Items to save: suggestions always (blank ones at 0, ready to fill on the
+ *  Budget tab); user-added rows with no name are dropped at 0, else named
+ *  after the category. */
 function savedItems(category: FixedCategoryName, items: readonly DraftItem[]): DraftItem[] {
   return items.flatMap((i) => {
     const name = i.name.trim();
@@ -197,8 +212,9 @@ function savedItems(category: FixedCategoryName, items: readonly DraftItem[]): D
 }
 
 /**
- * The plan to save: the four fixed categories, each allocated the sum of its
- * items. Skipping Other keeps the category (at 0, no items) so it can be
+ * The plan to save: the four fixed categories. Needs/Wants/Savings are
+ * allocated their own totals (items inside, blank ones at 0); Other the sum of
+ * its items. Skipping Other keeps the category (at 0, no items) so it can be
  * filled later from the Budget tab. `total` is the monthly total to save.
  */
 export function draftToPlan(
@@ -209,7 +225,7 @@ export function draftToPlan(
   const { total } = otherFunding(draft, includeOther);
   const categories = FIXED_CATEGORIES.map((fixed): SetupCategory => {
     const items = fixed.name === "Other" && !includeOther ? [] : savedItems(fixed.name, draft.items[fixed.name]);
-    const allocation = itemsTotal(items);
+    const allocation = fixed.name === "Other" ? itemsTotal(items) : draft.targets[fixed.name as SplitCategory];
     return {
       id: mkId(),
       name: fixed.name,

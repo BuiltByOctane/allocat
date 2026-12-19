@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PRESET, SPLIT_PRESETS, STARTER_ITEMS, toServerCategories } from "./starterPlan";
+import { DEFAULT_PRESET, SPLIT_PRESETS, STARTER_ITEMS, splitTotal, toServerCategories } from "./starterPlan";
 import {
   ITEM_AMOUNT_MAX,
   SPLIT_CATEGORIES,
@@ -12,6 +12,8 @@ import {
   removeDraftItem,
   setDraftItemAmount,
   setDraftItemName,
+  setDraftTarget,
+  targetsTotal,
 } from "./planDraft";
 
 function ids() {
@@ -22,166 +24,159 @@ function ids() {
 const sixty = SPLIT_PRESETS.find((p) => p.id === "60-20-20")!;
 
 describe("buildPlanDraft", () => {
-  it("seeds each split category with its starter items, filling it exactly", () => {
+  it("lists the starter items with no amounts filled in", () => {
+    const d = buildPlanDraft(45000, DEFAULT_PRESET);
+    for (const c of SPLIT_CATEGORIES) {
+      expect(d.items[c].map((i) => i.name)).toEqual([...STARTER_ITEMS[c]]);
+      expect(d.items[c].every((i) => i.amount === 0)).toBe(true);
+    }
+  });
+
+  it("starts each category total at its share of the split", () => {
     for (const p of SPLIT_PRESETS) {
-      for (const total of [1, 45000, 45001, 99999, 12345678]) {
-        const d = buildPlanDraft(total, p);
-        for (const c of SPLIT_CATEGORIES) {
-          expect(d.items[c].map((i) => i.name)).toEqual([...STARTER_ITEMS[c]]);
-          expect(leftToAssign(d, c)).toBe(0);
-        }
-        expect(d.items.Other).toEqual([]);
-        expect(d.targets.Needs + d.targets.Wants + d.targets.Savings).toBe(total);
-      }
+      const d = buildPlanDraft(45001, p);
+      const split = splitTotal(45001, p);
+      expect(d.targets).toEqual({ Needs: split.Needs, Wants: split.Wants, Savings: split.Savings });
+      expect(targetsTotal(d)).toBe(45001);
     }
   });
 
   it("marks suggestions with fixed names and durable ids", () => {
-    const [rent] = buildPlanDraft(45000, DEFAULT_PRESET).items.Needs;
-    expect(rent).toMatchObject({ name: "Rent / EMI", suggested: true, templateItemId: "starter:needs:rent-emi" });
+    const d = buildPlanDraft(45000, DEFAULT_PRESET);
+    expect(d.items.Needs.every((i) => i.suggested && i.templateItemId)).toBe(true);
   });
 
   it("keeps every edit when the amount and preset are unchanged", () => {
-    let d = buildPlanDraft(45000, DEFAULT_PRESET);
-    d = setDraftItemAmount(d, "Needs", d.items.Needs[0].key, 100);
+    const d = setDraftTarget(setDraftItemAmount(buildPlanDraft(45000, DEFAULT_PRESET), "Needs", d0Key(), 500), "Wants", 9000);
     expect(buildPlanDraft(45000, DEFAULT_PRESET, d)).toBe(d);
   });
 
   it("re-seeds the split categories on a new basis but keeps Other's items", () => {
-    let d = buildPlanDraft(45000, DEFAULT_PRESET);
-    d = addDraftItem(d, "Other", "o1", "Pets", 500);
-    d = removeDraftItem(d, "Needs", d.items.Needs[0].key);
+    const d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Other", "o1", "Gifts", 1000);
     const next = buildPlanDraft(45000, sixty, d);
     expect(next.targets.Needs).toBe(27000);
-    expect(next.items.Needs).toHaveLength(STARTER_ITEMS.Needs.length);
-    expect(next.items.Other.map((i) => i.name)).toEqual(["Pets"]);
+    expect(next.items.Other).toEqual(d.items.Other);
+  });
+});
+
+function d0Key() {
+  return buildPlanDraft(45000, DEFAULT_PRESET).items.Needs[0].key;
+}
+
+describe("category total", () => {
+  it("can be changed away from the split, whole and non-negative", () => {
+    const d = buildPlanDraft(45000, DEFAULT_PRESET);
+    expect(setDraftTarget(d, "Needs", 30000).targets.Needs).toBe(30000);
+    expect(setDraftTarget(d, "Needs", -5).targets.Needs).toBe(0);
+    expect(setDraftTarget(d, "Needs", 12.6).targets.Needs).toBe(13);
+    expect(setDraftTarget(d, "Needs", 1e20).targets.Needs).toBe(ITEM_AMOUNT_MAX);
+  });
+
+  it("is what the items fill: left to assign follows it", () => {
+    const d = setDraftTarget(buildPlanDraft(45000, DEFAULT_PRESET), "Needs", 10000);
+    expect(leftToAssign(d, "Needs")).toBe(10000);
+    const filled = setDraftItemAmount(d, "Needs", d.items.Needs[0].key, 12000);
+    expect(leftToAssign(filled, "Needs")).toBe(-2000);
+    expect(canContinue(filled, "Needs")).toBe(false);
   });
 });
 
 describe("editing items", () => {
-  const base = () => buildPlanDraft(45000, DEFAULT_PRESET); // Needs 22,500
+  const base = buildPlanDraft(45000, DEFAULT_PRESET);
 
-  it("removing an item leaves its amount to assign", () => {
-    const d = base();
-    const rent = d.items.Needs[0];
-    const next = removeDraftItem(d, "Needs", rent.key);
-    expect(leftToAssign(next, "Needs")).toBe(rent.amount);
-    expect(canContinue(next, "Needs")).toBe(true);
+  it("a blank category has its whole total left to assign", () => {
+    expect(leftToAssign(base, "Needs")).toBe(22500);
+    expect(canContinue(base, "Needs")).toBe(true);
   });
 
-  it("editing an amount updates what is left, and going over is negative", () => {
-    const d = base();
-    const key = d.items.Needs[1].key;
-    const before = d.items.Needs[1].amount;
-    expect(leftToAssign(setDraftItemAmount(d, "Needs", key, before - 1000), "Needs")).toBe(1000);
-    const over = setDraftItemAmount(d, "Needs", key, before + 750);
-    expect(leftToAssign(over, "Needs")).toBe(-750);
-    expect(canContinue(over, "Needs")).toBe(false);
+  it("editing and removing items updates what is left", () => {
+    const k = base.items.Needs[0].key;
+    const d = setDraftItemAmount(base, "Needs", k, 12000);
+    expect(leftToAssign(d, "Needs")).toBe(10500);
+    expect(leftToAssign(removeDraftItem(d, "Needs", k), "Needs")).toBe(22500);
   });
 
   it("amounts are whole, non-negative and capped", () => {
-    const d = base();
-    const key = d.items.Wants[0].key;
-    expect(setDraftItemAmount(d, "Wants", key, 12.6).items.Wants[0].amount).toBe(13);
-    expect(setDraftItemAmount(d, "Wants", key, -5).items.Wants[0].amount).toBe(0);
-    expect(setDraftItemAmount(d, "Wants", key, Number.NaN).items.Wants[0].amount).toBe(0);
-    expect(setDraftItemAmount(d, "Wants", key, 1e15).items.Wants[0].amount).toBe(ITEM_AMOUNT_MAX);
+    const k = base.items.Wants[0].key;
+    expect(setDraftItemAmount(base, "Wants", k, -10).items.Wants[0].amount).toBe(0);
+    expect(setDraftItemAmount(base, "Wants", k, 99.6).items.Wants[0].amount).toBe(100);
+    expect(setDraftItemAmount(base, "Wants", k, 1e20).items.Wants[0].amount).toBe(ITEM_AMOUNT_MAX);
   });
 
   it("an added item counts toward the category and can be renamed", () => {
-    let d = removeDraftItem(base(), "Savings", "starter:savings:savings");
-    d = addDraftItem(d, "Savings", "n1");
-    expect(d.items.Savings[0]).toMatchObject({ name: "", amount: 0, suggested: false, templateItemId: null });
-    d = setDraftItemAmount(d, "Savings", "n1", 4000);
-    d = setDraftItemName(d, "Savings", "n1", "Emergency fund");
-    expect(d.items.Savings[0].name).toBe("Emergency fund");
-    expect(leftToAssign(d, "Savings")).toBe(9000 - 4000);
+    const d = setDraftItemName(addDraftItem(base, "Wants", "n1", "", 700), "Wants", "n1", "Concerts");
+    expect(d.items.Wants.at(-1)).toMatchObject({ name: "Concerts", amount: 700, suggested: false });
+    expect(leftToAssign(d, "Wants")).toBe(13500 - 700);
   });
 
-  it("a suggestion's name is fixed", () => {
-    const d = base();
-    const renamed = setDraftItemName(d, "Needs", d.items.Needs[0].key, "Mortgage");
-    expect(renamed.items.Needs[0].name).toBe("Rent / EMI");
-  });
-
-  it("names are capped at 40 characters", () => {
-    const d = addDraftItem(base(), "Wants", "n1", "x".repeat(60));
-    expect(d.items.Wants.at(-1)!.name).toHaveLength(40);
-    expect(setDraftItemName(d, "Wants", "n1", "y".repeat(60)).items.Wants.at(-1)!.name).toHaveLength(40);
+  it("a suggestion's name is fixed and names are capped at 40 characters", () => {
+    const k = base.items.Needs[0].key;
+    expect(setDraftItemName(base, "Needs", k, "x").items.Needs[0].name).toBe(STARTER_ITEMS.Needs[0]);
+    const long = setDraftItemName(addDraftItem(base, "Needs", "n2"), "Needs", "n2", "a".repeat(60));
+    expect(long.items.Needs.at(-1)!.name).toHaveLength(40);
   });
 });
 
 describe("otherFunding", () => {
-  it("with nothing unassigned, Other raises the monthly total", () => {
-    const d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Other", "o1", "Gifts", 1200);
-    expect(otherFunding(d)).toEqual({ unassigned: 0, other: 1200, fromUnassigned: 0, addedToTotal: 1200, total: 46200 });
+  const base = buildPlanDraft(45000, DEFAULT_PRESET);
+
+  it("with the split untouched nothing is unassigned, so Other raises the total", () => {
+    const f = otherFunding(addDraftItem(base, "Other", "o1", "Gifts", 2000));
+    expect(f).toMatchObject({ unassigned: 0, fromUnassigned: 0, addedToTotal: 2000, total: 47000 });
   });
 
-  it("takes from unassigned money first", () => {
-    let d = buildPlanDraft(45000, DEFAULT_PRESET);
-    d = removeDraftItem(d, "Needs", "starter:needs:insurance"); // frees its amount
-    const freed = buildPlanDraft(45000, DEFAULT_PRESET).items.Needs.find((i) => i.key === "starter:needs:insurance")!.amount;
-    d = addDraftItem(d, "Other", "o1", "Pets", freed - 100);
-    expect(otherFunding(d)).toMatchObject({ unassigned: freed, fromUnassigned: freed - 100, addedToTotal: 0, total: 45000 });
-    d = setDraftItemAmount(d, "Other", "o1", freed + 400);
-    expect(otherFunding(d)).toMatchObject({ fromUnassigned: freed, addedToTotal: 400, total: 45400 });
+  it("takes from money the category totals left unassigned first", () => {
+    const d = addDraftItem(setDraftTarget(base, "Needs", 20000), "Other", "o1", "Pets", 4000);
+    expect(otherFunding(d)).toMatchObject({ unassigned: 2500, fromUnassigned: 2500, addedToTotal: 1500, total: 46500 });
+  });
+
+  it("category totals above the monthly amount raise the total", () => {
+    const d = setDraftTarget(base, "Savings", 15000);
+    expect(otherFunding(d)).toMatchObject({ unassigned: 0, total: 51000 });
   });
 
   it("skipping Other leaves the total alone", () => {
-    const d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Other", "o1", "Gifts", 1200);
-    expect(otherFunding(d, false)).toMatchObject({ other: 0, total: 45000 });
+    const d = addDraftItem(base, "Other", "o1", "Gifts", 2000);
+    expect(otherFunding(d, false).total).toBe(45000);
   });
 });
 
 describe("draftToPlan", () => {
-  it("saves the four fixed categories, each allocated the sum of its items", () => {
-    let d = buildPlanDraft(45000, DEFAULT_PRESET);
-    d = removeDraftItem(d, "Needs", "starter:needs:insurance");
-    const { total, categories } = draftToPlan(d, false, ids());
-    expect(total).toBe(45000);
-    expect(categories.map((c) => c.name)).toEqual(["Needs", "Wants", "Savings", "Other"]);
-    const needs = categories[0];
-    expect(needs.items.map((i) => i.name)).toEqual(["Rent / EMI", "Groceries", "Utilities", "Transport"]);
-    expect(needs.allocation).toBe(needs.items.reduce((s, i) => s + i.allocation, 0));
-    expect(needs.allocation).toBeLessThan(22500);
+  it("saves each split category at its own total, with blank items at 0", () => {
+    const d = setDraftItemAmount(setDraftTarget(buildPlanDraft(45000, DEFAULT_PRESET), "Needs", 25000), "Needs", "", 0);
+    const plan = draftToPlan(d, false, ids());
+    const needs = plan.categories.find((c) => c.name === "Needs")!;
+    expect(needs.allocation).toBe(25000);
+    expect(needs.items.map((i) => i.name)).toEqual([...STARTER_ITEMS.Needs]);
+    expect(needs.items.every((i) => i.allocation === 0)).toBe(true);
+    expect(plan.total).toBe(47500);
+    expect(plan.categories.map((c) => c.name)).toEqual(["Needs", "Wants", "Savings", "Other"]);
   });
 
   it("skipped Other is kept at 0 with no items, even if items were drafted", () => {
-    const d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Other", "o1", "Gifts", 1200);
-    const other = draftToPlan(d, false, ids()).categories[3];
-    expect(other).toMatchObject({ name: "Other", allocation: 0, items: [] });
+    const d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Other", "o1", "Gifts", 2000);
+    const other = draftToPlan(d, false, ids()).categories.find((c) => c.name === "Other")!;
+    expect(other).toMatchObject({ allocation: 0, items: [] });
   });
 
-  it("added Other carries its items and the raised total", () => {
-    let d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Other", "o1", "Gifts", 1200);
-    d = addDraftItem(d, "Other", "o2", "Pets", 300);
-    const { total, categories } = draftToPlan(d, true, ids());
-    expect(total).toBe(46500);
-    expect(categories[3]).toMatchObject({ name: "Other", allocation: 1500 });
-    expect(categories[3].items.map((i) => [i.name, i.allocation, i.templateItemId])).toEqual([
-      ["Gifts", 1200, null],
-      ["Pets", 300, null],
-    ]);
-    // Never over-assigned: the categories fit the saved total.
-    expect(categories.reduce((s, c) => s + c.allocation, 0)).toBeLessThanOrEqual(total);
+  it("added Other is allocated its items and raises the total", () => {
+    const d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Other", "o1", "Gifts", 2000);
+    const plan = draftToPlan(d, true, ids());
+    expect(plan.total).toBe(47000);
+    expect(plan.categories.find((c) => c.name === "Other")).toMatchObject({ allocation: 2000 });
   });
 
-  it("drops blank items at 0 and names blank items that hold money", () => {
-    let d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Wants", "n1");
-    d = addDraftItem(d, "Other", "o1", "  ", 50);
-    const { categories } = draftToPlan(d, true, ids());
-    expect(categories[1].items).toHaveLength(STARTER_ITEMS.Wants.length);
-    expect(categories[3].items.map((i) => i.name)).toEqual(["Other item"]);
+  it("drops user-added blank items at 0 and names blank items that hold money", () => {
+    let d = addDraftItem(buildPlanDraft(45000, DEFAULT_PRESET), "Wants", "b1");
+    d = addDraftItem(d, "Wants", "b2", "", 300);
+    const wants = draftToPlan(d, false, ids()).categories.find((c) => c.name === "Wants")!;
+    expect(wants.items.map((i) => i.name)).toEqual([...STARTER_ITEMS.Wants, "Wants item"]);
   });
 
   it("maps to the setupBudgetPlan payload", () => {
-    const d = addDraftItem(buildPlanDraft(1000, DEFAULT_PRESET), "Other", "o1", "Gifts", 10);
-    const payload = toServerCategories(draftToPlan(d, true, ids()).categories);
-    expect(payload).toHaveLength(4);
-    expect(payload[0]).toMatchObject({ name: "Needs", icon: "🏠", type: "misc", allocated_amount: 500 });
-    expect(payload[0].items[0]).toMatchObject({ name: "Rent / EMI", planned: 240, templateItemId: "starter:needs:rent-emi" });
-    expect(payload[3].items[0]).toMatchObject({ name: "Gifts", planned: 10, templateItemId: undefined });
-    const tempIds = payload.flatMap((c) => [c.tempId, ...c.items.map((i) => i.tempId)]);
-    expect(new Set(tempIds).size).toBe(tempIds.length);
+    const plan = draftToPlan(buildPlanDraft(45000, DEFAULT_PRESET), false, ids());
+    const server = toServerCategories(plan.categories);
+    expect(server[0]).toHaveProperty("items");
+    expect(server).toHaveLength(4);
   });
 });

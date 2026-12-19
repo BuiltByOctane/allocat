@@ -9,6 +9,8 @@ import {
   buildPlanDraft,
   removeDraftItem,
   setDraftItemAmount,
+  setDraftTarget,
+  type SplitCategory,
   setDraftItemName,
   type PlanDraft,
 } from "@/lib/budget/planDraft";
@@ -69,7 +71,8 @@ export type OnboardingAction =
   | { type: "ADD_ITEM"; category: FixedCategoryName; name?: string }
   | { type: "REMOVE_ITEM"; category: FixedCategoryName; key: string }
   | { type: "SET_ITEM_AMOUNT"; category: FixedCategoryName; key: string; amount: number }
-  | { type: "SET_ITEM_NAME"; category: FixedCategoryName; key: string; name: string };
+  | { type: "SET_ITEM_NAME"; category: FixedCategoryName; key: string; name: string }
+  | { type: "SET_TARGET"; category: SplitCategory; amount: number };
 
 /** Where the back chevron (and Android back) goes from each step. */
 export const PREVIOUS: Record<OnboardingStep, OnboardingStep | null> = {
@@ -114,6 +117,8 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
       return state.draft
         ? { ...state, draft: setDraftItemAmount(state.draft, action.category, action.key, action.amount) }
         : state;
+    case "SET_TARGET":
+      return state.draft ? { ...state, draft: setDraftTarget(state.draft, action.category, action.amount) } : state;
     case "SET_ITEM_NAME":
       return state.draft
         ? { ...state, draft: setDraftItemName(state.draft, action.category, action.key, action.name) }

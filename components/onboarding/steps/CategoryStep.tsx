@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
+import { amountToInput, formatWholeAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
 import { fixedCategory } from "@/lib/budget/fixedCategories";
-import { leftToAssign, type PlanDraft, type SplitCategory } from "@/lib/budget/planDraft";
+import { leftToAssign, otherFunding, type PlanDraft, type SplitCategory } from "@/lib/budget/planDraft";
 import { PlanItemList } from "./PlanItemList";
 
 export interface CategoryStepProps {
@@ -14,6 +17,7 @@ export interface CategoryStepProps {
   draft: PlanDraft;
   /** Label of the primary button ("Next: Wants", "Next"). */
   nextLabel: string;
+  onTarget: (amount: number) => void;
   onAmount: (key: string, amount: number) => void;
   onName: (key: string, name: string) => void;
   onRemove: (key: string) => void;
@@ -28,10 +32,10 @@ const LEAD: Record<SplitCategory, string> = {
 };
 
 /**
- * One split category's items (Needs, Wants or Savings): the suggested starter
- * items prefilled to fill the category's amount, editable, removable, plus
- * items the user adds. The category's amount is fixed by the split; what the
- * items leave stays "not assigned", and going over blocks Next.
+ * One split category (Needs, Wants or Savings): an editable total that starts
+ * at the split's share, and its suggested items with empty amounts to fill in,
+ * plus items the user adds. What the items leave stays "not assigned"; going
+ * over the category's total blocks Next.
  */
 export function CategoryStep({
   category,
@@ -39,6 +43,7 @@ export function CategoryStep({
   count,
   draft,
   nextLabel,
+  onTarget,
   onAmount,
   onName,
   onRemove,
@@ -46,9 +51,16 @@ export function CategoryStep({
   onNext,
 }: CategoryStepProps) {
   const fmt = useFormatCurrency();
+  const { def } = useCurrency();
+  const locale = def.locale;
   const fixed = fixedCategory(category)!;
+  const target = draft.targets[category];
+  const [text, setText] = useState<string | null>(null);
   const left = leftToAssign(draft, category);
   const over = left < 0;
+  // Category totals above what the user typed raise the monthly total.
+  const monthly = otherFunding(draft, false).total;
+  const raised = monthly > draft.total;
 
   return (
     <>
@@ -58,13 +70,40 @@ export function CategoryStep({
         </span>
         <div className="ob-cat-head-body">
           <h1 className="ob-q-title">{category}</h1>
-          <p className="ob-cat-amount">{fmt(draft.targets[category])}</p>
         </div>
         <span className="ob-cat-count">
           {position} of {count}
         </span>
       </header>
       <p className="ob-lead">{LEAD[category]}</p>
+
+      <label className="ob-cat-total">
+        <span className="ob-cat-total-label">Total for {category}</span>
+        <span className="ob-cat-total-field">
+          <span className="ob-cat-total-symbol" aria-hidden="true">
+            {def.symbol}
+          </span>
+          <input
+            className="ob-cat-total-input"
+            inputMode="numeric"
+            enterKeyHint="done"
+            autoComplete="off"
+            placeholder="0"
+            aria-label={`Total for ${category} in ${def.code}`}
+            value={text ?? amountToInput(target, locale)}
+            onChange={(e) => {
+              const next = formatWholeAmountInput(e.target.value, locale);
+              setText(next);
+              onTarget(parseAmountInput(next, locale));
+            }}
+            onBlur={() => setText(null)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+          />
+          <Icon name="solar:pen-2-linear" className="ob-cat-total-edit" />
+        </span>
+      </label>
 
       <PlanItemList
         category={fixed}
@@ -80,8 +119,13 @@ export function CategoryStep({
           <span>{over ? `Over in ${category} by` : `Left to assign in ${category}:`}</span>
           <b>{fmt(Math.abs(left))}</b>
         </p>
-        {left > 0 ? <p className="ob-left-hint">Anything left stays “not assigned” on your Budget tab.</p> : null}
-        {over ? <p className="ob-left-hint">Lower an item to fit {fmt(draft.targets[category])}.</p> : null}
+        {over ? (
+          <p className="ob-left-hint">Lower an item or raise the total for {category}.</p>
+        ) : raised ? (
+          <p className="ob-left-hint">Your monthly budget becomes {fmt(monthly)}.</p>
+        ) : left > 0 ? (
+          <p className="ob-left-hint">Anything left stays “not assigned” on your Budget tab.</p>
+        ) : null}
         <button className="btn btn--primary" type="button" disabled={over} onClick={onNext}>
           {nextLabel}
         </button>

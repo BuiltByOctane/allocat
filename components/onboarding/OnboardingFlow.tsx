@@ -254,6 +254,7 @@ export function OnboardingFlow() {
             nextLabel={nextCategory && nextCategory !== "Other" ? `Next: ${nextCategory}` : "Next"}
             {...itemHandlers(category)}
             onAdd={() => dispatch({ type: "ADD_ITEM", category })}
+            onTarget={(amount) => dispatch({ type: "SET_TARGET", category, amount })}
             onNext={() => go(nextStep)}
           />
         ) : null,

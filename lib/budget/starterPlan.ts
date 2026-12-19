@@ -1,4 +1,4 @@
-import { splitEvenly, type SetupCategory } from "@/lib/budget/setupMath";
+import type { SetupCategory } from "@/lib/budget/setupMath";
 import { FIXED_CATEGORIES, type FixedCategoryName } from "@/lib/budget/fixedCategories";
 
 /**
@@ -65,64 +65,6 @@ export const STARTER_ITEMS: Record<FixedCategoryName, readonly string[]> = {
   Savings: ["Savings"],
   Other: [],
 };
-
-/**
- * How a category's amount is shared across its starter items (relative
- * weights, aligned with STARTER_ITEMS): rent takes the biggest bite of Needs,
- * shopping of Wants. Every starter item needs one.
- */
-export const STARTER_WEIGHTS: Record<FixedCategoryName, readonly number[]> = {
-  Needs: [48, 20, 10, 12, 10],
-  Wants: [30, 20, 35, 15],
-  Savings: [100],
-  Other: [],
-};
-
-/** Rounding step for suggested amounts: 3 significant digits (22,500 → 100s). */
-function niceStep(whole: number): number {
-  const digits = String(whole).length;
-  return digits > 3 ? 10 ** (digits - 3) : 1;
-}
-
-/**
- * Split a whole-unit amount by weights into whole parts that add up to exactly
- * the amount. Every part but the heaviest is rounded to a friendly step; the
- * heaviest takes what is left, so nothing is left to assign. Falls back to
- * an even split when no weight is positive.
- */
-export function weightedSplit(total: number, weights: readonly number[]): number[] {
-  if (weights.length === 0) return [];
-  const whole = Number.isFinite(total) ? Math.max(0, Math.round(total)) : 0;
-  const weightSum = weights.reduce((s, w) => s + Math.max(0, w), 0);
-  if (weightSum <= 0) return splitEvenly(whole, weights.length);
-  const top = weights.indexOf(Math.max(...weights));
-  const step = niceStep(whole);
-  const parts = weights.map((w, i) =>
-    i === top ? 0 : Math.round((whole * Math.max(0, w)) / weightSum / step) * step,
-  );
-  const rest = whole - parts.reduce((s, v) => s + v, 0);
-  if (rest >= 0) {
-    parts[top] = rest;
-    return parts;
-  }
-  // Rounding never overshoots by more than the heaviest share at 3 significant
-  // digits, but stay exact if it ever does: plain largest-remainder rounding.
-  const exact = weights.map((w) => (whole * Math.max(0, w)) / weightSum);
-  const floored = exact.map(Math.floor);
-  let remainder = whole - floored.reduce((s, v) => s + v, 0);
-  const order = exact.map((v, i) => ({ frac: v - Math.floor(v), i })).sort((a, b) => b.frac - a.frac || a.i - b.i);
-  for (const { i } of order) {
-    if (remainder <= 0) break;
-    floored[i] += 1;
-    remainder -= 1;
-  }
-  return floored;
-}
-
-/** Suggested amounts for a category's starter items (sum = the amount). */
-export function starterItemAmounts(category: FixedCategoryName, amount: number): number[] {
-  return weightedSplit(amount, STARTER_WEIGHTS[category]);
-}
 
 function slug(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");

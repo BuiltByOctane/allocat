@@ -61,8 +61,13 @@ export interface PlanDraft {
   items: Record<FixedCategoryName, DraftItem[]>;
 }
 
-export function draftBasis(total: number, preset: SplitPreset): string {
-  return `${total}|${preset.id}`;
+/** Category amounts the user typed on the Plan step ("Custom" split). */
+export type CustomSplit = Record<SplitCategory, number>;
+
+export function draftBasis(total: number, preset: SplitPreset, custom: CustomSplit | null = null): string {
+  return custom
+    ? `${total}|custom|${custom.Needs}|${custom.Wants}|${custom.Savings}`
+    : `${total}|${preset.id}`;
 }
 
 function wholeAmount(n: number): number {
@@ -82,14 +87,21 @@ function starterItems(category: FixedCategoryName): DraftItem[] {
  * basis is returned unchanged (going back to the Plan step and on again keeps
  * every edit); a new basis re-seeds Needs/Wants/Savings but keeps Other's items.
  */
-export function buildPlanDraft(total: number, preset: SplitPreset, previous: PlanDraft | null = null): PlanDraft {
-  const basis = draftBasis(total, preset);
+export function buildPlanDraft(
+  total: number,
+  preset: SplitPreset,
+  previous: PlanDraft | null = null,
+  custom: CustomSplit | null = null,
+): PlanDraft {
+  const basis = draftBasis(total, preset, custom);
   if (previous && previous.basis === basis) return previous;
   const split = splitTotal(total, preset);
   return {
     basis,
     total: Math.max(0, Math.round(total)),
-    targets: { Needs: split.Needs, Wants: split.Wants, Savings: split.Savings },
+    targets: custom
+      ? { Needs: wholeAmount(custom.Needs), Wants: wholeAmount(custom.Wants), Savings: wholeAmount(custom.Savings) }
+      : { Needs: split.Needs, Wants: split.Wants, Savings: split.Savings },
     items: {
       Needs: starterItems("Needs"),
       Wants: starterItems("Wants"),

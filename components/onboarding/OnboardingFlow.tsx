@@ -215,7 +215,9 @@ export function OnboardingFlow() {
           amount={state.amount}
           payday={state.payday}
           preset={state.preset}
+          custom={state.custom}
           onPreset={(id) => dispatch({ type: "SET_PRESET", id })}
+          onCustom={(category, amount) => dispatch({ type: "SET_CUSTOM", category, amount })}
           onNext={() => {
             dispatch({ type: "OPEN_CATEGORIES" });
             go("needs");

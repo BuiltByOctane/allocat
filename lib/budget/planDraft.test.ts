@@ -180,3 +180,24 @@ describe("draftToPlan", () => {
     expect(server).toHaveLength(4);
   });
 });
+
+describe("custom split", () => {
+  it("uses the typed category amounts as the starting totals", () => {
+    const d = buildPlanDraft(45000, DEFAULT_PRESET, null, { Needs: 30000, Wants: 5000, Savings: 0 });
+    expect(d.targets).toEqual({ Needs: 30000, Wants: 5000, Savings: 0 });
+    expect(d.items.Needs.every((i) => i.amount === 0)).toBe(true);
+  });
+
+  it("is a different basis from the preset, and from other custom amounts", () => {
+    const preset = buildPlanDraft(45000, DEFAULT_PRESET);
+    const a = buildPlanDraft(45000, DEFAULT_PRESET, preset, { Needs: 1, Wants: 2, Savings: 3 });
+    expect(a).not.toBe(preset);
+    expect(buildPlanDraft(45000, DEFAULT_PRESET, a, { Needs: 1, Wants: 2, Savings: 3 })).toBe(a);
+    expect(buildPlanDraft(45000, DEFAULT_PRESET, a, { Needs: 1, Wants: 2, Savings: 4 })).not.toBe(a);
+  });
+
+  it("custom totals above the monthly amount raise it", () => {
+    const d = buildPlanDraft(45000, DEFAULT_PRESET, null, { Needs: 30000, Wants: 15000, Savings: 10000 });
+    expect(otherFunding(d, false).total).toBe(55000);
+  });
+});

@@ -599,3 +599,49 @@
   }
 }
 }
+
+/* Plan step, "Custom": each category's amount is typed in its row. */
+@layer components {
+  .ob-split-field {
+    display: flex;
+    flex-shrink: 0;
+    align-items: baseline;
+    gap: 3px;
+    width: 116px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--fill-subtle);
+    cursor: text;
+  }
+
+  .ob-split-symbol {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .ob-split-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: right;
+    color: var(--text);
+    background: transparent;
+  }
+
+  .ob-split-input::placeholder {
+    font-weight: 400;
+    color: var(--placeholder);
+  }
+
+  .ob-split-field:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--brand);
+  }
+
+  .ob-split-left {
+    margin-top: 14px;
+  }
+}

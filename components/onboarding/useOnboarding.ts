@@ -10,6 +10,7 @@ import {
   removeDraftItem,
   setDraftItemAmount,
   setDraftTarget,
+  type CustomSplit,
   type SplitCategory,
   setDraftItemName,
   type PlanDraft,
@@ -45,6 +46,9 @@ export interface OnboardingState {
    *  "No fixed salary" is an explicit 1. Never defaulted on the user's behalf. */
   payday: number | null;
   preset: SplitPreset;
+  /** Category amounts typed on the Plan step when "Custom" is chosen; null =
+   *  the preset's split. */
+  custom: CustomSplit | null;
   /** The plan being built on the category steps; null until the Plan step is left. */
   draft: PlanDraft | null;
   /** Counter for user-added item keys (keeps the reducer pure). */
@@ -57,6 +61,7 @@ export const initialState: OnboardingState = {
   amount: 0,
   payday: null,
   preset: DEFAULT_PRESET,
+  custom: null,
   draft: null,
   seq: 0,
 };
@@ -65,7 +70,8 @@ export type OnboardingAction =
   | { type: "GO"; step: OnboardingStep; dir?: 1 | -1 }
   | { type: "SET_AMOUNT"; amount: number }
   | { type: "SET_PAYDAY"; payday: number }
-  | { type: "SET_PRESET"; id: SplitPreset["id"] }
+  | { type: "SET_PRESET"; id: SplitPreset["id"] | "custom" }
+  | { type: "SET_CUSTOM"; category: SplitCategory; amount: number }
   /** Leave the Plan step: build the draft (or keep it when nothing changed). */
   | { type: "OPEN_CATEGORIES" }
   | { type: "ADD_ITEM"; category: FixedCategoryName; name?: string }
@@ -101,11 +107,19 @@ export function reducer(state: OnboardingState, action: OnboardingAction): Onboa
       return payday === null ? state : { ...state, payday };
     }
     case "SET_PRESET": {
+      if (action.id === "custom") {
+        return { ...state, custom: state.custom ?? { Needs: 0, Wants: 0, Savings: 0 } };
+      }
       const preset = SPLIT_PRESETS.find((p) => p.id === action.id);
-      return preset ? { ...state, preset } : state;
+      return preset ? { ...state, preset, custom: null } : state;
+    }
+    case "SET_CUSTOM": {
+      if (!state.custom) return state;
+      const amount = Number.isFinite(action.amount) ? Math.max(0, Math.round(action.amount)) : 0;
+      return { ...state, custom: { ...state.custom, [action.category]: amount } };
     }
     case "OPEN_CATEGORIES":
-      return { ...state, draft: buildPlanDraft(state.amount, state.preset, state.draft) };
+      return { ...state, draft: buildPlanDraft(state.amount, state.preset, state.draft, state.custom) };
     case "ADD_ITEM": {
       if (!state.draft) return state;
       const seq = state.seq + 1;

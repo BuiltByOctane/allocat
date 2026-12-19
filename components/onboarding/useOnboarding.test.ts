@@ -81,4 +81,18 @@ describe("onboarding state", () => {
   it("item actions are ignored before the draft exists", () => {
     expect(reducer(initialState, { type: "ADD_ITEM", category: "Needs" })).toBe(initialState);
   });
+
+  it("custom split: switching to it keeps the typed amounts and builds the draft from them", () => {
+    let st = reducer({ ...initialState, amount: 45000 }, { type: "SET_PRESET", id: "custom" });
+    expect(st.custom).toEqual({ Needs: 0, Wants: 0, Savings: 0 });
+    st = reducer(st, { type: "SET_CUSTOM", category: "Needs", amount: 30000.4 });
+    st = reducer(st, { type: "SET_CUSTOM", category: "Wants", amount: -5 });
+    expect(st.custom).toEqual({ Needs: 30000, Wants: 0, Savings: 0 });
+    st = reducer(st, { type: "OPEN_CATEGORIES" });
+    expect(st.draft?.targets).toEqual({ Needs: 30000, Wants: 0, Savings: 0 });
+    // Back to a preset drops the custom mode.
+    const back = reducer(st, { type: "SET_PRESET", id: "60-20-20" });
+    expect(back.custom).toBeNull();
+    expect(back.preset.id).toBe("60-20-20");
+  });
 });

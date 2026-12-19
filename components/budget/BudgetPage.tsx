@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -12,9 +13,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { Caption, ChipFilters, NavAction, Page } from "@/components/kit";
+import { Caption, ChipFilters, NavAction, Page, Segmented } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
-import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
@@ -46,6 +46,7 @@ import { CategoryRing, categoryTone } from "@/components/budget/CategoryRing";
 import { BudgetHero } from "@/components/budget/BudgetHero";
 import { BudgetMonthSheet } from "@/components/budget/BudgetMonthSheet";
 import { useSyncCategoryAllocation } from "@/components/budget/useBudgetEdits";
+import { SwipeRow } from "@/components/budget/SwipeRow";
 import { useCopyPlan } from "@/components/budget/useCopyPlan";
 import type { StartDayGate } from "@/components/budget/useStartDayGate";
 
@@ -517,6 +518,8 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   // category is being edited (one at a time).
   const [catTotals, setCatTotals] = useState<Record<string, string>>({});
   const [editCatId, setEditCatId] = useState<string | null>(null);
+  // The item row swiped open to show Delete (one at a time, iOS style).
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const touchedRef = useRef(new Set<string>());
   const pendingRef = useRef<Promise<unknown>[]>([]);
   const draftSeq = useRef(0);
@@ -537,6 +540,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
     setDrafts([]);
     setTotalText(amountToInput(data.totalBudget, locale));
     setCatTotals({});
+    setOpenRow(null);
     setEditCatId(selected?.id ?? categories[0]?.id ?? null);
     touchedRef.current = new Set();
     pendingRef.current = [];
@@ -912,44 +916,62 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
         </>
       ) : (
         <div className="budget-editor">
-          <section className="section budget-total-edit">
-            <label className="card budget-total-card" htmlFor="budget-total-input">
-              <span className="budget-key">Budget · {periodLabel}</span>
-              <span className="budget-total-amount">
-                <CurrencySymbol className="budget-total-symbol" />
-                <input
-                  id="budget-total-input"
-                  className="budget-total-input"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0"
-                  value={totalText}
-                  style={{ fontSize: fitFontSize(totalText || "0", 44, 22, 9) }}
-                  onChange={(e) => setTotalText(formatAmountInput(e.target.value, locale))}
-                  onBlur={commitTotal}
-                  onKeyDown={amountKeyDown}
-                />
-              </span>
-              <span className="budget-total-hint">Your total for the cycle. Items below are assigned from it.</span>
-              {totalError && (
-                <span className="budget-plan-error" role="alert">
-                  {totalError}
-                </span>
-              )}
-            </label>
+          <section className="section budget-edit-total">
+            <ul className="list list--flush">
+              <li>
+                <label className="row ios-edit-row" htmlFor="budget-total-input">
+                  <span className="row-title">Budget</span>
+                  <input
+                    id="budget-total-input"
+                    className="ios-amount"
+                    inputMode="decimal"
+                    enterKeyHint="done"
+                    autoComplete="off"
+                    placeholder="0"
+                    value={totalText}
+                    onChange={(e) => setTotalText(formatAmountInput(e.target.value, locale))}
+                    onBlur={commitTotal}
+                    onKeyDown={amountKeyDown}
+                  />
+                  <Icon name="solar:pen-2-linear" className="ios-amount-edit" />
+                </label>
+              </li>
+            </ul>
+            {totalError ? (
+              <p className="section-footer is-error" role="alert">
+                {totalError}
+              </p>
+            ) : (
+              <p className="section-footer">Your total for the cycle. Categories are given money from it.</p>
+            )}
           </section>
 
           <section className="section budget-edit-tabs">
-            <ChipFilters
-              label="Category to edit"
-              options={categories.map((c) => ({ value: c.id, label: c.name }))}
-              value={editCatId ?? categories[0]?.id ?? ""}
-              onChange={(id) => {
-                haptic.selection();
-                (document.activeElement as HTMLElement | null)?.blur?.();
-                setEditCatId(id);
-              }}
-            />
+            {categories.length <= 4 ? (
+              <Segmented
+                label="Category to edit"
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                value={editCatId ?? categories[0]?.id ?? ""}
+                onChange={(id) => {
+                  haptic.selection();
+                  (document.activeElement as HTMLElement | null)?.blur?.();
+                  setOpenRow(null);
+                  setEditCatId(id);
+                }}
+              />
+            ) : (
+              <ChipFilters
+                label="Category to edit"
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                value={editCatId ?? categories[0]?.id ?? ""}
+                onChange={(id) => {
+                  haptic.selection();
+                  (document.activeElement as HTMLElement | null)?.blur?.();
+                  setOpenRow(null);
+                  setEditCatId(id);
+                }}
+              />
+            )}
           </section>
 
           {categories.filter((c) => c.id === (editCatId ?? categories[0]?.id)).map((cat) => {
@@ -959,133 +981,174 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
             const catTotal = typed !== undefined ? parseAmountInput(typed, locale) : cat.allocated;
             const catLeft = Math.max(catTotal, typed !== undefined ? 0 : sum) - sum;
             const glyph = categoryIcon(cat.icon, cat.name);
-            const meta = fmt(sum);
             return (
-              <section className="section budget-edit-section" key={cat.id}>
-                <label className="ob-cat-total budget-cat-total">
-                  <span className="ob-cat-total-label">Total for {cat.name}</span>
-                  <span className="ob-cat-total-field">
-                    <CurrencySymbol className="ob-cat-total-symbol" />
-                    <input
-                      className="ob-cat-total-input"
-                      inputMode="numeric"
-                      enterKeyHint="done"
-                      autoComplete="off"
-                      placeholder="0"
-                      aria-label={`Total for ${cat.name}`}
-                      value={typed ?? amountToInput(Math.max(cat.allocated, sum), locale)}
-                      onChange={(e) =>
-                        setCatTotals((prev) => ({ ...prev, [cat.id]: formatAmountInput(e.target.value, locale) }))
-                      }
-                      onKeyDown={amountKeyDown}
-                    />
-                    <Icon name="solar:pen-2-linear" className="ob-cat-total-edit" />
-                  </span>
-                </label>
-                <div className="section-head section-head--caption">
-                  <h2 className="section-caption">Items</h2>
-                  <span className="section-meta">{meta}</span>
-                </div>
-                <ul className="list">
-                  {cat.items.map((item) => (
-                    <li key={item.id} className={`budget-edit-row ${cat.paint.className}`} style={cat.paint.style}>
-                      <button
-                        type="button"
-                        className="budget-remove"
-                        aria-label={`Remove ${item.name}`}
-                        onClick={() => removeItem(item, cat.durableId)}
-                      >
-                        <Icon name="solar:minus-circle-bold" />
-                      </button>
-                      <ItemTile emoji={item.emoji} glyph={glyph} />
-                      <span className="row-title budget-edit-name">{item.name}</span>
-                      <input
-                        className="budget-amount-input"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="0"
-                        aria-label={`${item.name} planned amount`}
-                        value={amounts[item.id] ?? amountToInput(item.planned, locale)}
-                        onChange={(e) => {
-                          const text = formatAmountInput(e.target.value, locale);
-                          setAmounts((prev) => ({ ...prev, [item.id]: text }));
-                        }}
-                        onBlur={() => commitItemAmount(item, cat.durableId)}
-                        onKeyDown={amountKeyDown}
-                      />
+              <Fragment key={cat.id}>
+                <section className="section">
+                  <div className="section-head section-head--caption">
+                    <h2 className="section-caption">Total</h2>
+                  </div>
+                  <ul className="list list--flush">
+                    <li>
+                      <label className="row ios-edit-row">
+                        <span className="row-title">{cat.name}</span>
+                        <input
+                          className="ios-amount"
+                          inputMode="decimal"
+                          enterKeyHint="done"
+                          autoComplete="off"
+                          placeholder="0"
+                          aria-label={`Total for ${cat.name}`}
+                          value={typed ?? amountToInput(Math.max(cat.allocated, sum), locale)}
+                          onChange={(e) =>
+                            setCatTotals((prev) => ({ ...prev, [cat.id]: formatAmountInput(e.target.value, locale) }))
+                          }
+                          onKeyDown={amountKeyDown}
+                        />
+                        <Icon name="solar:pen-2-linear" className="ios-amount-edit" />
+                      </label>
                     </li>
-                  ))}
-                  {catDrafts.map((draft) => (
-                    <li
-                      key={draft.key}
-                      className={`budget-edit-row ${cat.paint.className}`}
-                      style={cat.paint.style}
-                      onBlur={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commitDraft(draft);
-                      }}
-                    >
-                      <button
-                        type="button"
-                        className="budget-remove"
-                        aria-label="Discard new item"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => setDrafts((prev) => prev.filter((d) => d.key !== draft.key))}
+                  </ul>
+                </section>
+
+                <section className="section budget-edit-section">
+                  <div className="section-head section-head--caption">
+                    <h2 className="section-caption">Items</h2>
+                    <span className="section-meta">{fmt(sum)}</span>
+                  </div>
+                  <ul className="list">
+                    {cat.items.map((item) => (
+                      <SwipeRow
+                        key={item.id}
+                        className={cat.paint.className}
+                        style={cat.paint.style}
+                        open={openRow === item.id}
+                        onOpenChange={(o) => setOpenRow(o ? item.id : null)}
+                        onDelete={() => {
+                          setOpenRow(null);
+                          removeItem(item, cat.durableId);
+                        }}
+                        deleteLabel={`Delete ${item.name}`}
                       >
-                        <Icon name="solar:minus-circle-bold" />
+                        <label className="row ios-edit-row" htmlFor={`amount-${item.id}`}>
+                          <button
+                            type="button"
+                            className="budget-remove"
+                            aria-label={`Delete ${item.name}`}
+                            aria-expanded={openRow === item.id}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              haptic.selection();
+                              setOpenRow(openRow === item.id ? null : item.id);
+                            }}
+                          >
+                            <Icon name="solar:minus-circle-bold" />
+                          </button>
+                          <ItemTile emoji={item.emoji} glyph={glyph} />
+                          <span className="row-title budget-edit-name">{item.name}</span>
+                          <input
+                            id={`amount-${item.id}`}
+                            className="ios-amount"
+                            inputMode="decimal"
+                            enterKeyHint="done"
+                            autoComplete="off"
+                            placeholder="0"
+                            aria-label={`${item.name} planned amount`}
+                            value={amounts[item.id] ?? amountToInput(item.planned, locale)}
+                            onChange={(e) => {
+                              const text = formatAmountInput(e.target.value, locale);
+                              setAmounts((prev) => ({ ...prev, [item.id]: text }));
+                            }}
+                            onBlur={() => commitItemAmount(item, cat.durableId)}
+                            onKeyDown={amountKeyDown}
+                          />
+                          <Icon name="solar:pen-2-linear" className="ios-amount-edit" />
+                        </label>
+                      </SwipeRow>
+                    ))}
+                    {catDrafts.map((draft) => (
+                      <SwipeRow
+                        key={draft.key}
+                        className={cat.paint.className}
+                        style={cat.paint.style}
+                        open={openRow === draft.key}
+                        onOpenChange={(o) => setOpenRow(o ? draft.key : null)}
+                        onDelete={() => {
+                          setOpenRow(null);
+                          setDrafts((prev) => prev.filter((d) => d.key !== draft.key));
+                        }}
+                        deleteLabel="Discard new item"
+                        onBlur={(e) => {
+                          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commitDraft(draft);
+                        }}
+                      >
+                        <div className="row ios-edit-row">
+                          <button
+                            type="button"
+                            className="budget-remove"
+                            aria-label="Discard new item"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setOpenRow(null);
+                              setDrafts((prev) => prev.filter((d) => d.key !== draft.key));
+                            }}
+                          >
+                            <Icon name="solar:minus-circle-bold" />
+                          </button>
+                          <ItemTile glyph="solar:tag-bold" />
+                          <input
+                            id={`${draft.key}-name`}
+                            className="budget-name-input"
+                            placeholder="Item name"
+                            maxLength={40}
+                            aria-label="New item name"
+                            autoComplete="off"
+                            enterKeyHint="next"
+                            value={draft.name}
+                            onChange={(e) =>
+                              setDrafts((prev) =>
+                                prev.map((d) => (d.key === draft.key ? { ...d, name: e.target.value } : d)),
+                              )
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") document.getElementById(`${draft.key}-amount`)?.focus();
+                            }}
+                          />
+                          <input
+                            id={`${draft.key}-amount`}
+                            className="ios-amount"
+                            inputMode="decimal"
+                            enterKeyHint="done"
+                            autoComplete="off"
+                            placeholder="0"
+                            aria-label="New item planned amount"
+                            value={draft.amount}
+                            onChange={(e) => {
+                              const text = formatAmountInput(e.target.value, locale);
+                              setDrafts((prev) => prev.map((d) => (d.key === draft.key ? { ...d, amount: text } : d)));
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") commitDraft({ ...draft, amount: e.currentTarget.value });
+                            }}
+                          />
+                          <Icon name="solar:pen-2-linear" className="ios-amount-edit" />
+                        </div>
+                      </SwipeRow>
+                    ))}
+                    <li>
+                      <button type="button" className="row budget-add" onClick={() => addDraft(cat.id)}>
+                        <span className="row-title">Add item…</span>
                       </button>
-                      <ItemTile glyph="solar:tag-bold" />
-                      <input
-                        id={`${draft.key}-name`}
-                        className="budget-name-input"
-                        placeholder="Item name"
-                        maxLength={40}
-                        aria-label="New item name"
-                        autoComplete="off"
-                        value={draft.name}
-                        onChange={(e) =>
-                          setDrafts((prev) =>
-                            prev.map((d) => (d.key === draft.key ? { ...d, name: e.target.value } : d)),
-                          )
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") document.getElementById(`${draft.key}-amount`)?.focus();
-                        }}
-                      />
-                      <input
-                        id={`${draft.key}-amount`}
-                        className="budget-amount-input"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="0"
-                        aria-label="New item planned amount"
-                        value={draft.amount}
-                        onChange={(e) => {
-                          const text = formatAmountInput(e.target.value, locale);
-                          setDrafts((prev) => prev.map((d) => (d.key === draft.key ? { ...d, amount: text } : d)));
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") commitDraft({ ...draft, amount: e.currentTarget.value });
-                        }}
-                      />
                     </li>
-                  ))}
-                  <li>
-                    <button type="button" className="row budget-add" onClick={() => addDraft(cat.id)}>
-                      <span className="budget-add-icon">
-                        <Icon name="solar:add-circle-linear" />
-                      </span>
-                      <span className="row-title">Add item</span>
-                    </button>
-                  </li>
-                </ul>
-                <p className={`budget-cat-left${catLeft < 0 ? " is-over" : ""}`} role="status">
-                  {catLeft < 0
-                    ? `Items are over ${cat.name}'s total by ${fmt(-catLeft)}. Raise the total or lower an item.`
-                    : catLeft > 0
-                      ? `${fmt(catLeft)} of ${cat.name} not given to an item yet.`
-                      : `All of ${cat.name} is given to items.`}
-                </p>
-              </section>
+                  </ul>
+                  <p className={`section-footer${catLeft < 0 ? " is-error" : ""}`} role="status">
+                    {catLeft < 0
+                      ? `Items are ${fmt(-catLeft)} over the ${cat.name} total. Raise the total or lower an item.`
+                      : catLeft > 0
+                        ? `${fmt(catLeft)} not given to items yet.`
+                        : "All of it is given to items."}
+                  </p>
+                </section>
+              </Fragment>
             );
           })}
 

@@ -553,85 +553,66 @@ button.budget-big {
   padding-bottom: 96px;
 }
 
-.budget-total-edit {
-  margin-top: 18px;
+.budget-editor .section-footer.is-error {
+  font-weight: 600;
+  color: var(--danger);
 }
 
-.budget-total-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 18px 16px 16px;
-  text-align: center;
+.budget-edit-tabs .segmented {
+  width: 100%;
+}
+
+/* iOS Settings-style rows: label on the left, a plain amount on the right
+   that turns editable on tap. No boxes. */
+.ios-edit-row {
   cursor: text;
 }
 
-.budget-total-amount {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  max-width: 100%;
-  margin-top: 4px;
+.budget-edit-total {
+  margin-top: 18px;
 }
 
-.budget-total-symbol {
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.budget-total-input {
-  field-sizing: content;
-  min-width: 1ch;
-  max-width: 100%;
+.ios-amount {
+  flex: 1 1 0;
+  margin-left: auto;
+  min-width: 72px;
+  max-width: 55%;
   padding: 0;
   border: 0;
   outline: 0;
   background: none;
-  font-family: var(--font-display);
-  font-size: 44px;
-  line-height: 52px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  text-align: center;
-  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  text-align: right;
+  color: var(--link);
   caret-color: var(--brand);
+  transition: color 0.15s ease;
 }
 
-.budget-total-input::placeholder {
-  color: var(--placeholder);
+.ios-amount:focus {
+  color: var(--text);
 }
 
-.budget-total-hint {
-  margin-top: 6px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--muted);
-}
-
-.budget-edit-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 8px 12px 8px 10px;
-}
-
-.budget-remove {
-  display: grid;
-  place-items: center;
+/* Pencil after each amount: says "tap to change". Hidden while typing. */
+.ios-amount-edit {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  font-size: 22px;
-  color: var(--danger);
+  margin-left: -4px;
+  font-size: 15px;
+  color: var(--muted);
+  transition: opacity 0.15s ease;
 }
 
-.budget-remove:disabled {
-  opacity: 0.4;
+.ios-edit-row:focus-within .ios-amount-edit {
+  opacity: 0;
+}
+
+.ios-edit-row .budget-remove {
+  margin-right: -2px;
+}
+
+.ios-amount::placeholder,
+.budget-name-input::placeholder {
+  color: var(--placeholder);
 }
 
 .budget-edit-name,
@@ -656,9 +637,43 @@ button.budget-big {
   color: var(--text);
 }
 
-.budget-name-input::placeholder,
-.budget-amount-input::placeholder {
-  color: var(--placeholder);
+.budget-add {
+  min-height: 50px;
+}
+
+.budget-add .row-title {
+  color: var(--link);
+}
+
+.budget-edit-section .list:has(.row-icon--tint) {
+  --sep-inset: 106px;
+}
+
+.budget-edit-section .list:has(.row-icon--tint) .budget-add {
+  padding-left: 106px;
+}
+
+/* Item rows with boxed amounts (onboarding category screens). */
+.budget-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 12px 8px 10px;
+}
+
+.budget-remove {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  font-size: 22px;
+  color: var(--danger);
+}
+
+.budget-remove:disabled {
+  opacity: 0.4;
 }
 
 .budget-amount-input {
@@ -683,16 +698,6 @@ button.budget-big {
   box-shadow: inset 0 0 0 1.5px var(--brand);
 }
 
-.budget-add {
-  min-height: 54px;
-  color: var(--link);
-}
-
-.budget-add .row-title {
-  color: var(--link);
-  font-weight: 500;
-}
-
 .budget-add-icon {
   display: grid;
   place-items: center;
@@ -703,6 +708,49 @@ button.budget-big {
   border-radius: var(--r-tile);
   font-size: 18px;
   background: var(--brand-tint);
+}
+
+.budget-amount-input::placeholder {
+  color: var(--placeholder);
+}
+
+/* Swipe to delete */
+.swipe-row {
+  overflow: hidden;
+}
+
+.swipe-row-content {
+  position: relative;
+  touch-action: pan-y;
+  transition: transform 0.4s var(--ease-spring);
+}
+
+.swipe-row-action {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--danger);
+  transition: width 0.4s var(--ease-spring);
+}
+
+.swipe-row-action span {
+  flex-shrink: 0;
+  width: 84px;
+  text-align: center;
+}
+
+.swipe-row-action:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -4px;
 }
 
 .budget-edit-bar {
@@ -1174,29 +1222,4 @@ button.budget-big {
 .item-sheet-actions .item-sheet-save {
   flex: 2;
 }
-}
-
-/* Edit mode: one category at a time (chips), its total, items and what is left. */
-@layer components {
-  .budget-edit-tabs .chip-row {
-    margin: 0 calc(var(--gutter) * -1);
-    padding: 0 var(--gutter);
-  }
-
-  .budget-edit-section .budget-cat-total {
-    margin: 0 0 20px;
-  }
-
-  .budget-cat-left {
-    margin-top: 10px;
-    padding: 0 4px;
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--muted);
-  }
-
-  .budget-cat-left.is-over {
-    font-weight: 600;
-    color: var(--danger);
-  }
 }

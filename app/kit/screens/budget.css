@@ -649,8 +649,14 @@ button.budget-big {
   --sep-inset: 106px;
 }
 
-.budget-edit-section .list:has(.row-icon--tint) .budget-add {
-  padding-left: 106px;
+/* Green plus in the minus column, iOS style; the label lines up with the
+   item names (16px row padding + 28px icon + 12px gap + 50px = 106px). */
+.budget-add-plus {
+  flex-shrink: 0;
+  width: 28px;
+  margin-right: 50px;
+  font-size: 22px;
+  color: var(--positive);
 }
 
 /* Item rows with boxed amounts (onboarding category screens). */

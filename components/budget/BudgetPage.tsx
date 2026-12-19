@@ -1136,6 +1136,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
                     ))}
                     <li>
                       <button type="button" className="row budget-add" onClick={() => addDraft(cat.id)}>
+                        <Icon name="solar:add-circle-bold" className="budget-add-plus" />
                         <span className="row-title">Add item…</span>
                       </button>
                     </li>

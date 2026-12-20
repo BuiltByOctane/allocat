@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { VOICE_MIN_BUILD, voiceGate } from "./voiceGate";
 
-const base = { voiceEnabled: true, aiEnabled: true, isNative: false, build: null, hasPlan: true };
+const base = { voiceEnabled: true, aiEnabled: true, isNative: false, build: null, hasPlan: true, loadFailed: false };
 
 describe("voiceGate", () => {
   it("is off when voice or AI is switched off, before anything else", () => {
@@ -25,5 +25,9 @@ describe("voiceGate", () => {
 
   it("needs a plan for the current cycle", () => {
     expect(voiceGate({ ...base, hasPlan: false })).toBe("no-plan");
+  });
+
+  it("says the budget could not load instead of showing a dead orb", () => {
+    expect(voiceGate({ ...base, loadFailed: true, hasPlan: false })).toBe("load-failed");
   });
 });

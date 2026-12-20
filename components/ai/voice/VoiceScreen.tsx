@@ -123,7 +123,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
   const listening = capture.status === "listening" || capture.status === "connecting";
 
   const gate =
-    build === undefined || !picker.isSuccess
+    build === undefined || (!picker.isSuccess && !picker.isError)
       ? null
       : voiceGate({
           voiceEnabled: flags.voice_enabled,
@@ -131,6 +131,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
           isNative: Capacitor.isNativePlatform(),
           build,
           hasPlan: categories.length > 0,
+          loadFailed: picker.isError,
         });
 
   const onOrb = () => {
@@ -182,19 +183,31 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
             <Icon name="solar:microphone-bold" />
           </span>
           <h2 className="section-title">
-            {gate === "no-plan" ? "Make a budget first" : gate === "update-app" ? "Update the app" : "Voice log is off"}
+            {gate === "no-plan"
+              ? "Make a budget first"
+              : gate === "update-app"
+                ? "Update the app"
+                : gate === "load-failed"
+                  ? "Couldn't load your budget"
+                  : "Voice log is off"}
           </h2>
           <p className="voice-gate-text">
             {gate === "no-plan"
               ? "Voice log puts what you say into your budget items, so this cycle needs a plan."
               : gate === "update-app"
                 ? "Update AlloCat from the Play Store to use Voice log."
-                : "Voice log is switched off for now. Try again later."}
+                : gate === "load-failed"
+                  ? "Voice log needs your budget items. Try again."
+                  : "Voice log is switched off for now. Try again later."}
           </p>
           {gate === "no-plan" ? (
             <Link className="btn btn--primary" href="/budget">
               Go to Budget
             </Link>
+          ) : gate === "load-failed" ? (
+            <button type="button" className="btn btn--primary" onClick={() => void picker.refetch()}>
+              Try again
+            </button>
           ) : null}
         </div>
       ) : (

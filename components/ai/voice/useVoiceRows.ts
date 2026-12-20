@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { useQuickLogSpend } from "@/lib/hooks/useDashboard";
 import { useAddBudgetItem } from "@/lib/hooks/useBudget";
 import { useDeleteSms } from "@/lib/hooks/useSmsTransactions";
@@ -30,7 +30,10 @@ export function useVoiceRows() {
     rowsRef.current = rows;
   }, [rows]);
 
-  const replace = useCallback((spends: VoiceSpend[]) => dispatch({ type: "replace", spends }), []);
+  const replace = useCallback(
+    (spends: VoiceSpend[], sessionId: string) => dispatch({ type: "replace", spends, sessionId }),
+    [],
+  );
 
   const setCategory = useCallback(
     (key: string, categoryId: string) => dispatch({ type: "category", key, categoryId }),
@@ -95,11 +98,14 @@ export function useVoiceRows() {
     [deleteTxn, haptic],
   );
 
-  /** Spends the model must not return again (allocated or being allocated). */
-  const allocatedSummary = useMemo(
-    () => rows.filter((r) => r.state !== "idle").map((r) => ({ name: r.name, amount: r.amount })),
-    [rows],
+  /** This recording's spends the model must not return again (allocated or being allocated). */
+  const allocatedFor = useCallback(
+    (sessionId: string) =>
+      rowsRef.current
+        .filter((r) => r.state !== "idle" && r.sessionId === sessionId)
+        .map((r) => ({ name: r.name, amount: r.amount })),
+    [],
   );
 
-  return { rows, replace, allocate, undo, setCategory, allocatedSummary };
+  return { rows, replace, allocate, undo, setCategory, allocatedFor };
 }

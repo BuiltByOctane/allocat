@@ -58,7 +58,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
   const { code: currency } = useCurrency();
   const fmt = useFormatCurrency();
   const haptic = useHaptic();
-  const { rows, replace, allocate, undo, setCategory, allocatedSummary } = useVoiceRows();
+  const { rows, replace, allocate, undo, setCategory, allocatedFor } = useVoiceRows();
   const [parseFailed, setParseFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const parseSeq = useRef(0);
@@ -73,10 +73,6 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
     () => items.map((i) => ({ id: i.id, name: i.itemName, category: i.categoryName })),
     [items],
   );
-  const allocatedRef = useRef(allocatedSummary);
-  useEffect(() => {
-    allocatedRef.current = allocatedSummary;
-  }, [allocatedSummary]);
 
   const onCommitted = useCallback(
     async (transcript: string, sessionId: string) => {
@@ -89,7 +85,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
             sessionId,
             transcript,
             items: candidates,
-            allocated: allocatedRef.current,
+            allocated: allocatedFor(sessionId),
             currency,
           }),
         });
@@ -101,12 +97,12 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
         }
         const data = (await res.json()) as { spends: VoiceSpend[] };
         setParseFailed(false);
-        replace(data.spends);
+        replace(data.spends, sessionId);
       } catch {
         if (seq === parseSeq.current) setParseFailed(true);
       }
     },
-    [candidates, currency, replace],
+    [candidates, currency, replace, allocatedFor],
   );
 
   const capture = useVoiceCapture({ onCommitted });

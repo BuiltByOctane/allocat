@@ -1,43 +1,62 @@
 import "server-only";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { VOICE_LIMITS } from "@/lib/ai/voice/spends";
 
 /**
- * Voice log sessions, in memory per server instance. A session is opened when
- * the ElevenLabs token is minted and caps how many Claude parses it can make,
- * so one recording cannot fan out into unbounded model calls. Like the burst
- * limiter, this is per instance: good enough to stop runaway loops, not a
- * billing meter.
+ * Voice log sessions. The id is signed (user, expiry, nonce) so any server
+ * instance can verify it: the session and parse requests may land on
+ * different instances. The parse counter is per instance (in memory), a
+ * best-effort cap that stops runaway loops and never refuses a valid session
+ * just because this instance did not mint it.
  */
 const TTL_MS = 5 * 60_000;
 
-interface VoiceSession {
-  userId: string;
-  parses: number;
-  expiresAt: number;
+/** Process-local fallback when no secret is configured (single instance only). */
+const LOCAL_SECRET = randomBytes(32).toString("hex");
+
+function secret(): string {
+  return process.env.VOICE_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || LOCAL_SECRET;
 }
 
-const sessions = new Map<string, VoiceSession>();
+function sign(userId: string, exp: number, nonce: string): string {
+  return createHmac("sha256", secret()).update(`${userId}.${exp}.${nonce}`).digest("base64url");
+}
+
+const counts = new Map<string, { parses: number; expiresAt: number }>();
 
 function sweep(now: number) {
-  for (const [id, s] of sessions) if (s.expiresAt <= now) sessions.delete(id);
+  for (const [id, c] of counts) if (c.expiresAt <= now) counts.delete(id);
 }
 
 export function openVoiceSession(userId: string): string {
-  const now = Date.now();
-  sweep(now);
-  const id = crypto.randomUUID();
-  sessions.set(id, { userId, parses: 0, expiresAt: now + TTL_MS });
-  return id;
+  const exp = Date.now() + TTL_MS;
+  const nonce = randomBytes(9).toString("base64url");
+  return `${exp}.${nonce}.${sign(userId, exp, nonce)}`;
+}
+
+function verify(sessionId: string, userId: string): number | null {
+  const [expText, nonce, sig] = sessionId.split(".");
+  const exp = Number(expText);
+  if (!Number.isFinite(exp) || !nonce || !sig) return null;
+  const expected = Buffer.from(sign(userId, exp, nonce));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  if (exp <= Date.now()) return null;
+  return exp;
 }
 
 export function takeParse(sessionId: string, userId: string): boolean {
-  const s = sessions.get(sessionId);
-  if (!s || s.userId !== userId) return false;
-  if (s.expiresAt <= Date.now()) {
-    sessions.delete(sessionId);
-    return false;
-  }
-  if (s.parses >= VOICE_LIMITS.parsesPerSession) return false;
-  s.parses += 1;
+  const exp = verify(sessionId, userId);
+  if (exp === null) return false;
+  const now = Date.now();
+  sweep(now);
+  const c = counts.get(sessionId) ?? { parses: 0, expiresAt: exp };
+  if (c.parses >= VOICE_LIMITS.parsesPerSession) return false;
+  c.parses += 1;
+  counts.set(sessionId, c);
   return true;
+}
+
+export function __resetVoiceSessionsForTests(): void {
+  counts.clear();
 }

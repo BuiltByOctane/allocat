@@ -15,6 +15,7 @@ import type { VoiceCandidateItem, VoiceSpend } from "@/lib/ai/voice/spends";
 import { useVoiceCapture, type CaptureError } from "./useVoiceCapture";
 import { useVoiceRows } from "./useVoiceRows";
 import { voiceGate } from "./voiceGate";
+import { createCoalescer } from "./coalesce";
 import { VoiceRow } from "./VoiceRow";
 
 const ERROR_TEXT: Record<CaptureError, string> = {
@@ -59,9 +60,9 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
   const fmt = useFormatCurrency();
   const haptic = useHaptic();
   const { rows, replace, allocate, undo, setCategory, allocatedFor } = useVoiceRows();
-  const [parseFailed, setParseFailed] = useState(false);
+  /** Parse trouble to show under the orb: a failed read, or the recording used its reads. */
+  const [parseNotice, setParseNotice] = useState<"failed" | "full" | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const parseSeq = useRef(0);
 
   const items = useMemo(() => picker.data?.items ?? [], [picker.data]);
   const categories = useMemo(
@@ -74,9 +75,8 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
     [items],
   );
 
-  const onCommitted = useCallback(
-    async (transcript: string, sessionId: string) => {
-      const seq = ++parseSeq.current;
+  const parse = useCallback(
+    async ({ transcript, sessionId }: { transcript: string; sessionId: string }) => {
       try {
         const res = await fetch("/api/ai/voice/parse", {
           method: "POST",
@@ -89,21 +89,35 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
             currency,
           }),
         });
-        if (seq !== parseSeq.current) return;
-        if (res.status === 429) return; // this recording used its reads; keep what we have
+        if (res.status === 429) {
+          setParseNotice("full");
+          return;
+        }
         if (!res.ok) {
-          setParseFailed(true);
+          setParseNotice("failed");
           return;
         }
         const data = (await res.json()) as { spends: VoiceSpend[] };
-        setParseFailed(false);
+        setParseNotice(null);
         replace(data.spends, sessionId);
       } catch {
-        if (seq === parseSeq.current) setParseFailed(true);
+        setParseNotice("failed");
       }
     },
     [candidates, currency, replace, allocatedFor],
   );
+
+  // One parse at a time; phrases said meanwhile collapse into the newest
+  // transcript (which already contains them).
+  const parseRef = useRef(parse);
+  useEffect(() => {
+    parseRef.current = parse;
+  }, [parse]);
+  const pushParseRef = useRef<((v: { transcript: string; sessionId: string }) => void) | null>(null);
+  const onCommitted = useCallback((transcript: string, sessionId: string) => {
+    pushParseRef.current ??= createCoalescer((v: { transcript: string; sessionId: string }) => parseRef.current(v));
+    pushParseRef.current({ transcript, sessionId });
+  }, []);
 
   const capture = useVoiceCapture({ onCommitted });
   const listening = capture.status === "listening" || capture.status === "connecting";
@@ -123,7 +137,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
     haptic.light();
     if (listening) capture.stop();
     else {
-      setParseFailed(false);
+      setParseNotice(null);
       void capture.start();
     }
   };
@@ -220,9 +234,11 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
               <p className="voice-error" role="alert">
                 {ERROR_TEXT[capture.error]}
               </p>
-            ) : parseFailed ? (
+            ) : parseNotice ? (
               <p className="voice-error" role="alert">
-                Couldn&apos;t read that. Try again.
+                {parseNotice === "full"
+                  ? "That's a lot in one go. Stop and start again."
+                  : "Couldn't read that. Try again."}
               </p>
             ) : null}
           </div>

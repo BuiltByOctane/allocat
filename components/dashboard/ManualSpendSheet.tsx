@@ -224,7 +224,7 @@ export function ManualSpendSheet({
     loggingRef.current = true;
     setError(null);
     try {
-      const res = await spend.mutateAsync({
+      const { result: res } = await spend.mutateAsync({
         itemId: chosenItem,
         amount: parsedAmount,
         label: labelTrimmed || null,

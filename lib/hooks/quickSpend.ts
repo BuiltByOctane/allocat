@@ -8,6 +8,13 @@ type EnqueueFn = (
   item: Omit<SyncQueueItem, "id" | "retries" | "status" | "createdAt">,
 ) => Promise<void>;
 
+/** What logging a spend produced: the item's new numbers (null when the item
+ * was not in IDB) and the ledger row's id, which Undo deletes. */
+export interface QuickSpendOutcome {
+  result: QuickSpendResult | null;
+  txnId: string;
+}
+
 export interface QuickSpendResult {
   itemName: string;
   remaining: number;
@@ -38,7 +45,7 @@ async function resolveItemId(itemId: string): Promise<string> {
 export async function applyQuickSpend(
   input: { itemId: string; amount: number; label?: string | null },
   deps: { enqueue: EnqueueFn },
-): Promise<QuickSpendResult | null> {
+): Promise<QuickSpendOutcome> {
   const { amount, label } = input;
   const { enqueue } = deps;
   const db = getDB();
@@ -84,9 +91,9 @@ export async function applyQuickSpend(
   });
   // Ledger record only - the PAYMENT above already bumps actual_amount, so the
   // manual transaction's server insert must NOT re-apply the spend.
-  await writeManualTransaction(
+  const { txnId } = await writeManualTransaction(
     { budgetItemId: itemId, amount, currency, label: label ?? null },
     { enqueue },
   );
-  return result;
+  return { result, txnId };
 }

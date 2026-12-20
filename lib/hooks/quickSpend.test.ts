@@ -76,7 +76,7 @@ describe("applyQuickSpend", () => {
 
     const res = await applyQuickSpend({ itemId: "real_1", amount: 25 }, { enqueue });
 
-    expect(res).toMatchObject({ actual: 35, remaining: 65, planned: 100 });
+    expect(res.result).toMatchObject({ actual: 35, remaining: 65, planned: 100 });
     expect(dbStub.budget_items.rows[0].actual_amount).toBe(35);
     expect(enqueue).toHaveBeenCalledTimes(1);
     expect(enqueue).toHaveBeenCalledWith(
@@ -98,7 +98,7 @@ describe("applyQuickSpend", () => {
 
     const res = await applyQuickSpend({ itemId: "temp_a", amount: 40 }, { enqueue });
 
-    expect(res).toMatchObject({ actual: 40 });
+    expect(res.result).toMatchObject({ actual: 40 });
     expect(dbStub.budget_items.rows[0].actual_amount).toBe(40);
     expect(enqueue).toHaveBeenCalledWith(
       expect.objectContaining({ operation: "PAYMENT", payload: { itemId: "real_a", amount: 40 } }),
@@ -125,7 +125,7 @@ describe("applyQuickSpend", () => {
 
     const res = await applyQuickSpend({ itemId: "temp_b", amount: 15 }, { enqueue });
 
-    expect(res).toMatchObject({ actual: 15 });
+    expect(res.result).toMatchObject({ actual: 15 });
     expect(items.rows[0]).toMatchObject({ id: "real_b", actual_amount: 15 });
     expect(enqueue).toHaveBeenCalledWith(
       expect.objectContaining({ payload: { itemId: "real_b", amount: 15 } }),
@@ -142,10 +142,22 @@ describe("applyQuickSpend", () => {
 
     const res = await applyQuickSpend({ itemId: "real_x", amount: 5 }, { enqueue });
 
-    expect(res).toBeNull();
+    expect(res.result).toBeNull();
+    expect(res.txnId).toBe("temp_txn");
     const payments = (enqueue.mock.calls as unknown[][]).filter(
       ([q]) => (q as { operation: string }).operation === "PAYMENT",
     );
     expect(payments).toHaveLength(1);
+  });
+
+  it("returns the ledger row id so the spend can be undone", async () => {
+    dbStub = {
+      profiles: makeTable([]),
+      id_map: makeTable([], "tempId"),
+      budget_items: makeTable([item("real_1")]),
+    };
+    const res = await applyQuickSpend({ itemId: "real_1", amount: 240, label: "Coffee" }, { enqueue: vi.fn(async () => {}) });
+    expect(res.txnId).toBe("temp_txn");
+    expect(res.txnId.startsWith("temp_")).toBe(true);
   });
 });

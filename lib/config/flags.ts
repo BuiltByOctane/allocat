@@ -18,6 +18,8 @@ export interface AppFlags {
   analytics_enabled: boolean;
   /** Festive decorations (no date window - switch off here after the season). Kill switch - defaults on. */
   festive_enabled: boolean;
+  /** Voice log in the AI tab (ElevenLabs speech to text + Claude). Kill switch - defaults on. */
+  voice_enabled: boolean;
 }
 
 export const DEFAULT_FLAGS: AppFlags = {
@@ -26,6 +28,7 @@ export const DEFAULT_FLAGS: AppFlags = {
   daily_ai_messages: 30,
   analytics_enabled: true,
   festive_enabled: true,
+  voice_enabled: true,
 };
 
 export const FLAG_KEYS = Object.keys(DEFAULT_FLAGS) as Array<keyof AppFlags>;

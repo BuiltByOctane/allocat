@@ -27,6 +27,10 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "Festive decorations",
     hint: "Christmas theme: red tab highlight, Santa hat on the Home budget card, drifting app backdrop. No date window, so turn it off here when the season ends. Users can also turn them off in Profile.",
   },
+  voice_enabled: {
+    label: "Voice log",
+    hint: "Off shows \"Voice log is switched off\" in the AI tab and refuses new ElevenLabs sessions. Use if speech-to-text spend runs away.",
+  },
 };
 
 export function ConfigForm({

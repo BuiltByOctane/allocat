@@ -34,3 +34,17 @@ describe("parseFlags", () => {
     expect(parseFlags({ evil: true })).toEqual(DEFAULT_FLAGS);
   });
 });
+
+describe("voice_enabled flag", () => {
+  it("defaults to on", () => {
+    expect(parseFlags({}).voice_enabled).toBe(true);
+  });
+
+  it("can be switched off", () => {
+    expect(parseFlags({ voice_enabled: false }).voice_enabled).toBe(false);
+  });
+
+  it("ignores a non-boolean value", () => {
+    expect(parseFlags({ voice_enabled: "no" }).voice_enabled).toBe(true);
+  });
+});

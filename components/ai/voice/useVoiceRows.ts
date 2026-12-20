@@ -37,19 +37,24 @@ export function useVoiceRows() {
     [],
   );
 
-  /** `targetName` is the matched item's name (shown as "Allocated to …"). */
+  /**
+   * `targetName` is the matched item's name (shown as "Allocated to ...");
+   * `categoryId` is the preselected category for a new item when the user did
+   * not pick one.
+   */
   const allocate = useCallback(
-    async (key: string, targetName: string) => {
+    async (key: string, targetName: string, categoryId?: string) => {
       const row = rowsRef.current.find((r) => r.key === key);
       if (!row || row.state !== "idle" || inFlight.current.has(key)) return;
-      if (!row.itemId && !row.createCategoryId) return;
+      const createIn = row.createCategoryId ?? categoryId;
+      if (!row.itemId && !createIn) return;
       inFlight.current.add(key);
       dispatch({ type: "pending", key });
       try {
         let itemId = row.itemId;
         if (!itemId) {
           const created = await addItem.mutateAsync({
-            categoryId: row.createCategoryId!,
+            categoryId: createIn!,
             name: row.name,
             planned: 0,
             month: period.month,

@@ -8,6 +8,7 @@ import { useHaptic } from "@/lib/hooks/useHaptic";
 import ChatInput from "./ChatInput";
 import ChatMessage from "./ChatMessage";
 import SuggestedPrompts from "./SuggestedPrompts";
+import VoiceScreen from "./voice/VoiceScreen";
 import { useChat } from "./useChat";
 
 const BUDGET_PROMPT = "Help me plan my budget for this month.";
@@ -20,12 +21,14 @@ function formatTime(date: Date) {
  * AlloCat AI tab (allocat-design chat-modes.html → chat.html). With no
  * conversation it shows the modes screen (Chat, Voice log, Bill log, Budget
  * planning); a mode opens the conversation view, whose composer is pinned
- * above the soft keyboard while only the message list scrolls. Voice log and
- * Bill log are listed as coming soon until those features exist.
+ * above the soft keyboard while only the message list scrolls. Voice log
+ * opens its own screen (./voice/VoiceScreen); Bill log is listed as coming
+ * soon until it exists.
  */
 export default function ChatScreen() {
   const { messages, isStreaming, startedAt, sendMessage, reset } = useChat();
   const [open, setOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [input, setInput] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
   const haptic = useHaptic();
@@ -47,6 +50,8 @@ export default function ChatScreen() {
     setOpen(false);
   };
 
+  if (voiceOpen) return <VoiceScreen onBack={() => setVoiceOpen(false)} />;
+
   if (!open && messages.length === 0) {
     return (
       <Page tabbed>
@@ -63,14 +68,21 @@ export default function ChatScreen() {
               </button>
             </li>
             <li>
-              <div className="card mode-card is-soon" aria-disabled="true">
+              <button
+                type="button"
+                className="card mode-card"
+                id="ai-mode-voice"
+                onClick={() => {
+                  haptic.light();
+                  setVoiceOpen(true);
+                }}
+              >
                 <span className="row-icon tone-pink">
                   <Icon name="solar:microphone-bold" />
                 </span>
-                <span className="mode-card-soon">Soon</span>
                 <span className="card-title">Voice log</span>
                 <span className="mode-card-text">Say what you spent</span>
-              </div>
+              </button>
             </li>
             <li>
               <div className="card mode-card is-soon" aria-disabled="true">

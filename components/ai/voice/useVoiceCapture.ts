@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeConnection } from "@elevenlabs/client";
+import { track } from "@/lib/analytics/client";
 
 export type CaptureStatus = "idle" | "connecting" | "listening" | "stopped" | "error";
 export type CaptureError = "mic-denied" | "busy" | "offline" | "failed";
@@ -122,6 +123,7 @@ export function useVoiceCapture(opts: { onCommitted(transcript: string, sessionI
       conn.on(RealtimeEvents.SESSION_STARTED, () => {
         if (connRef.current !== conn) return;
         setStatus("listening");
+        track("voice_session_started");
         timers.current.max = setTimeout(stop, maxSeconds * 1000);
         armSilence();
       });

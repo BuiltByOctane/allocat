@@ -9,7 +9,7 @@ export const metadata = {
   alternates: { canonical: "https://allocat.xyz/legal/privacy-policy" },
 };
 
-const UPDATED = "6 October 2026";
+const UPDATED = "20 December 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -57,6 +57,7 @@ export default function PrivacyPolicyPage() {
           <a className="chip-filter" href="#use">How we use data</a>
           <a className="chip-filter" href="#analytics">Analytics</a>
           <a className="chip-filter" href="#ai">AI features</a>
+          <a className="chip-filter" href="#voice">Voice log</a>
           <a className="chip-filter" href="#payments">Payments</a>
           <a className="chip-filter" href="#notifications">Notifications</a>
           <a className="chip-filter" href="#choices">Deletion</a>
@@ -217,6 +218,23 @@ export default function PrivacyPolicyPage() {
           messages to any AI provider. This data is used only to produce the
           feature you asked for; it is not used for advertising or marketing, and
           we do not sell it.
+        </p>
+      </Section>
+
+      <Section id="voice" title="Voice log">
+        <p>
+          Voice log lets you say what you spent instead of typing it. It only
+          listens after you tap the orb and stops when you tap again, after a
+          minute, or after a few seconds of silence. While it listens, your
+          voice is streamed to <strong>ElevenLabs</strong> to turn speech into
+          text, and that text, with the names of your current budget items, is
+          sent to <strong>Anthropic</strong> (Claude) to pick out the spends.
+        </p>
+        <p>
+          AlloCat does not store your recording or the transcript. Only the
+          spends you confirm by tapping Allocate or Create are saved, like any
+          spend you log by hand. On Android, Voice log needs the microphone
+          permission, which the app asks for the first time you use it.
         </p>
       </Section>
 

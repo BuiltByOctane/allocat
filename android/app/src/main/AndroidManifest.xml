@@ -93,6 +93,10 @@
          caught via the broadcast receiver and parsed on-device. The app never
          reads the existing SMS inbox, so READ_SMS is intentionally NOT declared. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <!-- Voice log (AI tab): the WebView asks for the microphone only when the
+         user taps the orb (Capacitor's bridge requests these at runtime). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- A dependency may pull in the advertising-ID permission. AlloCat runs no
          ads and does not use the advertising ID, so strip it from the merged

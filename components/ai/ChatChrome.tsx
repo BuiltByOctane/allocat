@@ -38,6 +38,15 @@ export function ChatHeader({
   );
 }
 
+/** The round "New chat" header action: starts the mode over, clearing what is there. */
+export function NewChatButton({ onClick, disabled, label = "New chat" }: { onClick(): void; disabled?: boolean; label?: string }) {
+  return (
+    <button type="button" className="chat-header-action" aria-label={label} disabled={disabled} onClick={onClick}>
+      <Icon name="solar:pen-new-square-linear" />
+    </button>
+  );
+}
+
 /** Big two-tone greeting: gradient "Hello, Name", muted question below. */
 export function ChatGreeting({ name, children }: { name: string; children: ReactNode }) {
   return (

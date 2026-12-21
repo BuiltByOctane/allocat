@@ -710,6 +710,6 @@
 
 /* The open conversation hides the tab bar (only the modes screen has it).
    Unlayered next to .tab-bar on purpose: a layered rule would lose to it. */
-html:has(.chat-screen) .tab-bar {
+html:has(.ai-mode:not([hidden]) .chat-screen) .tab-bar {
   display: none;
 }

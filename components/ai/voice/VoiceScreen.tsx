@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Icon } from "@/components/ui/Icon";
-import { ChatHeader } from "../ChatChrome";
+import { ChatHeader, NewChatButton } from "../ChatChrome";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
 import { useAllocatePicker } from "@/lib/hooks/useAllocatePicker";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
@@ -60,7 +60,17 @@ function useNativeBuild(): number | null | undefined {
  * spent, and allocate each spend picked up from it. See
  * docs/superpowers/specs/2026-12-20-voice-log-design.md.
  */
-export default function VoiceScreen({ onBack }: { onBack(): void }) {
+export default function VoiceScreen({
+  active = true,
+  onBack,
+  onNew,
+}: {
+  /** False while parked behind the hub: the mic stops, the rows stay. */
+  active?: boolean;
+  onBack(): void;
+  /** Clears the rows and starts Voice log over. */
+  onNew?(): void;
+}) {
   const flags = useAppFlags();
   const build = useNativeBuild();
   const picker = useAllocatePicker(true);
@@ -131,6 +141,11 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
 
   const capture = useVoiceCapture({ onCommitted });
   const listening = capture.status === "listening" || capture.status === "connecting";
+
+  // Parked behind the hub (back): never keep the mic open out of sight.
+  useEffect(() => {
+    if (!active && listening) capture.stop();
+  }, [active, listening, capture]);
   const refreshAccess = useRefreshAiAccess();
   const [premiumDismissed, setPremiumDismissed] = useState(false);
   const premiumOpen = capture.error === "premium" && !premiumDismissed;
@@ -196,7 +211,21 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
 
   return (
     <div className="chat-screen is-voice" data-no-ptr>
-      <ChatHeader onBack={onBack} />
+      <ChatHeader
+        onBack={onBack}
+        action={
+          onNew && rows.length > 0 ? (
+            <NewChatButton
+              label="New voice log"
+              disabled={listening}
+              onClick={() => {
+                haptic.light();
+                onNew();
+              }}
+            />
+          ) : null
+        }
+      />
 
       {gate && gate !== "ok" ? (
         <div className="voice-gate">

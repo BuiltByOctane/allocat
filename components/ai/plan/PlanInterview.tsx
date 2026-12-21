@@ -8,7 +8,7 @@ import { track } from "@/lib/analytics/client";
 import { addDays, toISODate } from "@/lib/budget/period";
 import { resolvePeriodIDB } from "@/lib/budget/periodIDB";
 import { LAST_QUESTION, composeSeed, type PlanQuestion, type PlanTarget } from "@/lib/ai/planner/questions";
-import { ChatGreeting, ChatHeader, PromptCards, useFirstName } from "../ChatChrome";
+import { ChatGreeting, ChatHeader, NewChatButton, PromptCards, useFirstName } from "../ChatChrome";
 import { PremiumSheet } from "../premium/PremiumSheet";
 import { loadSnapshot } from "../planner/useApplyCard";
 import { pendingQueue } from "../planner/chatStore";
@@ -35,9 +35,12 @@ const dayLabel = (iso: string) =>
  */
 export default function PlanInterview({
   onBack,
+  onNew,
   onDone,
 }: {
   onBack(): void;
+  /** Drops the answers and starts the interview over. */
+  onNew?(): void;
   onDone(seed: string, planToken: string): void;
 }) {
   const haptic = useHaptic();
@@ -138,7 +141,21 @@ export default function PlanInterview({
 
   return (
     <div className="chat-screen is-plan" data-no-ptr>
-      <ChatHeader onBack={onBack} />
+      <ChatHeader
+        onBack={onBack}
+        action={
+          onNew && phase.step !== "target" ? (
+            <NewChatButton
+              label="Start over"
+              disabled={phase.step === "loading"}
+              onClick={() => {
+                haptic.light();
+                onNew();
+              }}
+            />
+          ) : null
+        }
+      />
 
       <div className="chat-body plan-body">
         {phase.step === "target" ? (

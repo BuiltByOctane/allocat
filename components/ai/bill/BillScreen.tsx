@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@/components/ui/Icon";
-import { ChatGreeting, ChatHeader, PromptCards, useFirstName } from "../ChatChrome";
+import { ChatGreeting, ChatHeader, NewChatButton, PromptCards, useFirstName } from "../ChatChrome";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
@@ -99,7 +99,14 @@ async function postParse(body: Record<string, unknown>): Promise<{ parse: BillPa
  * upload a bank statement, and allocate what it picked up, grouped by budget
  * item. See docs/superpowers/specs/2026-12-21-bill-log-design.md.
  */
-export default function BillScreen({ onBack }: { onBack(): void }) {
+export default function BillScreen({
+  onBack,
+  onNew,
+}: {
+  onBack(): void;
+  /** Clears this conversation and starts Bill log over. */
+  onNew?(): void;
+}) {
   const flags = useAppFlags();
   const { code: currency } = useCurrency();
   const fmt = useFormatCurrency();
@@ -257,7 +264,21 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
 
   return (
     <div className="chat-screen is-bill" data-no-ptr>
-      <ChatHeader onBack={onBack} />
+      <ChatHeader
+        onBack={onBack}
+        action={
+          onNew && entries.length > 0 ? (
+            <NewChatButton
+              label="New bill log"
+              disabled={entries.some((e) => e.type === "reading")}
+              onClick={() => {
+                haptic.light();
+                onNew();
+              }}
+            />
+          ) : null
+        }
+      />
 
       {gate && gate !== "ok" ? (
         <div className="voice-gate">

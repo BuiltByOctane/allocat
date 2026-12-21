@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { createClient } from "@/lib/supabase/server";
 import { resolveServerPeriod, serverBudgetIdForPeriod } from "@/lib/server/budget-period";
 import { addDays } from "@/lib/budget/period";
-import { getDebtsContext, getGoalsContext, getNetWorthContext } from "@/lib/actions/ai-chat";
+import { getDebtsContext, getNetWorthContext } from "@/lib/actions/ai-chat";
 import type { OwnedData } from "@/lib/ai/planner/changes";
 
 /**
@@ -299,8 +299,18 @@ export async function runReadTool(name: string, input: unknown, ctx: ReadCtx): P
       }
       case "search_spends":
         return { content: JSON.stringify(await searchSpends(ctx, i)), isError: false };
-      case "get_goals":
-        return { content: await getGoalsContext(), isError: false };
+      case "get_goals": {
+        // Ids so goal changes can be proposed; progress text from the shared context builder.
+        const { data } = await ctx.supabase
+          .from("assets")
+          .select("id, name, value, target_amount")
+          .eq("user_id", ctx.userId)
+          .eq("is_goal", true)
+          .is("achieved_at", null);
+        for (const g of data ?? []) ctx.owned.goals[g.id] = { name: g.name, target: Number(g.target_amount) || 0 };
+        const goals = (data ?? []).map((g) => ({ id: g.id, name: g.name, saved: Number(g.value) || 0, target: Number(g.target_amount) || 0 }));
+        return { content: JSON.stringify({ goals }), isError: false };
+      }
       case "get_debts":
         return { content: await getDebtsContext(), isError: false };
       case "get_net_worth":

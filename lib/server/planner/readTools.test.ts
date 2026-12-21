@@ -12,7 +12,6 @@ vi.mock("@/lib/server/budget-period", () => ({
   serverBudgetIdForPeriod: async (_s: unknown, _u: string, p: { budgetId: string | null }) => p.budgetId,
 }));
 vi.mock("@/lib/actions/ai-chat", () => ({
-  getGoalsContext: async () => "goals text",
   getDebtsContext: async () => "debts text",
   getNetWorthContext: async () => "net worth text",
 }));
@@ -135,6 +134,12 @@ describe("runReadTool", () => {
   it("get_cycle_history caps at 12 cycles", async () => {
     const r = JSON.parse((await runReadTool("get_cycle_history", { n: 50 }, ctx)).content);
     expect(r.cycles.length).toBeLessThanOrEqual(12);
+  });
+
+  it("lists goals with ids", async () => {
+    expect(JSON.parse((await runReadTool("get_goals", {}, ctx)).content)).toEqual({
+      goals: [{ id: "g1", name: "Bike", saved: 0, target: 90000 }],
+    });
   });
 
   it("passes the context texts through for goals, debts and net worth", async () => {

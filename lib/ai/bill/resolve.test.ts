@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { resolveLines } from "./resolve";
+import { billLine, candidates, dec, nov } from "./testFixtures";
+import type { BillLine } from "./lines";
+
+function run(lines: BillLine[]) {
+  return resolveLines({ docType: "statement", merchant: null, lines }, [nov, dec], candidates, "2026-12-21", 1);
+}
+
+describe("resolveLines", () => {
+  it("puts each line in its own cycle's item of the same name", () => {
+    const [a, b] = run([billLine({ date: "2026-11-05" }), billLine({ date: "2026-12-05" })]);
+    expect(a.cycle?.budgetId).toBe("b-nov");
+    expect(a.itemId).toBe("nov-groc");
+    expect(b.cycle?.budgetId).toBe("b-dec");
+    expect(b.itemId).toBe("dec-groc");
+  });
+
+  it("makes a new item when the cycle lacks the candidate", () => {
+    const [a] = run([billLine({ date: "2026-11-05", candidateId: null, newItemName: "Cleaning" })]);
+    expect(a.cycle?.budgetId).toBe("b-nov");
+    expect(a.itemId).toBeNull();
+    expect(a.notLogged).toBeNull();
+  });
+
+  it("marks a line with no budget for its date", () => {
+    const [a] = run([billLine({ date: "2026-10-12" })]);
+    expect(a.cycle).toBeNull();
+    expect(a.noBudgetLabel).toEqual({ month: 10, year: 2026 });
+  });
+
+  it("does not log card bills, own transfers and reversed payments", () => {
+    const out = run([
+      billLine({ kind: "card_bill" }),
+      billLine({ kind: "self_transfer" }),
+      billLine({ kind: "reversed" }),
+    ]);
+    expect(out.map((l) => l.notLogged)).toEqual(["card_bill", "self_transfer", "reversed"]);
+  });
+
+  it("logs investments and loans only against a matching item", () => {
+    const out = run([
+      billLine({ kind: "investment", candidateId: "c2", date: "2026-12-05" }),
+      billLine({ kind: "investment", candidateId: "c2", date: "2026-11-05" }),
+      billLine({ kind: "loan", candidateId: "c3", date: "2026-12-05" }),
+      billLine({ kind: "loan", candidateId: null, date: "2026-12-05" }),
+    ]);
+    expect(out[0].itemId).toBe("dec-sip");
+    expect(out[0].notLogged).toBeNull();
+    expect(out[1].notLogged).toBe("no_savings_item");
+    expect(out[2].notLogged).toBe("no_loan_item");
+    expect(out[3].notLogged).toBe("no_loan_item");
+  });
+
+  it("fills a missing date from the fallback", () => {
+    const [a] = run([billLine({ date: null })]);
+    expect(a.date).toBe("2026-12-21");
+    expect(a.cycle?.budgetId).toBe("b-dec");
+  });
+});

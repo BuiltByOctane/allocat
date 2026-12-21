@@ -8,6 +8,7 @@ import {
   type CaptureState,
   type ScribeConn,
 } from "./captureController";
+import type { VoiceLanguageCode } from "@/lib/ai/voice/languages";
 
 export type { CaptureError, CaptureStatus } from "./captureController";
 
@@ -25,10 +26,11 @@ const deps: CaptureDeps = {
   async loadScribe() {
     const { Scribe, CommitStrategy, RealtimeEvents } = await import("@elevenlabs/client");
     return {
-      connect: (token: string) =>
+      connect: (token: string, languageCode?: string) =>
         Scribe.connect({
           token,
           modelId: "scribe_v2_realtime",
+          ...(languageCode ? { languageCode } : {}),
           commitStrategy: CommitStrategy.VAD,
           vadSilenceThresholdSecs: 1,
           microphone: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -67,8 +69,8 @@ export function useVoiceCapture(opts: { onCommitted(transcript: string, sessionI
     };
   }, []);
 
-  const start = useCallback(async () => {
-    await ctlRef.current?.start();
+  const start = useCallback(async (language?: VoiceLanguageCode) => {
+    await ctlRef.current?.start(language);
   }, []);
   const stop = useCallback(() => ctlRef.current?.stop(), []);
 

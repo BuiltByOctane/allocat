@@ -7,6 +7,8 @@
  * connecting and dispose() (screen left) cancel the start before any mic or
  * socket opens.
  */
+import type { VoiceLanguageCode } from "@/lib/ai/voice/languages";
+
 export type CaptureStatus = "idle" | "connecting" | "listening" | "stopped" | "error";
 export type CaptureError = "mic-denied" | "busy" | "offline" | "failed" | "premium";
 
@@ -25,7 +27,8 @@ export interface ScribeConn {
 }
 
 export interface ScribeLib {
-  connect(token: string): ScribeConn;
+  /** languageCode: an ISO-639-1 code, or undefined to let Scribe detect it. */
+  connect(token: string, languageCode?: string): ScribeConn;
   events: {
     SESSION_STARTED: string;
     PARTIAL_TRANSCRIPT: string;
@@ -109,7 +112,7 @@ export class VoiceCaptureController {
     return this.state.status === "connecting" || this.state.status === "listening";
   }
 
-  async start(): Promise<void> {
+  async start(language: VoiceLanguageCode = "auto"): Promise<void> {
     if (this.disposed || this.busy) return;
     // A previous recording may still be flushing its last phrase.
     if (this.conn) this.closeNow();
@@ -155,7 +158,7 @@ export class VoiceCaptureController {
     const ev = lib.events;
     let conn: ScribeConn;
     try {
-      conn = lib.connect(token);
+      conn = lib.connect(token, language === "auto" ? undefined : language);
     } catch (e) {
       this.fail(isMicDenied(e) ? "mic-denied" : "failed");
       return;

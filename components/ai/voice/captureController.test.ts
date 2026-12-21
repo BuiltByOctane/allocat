@@ -130,6 +130,18 @@ describe("VoiceCaptureController", () => {
     expect(last().transcript).toBe("240 on coffee and 90 for the metro");
   });
 
+  it("passes the chosen language to Scribe, and none for auto", async () => {
+    const a = setup();
+    await a.ctl.start("ml");
+    expect(a.connect).toHaveBeenCalledWith("t", "ml");
+    const b = setup();
+    await b.ctl.start();
+    expect(b.connect).toHaveBeenCalledWith("t", undefined);
+    const c = setup();
+    await c.ctl.start("auto");
+    expect(c.connect).toHaveBeenCalledWith("t", undefined);
+  });
+
   it("maps a 402 from the session route to premium", async () => {
     const { ctl, last } = setup({ fetchSession: vi.fn(async () => new Response("", { status: 402 })) });
     await ctl.start();

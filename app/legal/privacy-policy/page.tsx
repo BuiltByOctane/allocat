@@ -9,7 +9,7 @@ export const metadata = {
   alternates: { canonical: "https://allocat.xyz/legal/privacy-policy" },
 };
 
-const UPDATED = "20 December 2026";
+const UPDATED = "21 December 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -58,6 +58,7 @@ export default function PrivacyPolicyPage() {
           <a className="chip-filter" href="#analytics">Analytics</a>
           <a className="chip-filter" href="#ai">AI features</a>
           <a className="chip-filter" href="#voice">Voice log</a>
+          <a className="chip-filter" href="#bill">Bill log</a>
           <a className="chip-filter" href="#payments">Payments</a>
           <a className="chip-filter" href="#notifications">Notifications</a>
           <a className="chip-filter" href="#choices">Deletion</a>
@@ -235,6 +236,27 @@ export default function PrivacyPolicyPage() {
           spends you confirm by tapping Allocate or Create are saved, like any
           spend you log by hand. On Android, Voice log needs the microphone
           permission, which the app asks for the first time you use it.
+        </p>
+      </Section>
+
+      <Section id="bill" title="Bill log">
+        <p>
+          Bill log reads a bill or a bank statement you choose to upload, or a
+          photo you take. A bill photo is shrunk on your device (which also
+          removes its location and camera details) and sent to{" "}
+          <strong>Anthropic</strong> (Claude), with the names of your budget
+          items, to read its lines. PDF and CSV files are opened on your device
+          and only their text is sent; account, card, reference and phone
+          numbers are cut to their last four digits and email addresses are
+          removed before anything leaves your device. A scanned PDF with no
+          text is sent as page images.
+        </p>
+        <p>
+          If a statement PDF is locked, you type its password in the app. It is
+          used on your device to open the file and is never stored or sent.
+          AlloCat does not store your files or what was read from them; only the
+          spends you confirm by tapping Allocate or Create are saved, with the
+          date from the bill or statement.
         </p>
       </Section>
 

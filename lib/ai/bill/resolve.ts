@@ -46,7 +46,16 @@ export function resolveLines(
       cycle && candidate
         ? cycle.items.find((i) => same(i.name, candidate.name) && same(i.categoryName, candidate.category))
         : undefined;
-    const itemId = item?.id ?? null;
+    // The model only sees the current and previous cycles' items, so a line
+    // dated in an older cycle asks for an item that cycle may already have.
+    // Reuse it by name (same category first) instead of making a duplicate.
+    const newName = line.newItemName;
+    const existing =
+      !item && cycle && newName
+        ? (cycle.items.find((i) => same(i.name, newName) && same(i.categoryName, line.category)) ??
+          cycle.items.find((i) => same(i.name, newName)))
+        : undefined;
+    const itemId = item?.id ?? existing?.id ?? null;
 
     let notLogged: NotLoggedReason | null = null;
     if (line.kind === "card_bill" || line.kind === "self_transfer" || line.kind === "reversed") notLogged = line.kind;

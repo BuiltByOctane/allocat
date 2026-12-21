@@ -23,6 +23,17 @@ describe("resolveLines", () => {
     expect(a.notLogged).toBeNull();
   });
 
+  it("reuses an item the line's cycle already has when the model asks for it as new", () => {
+    // The model only sees the current and previous cycles' items, so an item
+    // that lives only in an older cycle comes back as a "new" name.
+    const [a, b] = run([
+      billLine({ date: "2026-11-05", candidateId: null, newItemName: " groceries ", category: "Needs" }),
+      billLine({ date: "2026-11-05", candidateId: null, newItemName: "Groceries", category: "Wants" }),
+    ]);
+    expect(a.itemId).toBe("nov-groc");
+    expect(b.itemId).toBe("nov-groc");
+  });
+
   it("marks a line with no budget for its date", () => {
     const [a] = run([billLine({ date: "2026-10-12" })]);
     expect(a.cycle).toBeNull();

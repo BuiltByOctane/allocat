@@ -144,7 +144,7 @@
    (--keyboard-inset, components/pwa/KeyboardInset.tsx) while typing. */
 
 .chat-screen {
-  --chat-top: calc(env(safe-area-inset-top, 0px) + 94px);
+  --chat-top: calc(env(safe-area-inset-top, 0px) + 52px);
   --chat-tab-clear: max(12px, calc(var(--safe-bottom) + 8px));
   position: fixed;
   top: 0;
@@ -163,7 +163,7 @@
   }
 }
 
-/* ---------- Glass nav bar: centred avatar, mode badge, name below ---------- */
+/* ---------- Glass nav bar: back, centred logo, optional action ---------- */
 
 .chat-header {
   position: absolute;
@@ -173,8 +173,9 @@
   z-index: 6;
   display: grid;
   grid-template-columns: 44px 1fr 44px;
-  align-items: start;
-  padding: calc(env(safe-area-inset-top, 0px) + 6px) var(--gutter) 10px;
+  align-items: center;
+  height: var(--chat-top);
+  padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
   background: var(--bar-bg);
   -webkit-backdrop-filter: var(--glass-thick-blur);
   backdrop-filter: var(--glass-thick-blur);
@@ -187,7 +188,6 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-top: 4px;
   border-radius: 50%;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -211,10 +211,9 @@
 }
 
 .chat-header-action {
-  width: 36px;
-  height: 36px;
-  margin-top: 8px;
-  font-size: 19px;
+  width: 34px;
+  height: 34px;
+  font-size: 18px;
   color: var(--text);
   box-shadow: inset 0 0 0 1.5px var(--fill-strong);
   transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
@@ -230,11 +229,8 @@
 }
 
 .chat-peer {
-  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
+  justify-content: center;
 }
 
 .chat-avatar {
@@ -242,58 +238,19 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 48px;
-  height: 48px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   color: #fff;
   background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 65%, #fff), var(--brand));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 16px -8px color-mix(in srgb, var(--brand) 70%, transparent);
+    0 4px 12px -6px color-mix(in srgb, var(--brand) 70%, transparent);
 }
 
 .chat-avatar svg {
-  width: 26px;
-  height: 28px;
-}
-
-/* Mode as a small pill on the avatar's top-right, like a plan badge. */
-.chat-avatar-badge {
-  position: absolute;
-  top: -4px;
-  left: calc(100% - 14px);
-  padding: 2px 8px;
-  border-radius: 100px;
-  white-space: nowrap;
-  font-size: 11px;
-  line-height: 15px;
-  font-weight: 600;
-  color: var(--text);
-  background: var(--raised);
-  box-shadow:
-    0 0 0 0.5px var(--separator),
-    0 2px 6px rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="dark"] .chat-avatar-badge {
-  background: var(--fill-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-
-.chat-peer-name {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-}
-
-.chat-peer-name.is-status {
-  font-weight: 500;
-  color: var(--muted);
+  width: 19px;
+  height: 20px;
 }
 
 /* ---------- Conversation ---------- */
@@ -616,7 +573,7 @@
 
 @media (min-width: 768px) {
   .chat-screen {
-    --chat-top: 100px;
+    --chat-top: 64px;
     position: relative;
     top: auto;
     bottom: auto;
@@ -629,7 +586,7 @@
   }
 
   .chat-header {
-    padding: 16px 32px;
+    padding: 0 32px;
   }
 
   .chat-body {

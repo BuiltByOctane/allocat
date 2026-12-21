@@ -13,18 +13,13 @@ export function useFirstName(): string {
 
 /**
  * Shared header of every AI screen (Chat, Voice log, Bill log): back on the
- * left, AlloCat's avatar centred with the mode as a pill badge and the name
- * underneath, an optional round action on the right.
+ * left, AlloCat's logo centred, an optional round action on the right.
+ * One compact row.
  */
 export function ChatHeader({
-  mode,
-  status,
   onBack,
   action,
 }: {
-  mode: string;
-  /** Replaces the name line, e.g. "Typing…" while a reply streams. */
-  status?: string | null;
   onBack(): void;
   action?: ReactNode;
 }) {
@@ -33,13 +28,11 @@ export function ChatHeader({
       <button type="button" className="chat-header-back" aria-label="Back to modes" onClick={onBack}>
         <Icon name="solar:alt-arrow-left-linear" />
       </button>
-      <div className="chat-peer">
+      <h1 className="chat-peer">
         <span className="chat-avatar">
-          <BrandMark title="" />
-          <span className="chat-avatar-badge">{mode}</span>
+          <BrandMark title="AlloCat" />
         </span>
-        <h1 className={`chat-peer-name${status ? " is-status" : ""}`}>{status || "AlloCat"}</h1>
-      </div>
+      </h1>
       <span className="chat-header-side">{action}</span>
     </header>
   );

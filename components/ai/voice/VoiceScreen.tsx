@@ -161,7 +161,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
 
   return (
     <div className="chat-screen is-voice" data-no-ptr>
-      <ChatHeader mode="Voice log" onBack={onBack} />
+      <ChatHeader onBack={onBack} />
 
       {gate && gate !== "ok" ? (
         <div className="voice-gate">

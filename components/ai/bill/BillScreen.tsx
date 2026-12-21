@@ -14,7 +14,8 @@ import { toISODate } from "@/lib/budget/period";
 import type { BillParse } from "@/lib/ai/bill/lines";
 import { resolveLines } from "@/lib/ai/bill/resolve";
 import { buildCard, cardMatches, type BillCard as Card } from "@/lib/ai/bill/group";
-import { BillReadError, PdfPasswordError, fileKind, readFile, type ReadResult } from "./readFile";
+import { BillReadError, PdfPasswordError, fileKind, readFile, type FileKind, type ReadResult } from "./readFile";
+import { AttachmentCard } from "./AttachmentCard";
 import { loadCandidates, loadCycles, loadLedger } from "./billContext";
 import { billGate } from "./billGate";
 import { useBillRows } from "./useBillRows";
@@ -22,8 +23,16 @@ import { BillCard } from "./BillCard";
 import { PasswordSheet } from "./PasswordSheet";
 
 type Entry =
-  | { id: string; type: "file"; name: string; preview: string | null }
-  | { id: string; type: "reading" }
+  | {
+      id: string;
+      type: "file";
+      name: string;
+      kind: FileKind | null;
+      size: number;
+      preview: string | null;
+      status: "reading" | "done" | "failed";
+    }
+  | { id: string; type: "reading"; kind: FileKind | null }
   | { id: string; type: "card"; card: Card }
   | { id: string; type: "error"; text: string };
 
@@ -125,15 +134,28 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
   const process = useCallback(
     async (file: File) => {
       const kind = fileKind(file);
+      const fileId = nextId();
       const fileEntry: Entry = {
-        id: nextId(),
+        id: fileId,
         type: "file",
         name: file.name,
+        kind,
+        size: file.size,
         preview: kind === "image" ? URL.createObjectURL(file) : null,
+        status: "reading",
       };
       const readingId = nextId();
-      setEntries((e) => [...e, fileEntry, { id: readingId, type: "reading" }]);
-      const finish = (entry: Entry) => setEntries((e) => e.map((x) => (x.id === readingId ? entry : x)));
+      setEntries((e) => [...e, fileEntry, { id: readingId, type: "reading", kind }]);
+      const finish = (entry: Entry) =>
+        setEntries((e) =>
+          e.map((x) =>
+            x.id === readingId
+              ? entry
+              : x.id === fileId && x.type === "file"
+                ? { ...x, status: entry.type === "error" ? "failed" : "done" }
+                : x,
+          ),
+        );
 
       try {
         if (!kind) throw new ReadFailure(ERROR.type);
@@ -195,7 +217,7 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
 
   return (
     <div className="chat-screen is-bill" data-no-ptr>
-      <ChatHeader mode="Bill log" onBack={onBack} />
+      <ChatHeader onBack={onBack} />
 
       {gate && gate !== "ok" ? (
         <div className="voice-gate">
@@ -266,25 +288,37 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
             {entries.map((entry) =>
               entry.type === "file" ? (
                 <div key={entry.id} className="msg-group msg-group--out">
-                  {entry.preview ? (
-                    <div className="bubble bubble--media">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-                      <img src={entry.preview} alt={entry.name} />
-                    </div>
-                  ) : (
-                    <div className="bubble bubble--file">
-                      <Icon name="solar:document-text-bold" />
-                      <span>{entry.name}</span>
-                    </div>
-                  )}
+                  <AttachmentCard
+                    name={entry.name}
+                    kind={entry.kind}
+                    size={entry.size}
+                    preview={entry.preview}
+                    status={entry.status}
+                  />
                 </div>
               ) : entry.type === "reading" ? (
                 <div key={entry.id} className="msg-group msg-group--in">
-                  <div className="bubble bill-reading">Reading…</div>
+                  <div className="bubble bill-reading" role="status">
+                    <span className="chat-typing" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <span>
+                      {entry.kind === "image"
+                        ? "Reading your bill…"
+                        : entry.kind === "csv"
+                          ? "Reading your statement…"
+                          : "Reading your file…"}
+                    </span>
+                  </div>
                 </div>
               ) : entry.type === "error" ? (
                 <div key={entry.id} className="msg-group msg-group--in">
-                  <div className="bubble">{entry.text}</div>
+                  <div className="bubble bill-error">
+                    <Icon name="solar:danger-circle-bold" />
+                    <span>{entry.text}</span>
+                  </div>
                 </div>
               ) : (
                 <div key={entry.id} className="msg-group msg-group--in bill-card-group">

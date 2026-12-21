@@ -119,8 +119,6 @@ export default function ChatScreen() {
   return (
     <div className="chat-screen" data-no-ptr>
       <ChatHeader
-        mode="Chat"
-        status={isStreaming ? "Typing…" : null}
         onBack={backToModes}
         action={
           messages.length > 0 ? (

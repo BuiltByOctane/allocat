@@ -3,10 +3,27 @@
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { INVALID_EMAIL_MSG, isValidEmail, normalizeCode, normalizeEmail } from "@/lib/auth/email";
 
-export async function login(formData: FormData) {
-  const email = formData.get("email") as string;
+/**
+ * `verifyEmail`: the account exists but its address is not confirmed yet: the
+ * page sends the user to `/auth/verify` to type the emailed code. Supabase
+ * ("Confirm email" on) gives no session until then. Success redirects instead.
+ */
+export type AuthActionResult = { error: string } | { verifyEmail: string } | undefined;
+
+const CODE_ERROR_MSG = "That code is wrong or has expired. Check the latest email or send a new code.";
+
+/** The confirmation email's fallback link lands on this site's /auth/callback. */
+async function emailRedirectTo(): Promise<string | undefined> {
+  const origin = (await headers()).get("origin");
+  return origin ? `${origin}/auth/callback` : undefined;
+}
+
+export async function login(formData: FormData): Promise<AuthActionResult> {
+  const email = normalizeEmail((formData.get("email") as string) ?? "");
   const password = formData.get("password") as string;
 
   const supabase = await createClient();
@@ -17,6 +34,15 @@ export async function login(formData: FormData) {
   });
 
   if (error) {
+    // Signed up but never entered the code: send a fresh one and go verify.
+    if (error.code === "email_not_confirmed") {
+      await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: await emailRedirectTo() },
+      });
+      return { verifyEmail: email };
+    }
     return { error: error.message };
   }
 
@@ -24,20 +50,25 @@ export async function login(formData: FormData) {
   redirect("/dashboard");
 }
 
-export async function signup(formData: FormData) {
-  const email = formData.get("email") as string;
+export async function signup(formData: FormData): Promise<AuthActionResult> {
+  const email = normalizeEmail((formData.get("email") as string) ?? "");
   const password = formData.get("password") as string;
-  const fullName = formData.get("full_name") as string;
+  const fullName = ((formData.get("full_name") as string) ?? "").trim();
+
+  if (!isValidEmail(email)) {
+    return { error: INVALID_EMAIL_MSG };
+  }
 
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: {
         full_name: fullName,
       },
+      emailRedirectTo: await emailRedirectTo(),
     },
   });
 
@@ -45,9 +76,46 @@ export async function signup(formData: FormData) {
     return { error: error.message };
   }
 
-  // If email confirmation is off, this practically logs them in
+  // No session = "Confirm email" is on: prove the address with the emailed code.
+  if (!data.session) {
+    return { verifyEmail: email };
+  }
+
   revalidatePath("/", "layout");
   redirect("/onboarding");
+}
+
+/** Confirm a new account with the code from the signup email; signs the user in. */
+export async function verifySignupCode(formData: FormData): Promise<AuthActionResult> {
+  const email = normalizeEmail((formData.get("email") as string) ?? "");
+  const code = normalizeCode((formData.get("code") as string) ?? "");
+  if (code.length < 6) {
+    return { error: "Enter the code from the email." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+
+  if (error || !data.session) {
+    return { error: CODE_ERROR_MSG };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/onboarding");
+}
+
+/** Email a new signup code. Supabase rate-limits resends per address. */
+export async function resendSignupCode(email: string): Promise<{ ok: true } | { error: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: normalizeEmail(email),
+    options: { emailRedirectTo: await emailRedirectTo() },
+  });
+  if (error) {
+    return { error: error.message };
+  }
+  return { ok: true };
 }
 
 /**

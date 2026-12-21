@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { signup } from "@/lib/actions/auth";
 import { useHaptic } from "@/lib/hooks/useHaptic";
+import { setPendingVerifyEmail } from "@/lib/auth/pendingVerify";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import {
   AuthShell,
@@ -20,6 +22,7 @@ export default function SignupPage() {
   const [attempt, setAttempt] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const haptic = useHaptic();
+  const router = useRouter();
 
   function showError(message: string) {
     setErrorMsg(message);
@@ -31,10 +34,14 @@ export default function SignupPage() {
     setIsPending(true);
     setErrorMsg(null);
     const res = await signup(formData);
-    if (res?.error) {
+    if (res && "error" in res) {
       haptic.error();
       showError(res.error);
       setIsPending(false);
+    } else if (res && "verifyEmail" in res) {
+      // Address not confirmed yet: no session, so the code page takes over.
+      setPendingVerifyEmail(res.verifyEmail);
+      router.push("/auth/verify");
     } else {
       haptic.success();
     }

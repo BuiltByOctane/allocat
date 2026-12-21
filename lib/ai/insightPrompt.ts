@@ -94,11 +94,17 @@ export function buildInsightPrompt(s: InsightStats): string {
 export function parseInsightResponse(
   json: unknown,
 ): { title: string; body: string } | null {
+  const content = (json as {
+    choices?: { message?: { content?: unknown } }[];
+  })?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? parseInsightContent(content) : null;
+}
+
+/** The model's JSON text ({"title","body"}) as a notification, or null. */
+export function parseInsightContent(
+  content: string,
+): { title: string; body: string } | null {
   try {
-    const content = (json as {
-      choices?: { message?: { content?: unknown } }[];
-    })?.choices?.[0]?.message?.content;
-    if (typeof content !== "string") return null;
 
     const parsed = JSON.parse(content) as { title?: unknown; body?: unknown };
     const title = noEmDash(String(parsed.title ?? "")).trim();
@@ -113,3 +119,11 @@ export function parseInsightResponse(
     return null;
   }
 }
+
+/** Structured-output schema for the insight text: { title, body }. */
+export const INSIGHT_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "body"],
+  properties: { title: { type: "string" }, body: { type: "string" } },
+};

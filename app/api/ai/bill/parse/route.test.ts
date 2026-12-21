@@ -18,6 +18,24 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic, APIError };
 });
 
+const access = { ok: true, premium: true };
+const requireAi = vi.fn(async () =>
+  !user
+    ? { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) }
+    : access.ok
+      ? { ok: true, premium: access.premium, userId: user.id }
+      : { ok: false, response: Response.json({ error: "premium_required", feature: "bill" }, { status: 402 }) },
+);
+vi.mock("@/lib/server/aiAccess", () => ({
+  requireAi: () => requireAi(),
+  recordAiCost: async () => {},
+}));
+let tokenValid = false;
+vi.mock("@/lib/server/billDocs", () => ({
+  openBillDoc: () => "doc-1",
+  takeBillDocRead: () => tokenValid,
+}));
+
 import { POST, maxDuration } from "./route";
 
 const candidates = [{ id: "c1", name: "Groceries", category: "Needs" }];
@@ -53,6 +71,10 @@ describe("POST /api/ai/bill/parse", () => {
     flags.bill_enabled = true;
     create.mockReset();
     create.mockResolvedValue(modelReply(reply));
+    access.ok = true;
+    access.premium = true;
+    tokenValid = false;
+    requireAi.mockClear();
   });
 
   it("401 without a user", async () => {
@@ -119,5 +141,31 @@ describe("POST /api/ai/bill/parse", () => {
 
   it("allows long reads to finish", () => {
     expect(maxDuration).toBeGreaterThanOrEqual(120);
+  });
+
+  it("Premium reads need no document token", async () => {
+    const res = await POST(req(textBody));
+    expect((await res.json()).docToken).toBeUndefined();
+  });
+
+  it("a free try returns a document token for the later chunks", async () => {
+    access.premium = false;
+    const res = await POST(req(textBody));
+    expect(res.status).toBe(200);
+    expect((await res.json()).docToken).toBe("doc-1");
+  });
+
+  it("a valid document token reads without another check", async () => {
+    tokenValid = true;
+    const res = await POST(req({ ...textBody, docToken: "doc-1" }));
+    expect(res.status).toBe(200);
+    expect(requireAi).not.toHaveBeenCalled();
+  });
+
+  it("a used-up document token falls back to the check, which refuses", async () => {
+    access.ok = false;
+    const res = await POST(req({ ...textBody, docToken: "old" }));
+    expect(res.status).toBe(402);
+    expect(create).not.toHaveBeenCalled();
   });
 });

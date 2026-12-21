@@ -2,18 +2,20 @@
 
 /**
  * Thin AI wrapper: turns the client-computed weekly stats into one short
- * insight notification via OpenRouter. Returns null on any failure (no key,
+ * insight notification via Claude (Premium only). Returns null on any failure (no key,
  * unauthenticated, network/model error, malformed output) so the caller falls
  * back to the offline template. Does not touch the DB - the stats arrive from
  * IDB on the client; the auth check only gates use of the OpenRouter key.
  */
 import { getAuthedUser } from "@/lib/supabase/server";
-import { openRouterChat } from "@/lib/server/openrouter";
+import { askClaudeJson } from "@/lib/server/claude";
+import { getAiAccess } from "@/lib/server/aiAccess";
 import { rateLimit } from "@/lib/server/rateLimit";
 import {
   INSIGHT_SYSTEM,
   buildInsightPrompt,
-  parseInsightResponse,
+  parseInsightContent,
+  INSIGHT_SCHEMA,
 } from "@/lib/ai/insightPrompt";
 import type { InsightStats } from "@/lib/sms/insightStats";
 
@@ -21,8 +23,6 @@ export async function generateWeeklyInsight(
   stats: InsightStats,
 ): Promise<{ title: string; body: string } | null> {
   try {
-    if (!process.env.OPENROUTER_API_KEY) return null;
-
     const user = await getAuthedUser();
     if (!user) return null;
 
@@ -30,16 +30,17 @@ export async function generateWeeklyInsight(
     // hour is a loop, not a user.
     if (!rateLimit(`insight:${user.id}`, 5, 60 * 60 * 1000).ok) return null;
 
-    const res = await openRouterChat({
-      json: true,
-      messages: [
-        { role: "system", content: INSIGHT_SYSTEM },
-        { role: "user", content: buildInsightPrompt(stats) },
-      ],
-    });
-    if (!res.ok) return null;
+    // AI is Premium (spec 2026-12-21); everyone else gets the offline template.
+    if (!(await getAiAccess(user.id)).premium) return null;
 
-    return parseInsightResponse(await res.json());
+    const text = await askClaudeJson({
+      feature: "notify",
+      system: INSIGHT_SYSTEM,
+      user: buildInsightPrompt(stats),
+      schema: INSIGHT_SCHEMA,
+      effort: "low",
+    });
+    return text ? parseInsightContent(text) : null;
   } catch {
     return null;
   }

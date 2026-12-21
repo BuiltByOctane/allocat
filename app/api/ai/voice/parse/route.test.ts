@@ -21,6 +21,13 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic, APIError };
 });
 
+const requireAi = vi.fn();
+const recordAiCost = vi.fn(async () => {});
+vi.mock("@/lib/server/aiAccess", () => ({
+  requireAi: (...a: unknown[]) => requireAi(...a),
+  recordAiCost: (...a: unknown[]) => recordAiCost(...(a as [])),
+}));
+
 import { POST } from "./route";
 
 const items = [{ id: "i1", name: "Groceries", category: "Needs" }];
@@ -104,5 +111,13 @@ describe("POST /api/ai/voice/parse", () => {
   it("502 when the model call fails", async () => {
     create.mockRejectedValue(new Error("boom"));
     expect((await POST(req(good))).status).toBe(502);
+  });
+
+  it("trusts a valid recording session without another Premium check, and logs cost", async () => {
+    create.mockResolvedValue(modelReply({ spends: [] }));
+    const res = await POST(req(good));
+    expect(res.status).toBe(200);
+    expect(requireAi).not.toHaveBeenCalled();
+    expect(recordAiCost).toHaveBeenCalledWith("u1", "voice", expect.any(String), undefined);
   });
 });

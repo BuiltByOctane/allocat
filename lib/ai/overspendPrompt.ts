@@ -58,11 +58,17 @@ export function buildOverspendPrompt(d: OverspendDerived): string {
 export function parseOverspendResponse(
   json: unknown,
 ): { title: string; body: string } | null {
+  const content = (json as {
+    choices?: { message?: { content?: unknown } }[];
+  })?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? parseOverspendContent(content) : null;
+}
+
+/** The model's JSON text ({"title","body"}) as a notification, or null. */
+export function parseOverspendContent(
+  content: string,
+): { title: string; body: string } | null {
   try {
-    const content = (json as {
-      choices?: { message?: { content?: unknown } }[];
-    })?.choices?.[0]?.message?.content;
-    if (typeof content !== "string") return null;
     const parsed = JSON.parse(content) as { title?: unknown; body?: unknown };
     const title = String(parsed.title ?? "").replace(/\u2014/g, "-").trim().slice(0, TITLE_MAX);
     const body = String(parsed.body ?? "").replace(/\u2014/g, "-").trim().slice(0, BODY_MAX);
@@ -72,3 +78,11 @@ export function parseOverspendResponse(
     return null;
   }
 }
+
+/** Structured-output schema for the overspend text: { title, body }. */
+export const OVERSPEND_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "body"],
+  properties: { title: { type: "string" }, body: { type: "string" } },
+};

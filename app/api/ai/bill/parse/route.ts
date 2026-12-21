@@ -1,4 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { aiModel, claude } from "@/lib/server/claude";
+import { recordAiCost, requireAi } from "@/lib/server/aiAccess";
+import { openBillDoc, takeBillDocRead } from "@/lib/server/billDocs";
 import { getAuthedUser } from "@/lib/supabase/server";
 import { getServerFlags } from "@/lib/config/serverFlags";
 import { rateLimit } from "@/lib/server/rateLimit";
@@ -21,7 +24,6 @@ export const runtime = "nodejs";
 /** A long statement chunk can take a while to read. */
 export const maxDuration = 300;
 
-const DEFAULT_MODEL = "claude-opus-5-5";
 const WINDOW_MS = 10 * 60 * 1000;
 const READS_PER_WINDOW = 20;
 
@@ -31,6 +33,8 @@ interface ParseBody {
   candidates: BillCandidate[];
   currency: string;
   today: string;
+  /** Signed token from this document's first free-try read (later chunks). */
+  docToken: string | null;
 }
 
 function readBody(raw: unknown): ParseBody | null {
@@ -64,7 +68,8 @@ function readBody(raw: unknown): ParseBody | null {
   const currency = typeof b.currency === "string" && /^[A-Z]{3}$/.test(b.currency) ? b.currency : "INR";
   const today =
     typeof b.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
-  return { images, text, candidates, currency, today };
+  const docToken = typeof b.docToken === "string" && b.docToken.length <= 200 ? b.docToken : null;
+  return { images, text, candidates, currency, today, docToken };
 }
 
 export async function POST(request: Request) {
@@ -82,6 +87,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "busy" }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
   }
 
+  // Premium, or this document's free-try token, or spend the try now (one
+  // document: the token returned below covers its later chunks).
+  let docToken: string | undefined;
+  if (!(body.docToken && takeBillDocRead(body.docToken, user.id))) {
+    const access = await requireAi("bill");
+    if (!access.ok) return access.response;
+    if (!access.premium) {
+      docToken = openBillDoc(user.id);
+      takeBillDocRead(docToken, user.id);
+    }
+  }
+
   const content: Anthropic.ContentBlockParam[] = [
     ...(body.images ?? []).map(
       (data): Anthropic.ImageBlockParam => ({
@@ -93,20 +110,21 @@ export async function POST(request: Request) {
   ];
 
   try {
-    const client = new Anthropic();
-    const response = await client.messages.create({
-      model: process.env.ANTHROPIC_BILL_MODEL || DEFAULT_MODEL,
+    const model = aiModel("bill");
+    const response = await claude().messages.create({
+      model,
       max_tokens: 16000,
       system: buildBillSystemPrompt(body.currency, body.today),
       messages: [{ role: "user", content }],
       output_config: { effort: "low", format: { type: "json_schema", schema: BILL_SCHEMA } },
     });
+    void recordAiCost(user.id, "bill", model, response.usage);
     if (response.stop_reason === "refusal") return Response.json({ error: "model" }, { status: 502 });
     if (response.stop_reason === "max_tokens") return Response.json({ error: "too_long" }, { status: 502 });
     const text = response.content.find((b) => b.type === "text");
     if (!text || text.type !== "text") return Response.json({ error: "model" }, { status: 502 });
     const parse = validateParse(JSON.parse(text.text), body.candidates);
-    return Response.json({ parse });
+    return Response.json(docToken ? { parse, docToken } : { parse });
   } catch (error) {
     if (error instanceof Anthropic.APIError) console.error("[bill/parse] model error", error.status);
     else console.error("[bill/parse] failed", error instanceof Error ? error.message : error);

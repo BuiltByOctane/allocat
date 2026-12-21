@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { aiModel, claude } from "@/lib/server/claude";
+import { recordAiCost } from "@/lib/server/aiAccess";
 import { getAuthedUser } from "@/lib/supabase/server";
 import { getServerFlags } from "@/lib/config/serverFlags";
 import { takeParse } from "@/lib/server/voiceSessions";
@@ -13,13 +15,13 @@ import {
 
 /**
  * Voice log: the transcript so far -> the spends in it (Claude, structured
- * output). Reads no user data: it only matches against the items the client
+ * output). A valid signed session is the Premium check: sessions are only
+ * minted by /api/ai/voice/session, which checks Premium or spends the try. Reads no user data: it only matches against the items the client
  * sent, and nothing is written here; the client logs a spend only when the
  * user taps Allocate.
  */
 export const runtime = "nodejs";
 
-const DEFAULT_MODEL = "claude-opus-5-5";
 
 interface ParseBody {
   sessionId: string;
@@ -69,14 +71,15 @@ export async function POST(request: Request) {
   if (!takeParse(body.sessionId, user.id)) return Response.json({ error: "session_limit" }, { status: 429 });
 
   try {
-    const client = new Anthropic();
-    const response = await client.messages.create({
-      model: process.env.ANTHROPIC_VOICE_MODEL || DEFAULT_MODEL,
+    const model = aiModel("voice");
+    const response = await claude().messages.create({
+      model,
       max_tokens: 2000,
       system: buildSystemPrompt(body.currency),
       messages: [{ role: "user", content: buildUserMessage(body.transcript, body.items, body.allocated) }],
       output_config: { effort: "low", format: { type: "json_schema", schema: SPENDS_SCHEMA } },
     });
+    void recordAiCost(user.id, "voice", model, response.usage);
     if (response.stop_reason === "refusal") return Response.json({ error: "model" }, { status: 502 });
     const text = response.content.find((b) => b.type === "text");
     if (!text || text.type !== "text") return Response.json({ error: "model" }, { status: 502 });

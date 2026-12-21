@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { openRouterChat } from "@/lib/server/openrouter";
 import { rateLimit } from "@/lib/server/rateLimit";
 import { getServerFlags } from "@/lib/config/serverFlags";
+import { requireAi } from "@/lib/server/aiAccess";
 import {
   createLeakGuardStream,
   isOffTopic,
@@ -28,12 +29,6 @@ const HISTORY_WINDOW = 8;
 const RATE_LIMIT = 25;
 const RATE_WINDOW_MS = 5 * 60 * 1000;
 
-// The real quota. AI is free for everyone, but the model isn't free to run, so
-// each account gets a durable per-day message allowance counted in Postgres.
-// Same number for supporters - supporting AlloCat unlocks nothing.
-// This is the fallback; the live value is the `daily_ai_messages` runtime flag,
-// so the ceiling can be moved from the admin portal without a redeploy.
-const DAILY_AI_MESSAGES = 30;
 
 export async function POST(req: Request) {
   const user = await getAuthedUser();
@@ -50,7 +45,6 @@ export async function POST(req: Request) {
       headers: { "content-type": "application/json" },
     });
   }
-  const dailyLimit = flags.daily_ai_messages || DAILY_AI_MESSAGES;
 
   const limited = rateLimit(`ai-chat:${user.id}`, RATE_LIMIT, RATE_WINDOW_MS);
   if (!limited.ok) {
@@ -60,21 +54,11 @@ export async function POST(req: Request) {
     });
   }
 
-  // Durable daily quota. Counted before any model call so a burst of parallel
-  // requests can't slip past; if the counter is unavailable we fail open rather
-  // than lock a user out of a free feature.
+  // Message counter only (admin numbers); there is no daily cap any more.
   try {
-    const { data: used, error } = await createServiceClient().rpc("increment_ai_usage", {
-      p_user: user.id,
-    });
-    if (!error && typeof used === "number" && used > dailyLimit) {
-      return new Response(
-        JSON.stringify({ error: "daily_limit", limit: dailyLimit }),
-        { status: 429, headers: { "content-type": "application/json" } },
-      );
-    }
+    await createServiceClient().rpc("increment_ai_usage", { p_user: user.id });
   } catch {
-    // Service client unconfigured or Postgres unreachable - let the chat through.
+    // Service client unconfigured or Postgres unreachable - the count is optional.
   }
 
   // ── 0. Sanitize the client payload ────────────────────────────────────────
@@ -106,6 +90,11 @@ export async function POST(req: Request) {
   if (isOffTopic(lastUserMsg)) {
     return new Response(sseMessage(OFF_TOPIC_TEXT), { headers: SSE_HEADERS });
   }
+
+  // ── 2b. Premium, or one of the free messages (after the guards, so a
+  // refused message never spends a try) ─────────────────────────────────────
+  const access = await requireAi("chat");
+  if (!access.ok) return access.response;
 
   // ── 3. Detect topic → fetch only relevant data ────────────────────────────
   const topics = detectTopic(lastUserMsg);

@@ -1,7 +1,11 @@
-import "server-only";
 import { createClient, getAuthedUser } from "@/lib/supabase/server";
-import { createServiceClient } from "@/lib/supabase/service";
 import { AI_FEATURES, AI_TRIAL_LIMITS, type AiAccess, type AiFeature } from "@/lib/ai/access";
+
+/** Loaded on use: server actions that only read access (insight, overspend) stay light to import. */
+async function serviceClient() {
+  const { createServiceClient } = await import("@/lib/supabase/service");
+  return createServiceClient();
+}
 
 /**
  * AI Premium check, used by every AI route. Premium accounts pass; others
@@ -38,7 +42,7 @@ export async function requireAi(
   if (access?.premium) return { ok: true, premium: true, userId: user.id };
 
   try {
-    const { data, error } = await createServiceClient().rpc("take_ai_trial", {
+    const { data, error } = await (await serviceClient()).rpc("take_ai_trial", {
       p_user: user.id,
       p_feature: feature,
       p_limit: AI_TRIAL_LIMITS[feature],
@@ -67,7 +71,7 @@ export async function recordAiCost(
   audioSeconds = 0,
 ): Promise<void> {
   try {
-    await createServiceClient().rpc("record_ai_cost", {
+    await (await serviceClient()).rpc("record_ai_cost", {
       p_user: userId,
       p_feature: feature,
       p_model: model,

@@ -11,6 +11,20 @@ vi.mock("@/lib/config/serverFlags", () => ({ getServerFlags: async () => flags }
 const openVoiceSession = vi.fn(() => "sess-1");
 vi.mock("@/lib/server/voiceSessions", () => ({ openVoiceSession: (...a: unknown[]) => openVoiceSession(...(a as [])) }));
 
+const access = { ok: true, premium: false };
+const requireAi = vi.fn(async (feature: string, opts?: { ref?: string }) =>
+  !opts?.ref || !user
+    ? { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) }
+    : access.ok
+      ? { ok: true, premium: access.premium, userId: user.id }
+      : { ok: false, response: Response.json({ error: "premium_required", feature }, { status: 402 }) },
+);
+const recordAiCost = vi.fn(async () => {});
+vi.mock("@/lib/server/aiAccess", () => ({
+  requireAi: (f: string, o?: { ref?: string }) => requireAi(f, o),
+  recordAiCost: (...a: unknown[]) => recordAiCost(...(a as [])),
+}));
+
 import { POST } from "./route";
 
 const fetchMock = vi.fn();
@@ -26,6 +40,10 @@ describe("POST /api/ai/voice/session", () => {
     process.env.ELEVENLABS_API_KEY = "xi-test";
     fetchMock.mockReset();
     openVoiceSession.mockClear();
+    requireAi.mockClear();
+    recordAiCost.mockClear();
+    access.ok = true;
+    access.premium = false;
     vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => {
@@ -58,15 +76,31 @@ describe("POST /api/ai/voice/session", () => {
     expect(init.headers["xi-api-key"]).toBe("xi-test");
   });
 
-  it("502 when ElevenLabs fails, and opens no session", async () => {
+  it("502 when ElevenLabs fails, and hands out no session", async () => {
     fetchMock.mockResolvedValue(new Response("nope", { status: 500 }));
-    expect((await POST()).status).toBe(502);
-    expect(openVoiceSession).not.toHaveBeenCalled();
+    const res = await POST();
+    expect(res.status).toBe(502);
+    expect((await res.json()).sessionId).toBeUndefined();
   });
 
   it("429 on the 7th session in 10 minutes", async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ token: "t" }), { status: 200 }));
     for (let i = 0; i < 6; i++) expect((await POST()).status).toBe(200);
     expect((await POST()).status).toBe(429);
+  });
+
+  it("402 when no free try is left, and asks ElevenLabs for nothing", async () => {
+    access.ok = false;
+    const res = await POST();
+    expect(res.status).toBe(402);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("spends the try on this recording and logs its audio time", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ token: "t" }), { status: 200 }));
+    const res = await POST();
+    expect(res.status).toBe(200);
+    expect(requireAi).toHaveBeenCalledWith("voice", { ref: "sess-1" });
+    expect(recordAiCost).toHaveBeenCalledWith(expect.any(String), "voice", "elevenlabs-scribe", null, 60);
   });
 });

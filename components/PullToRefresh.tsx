@@ -8,9 +8,18 @@ import { useSync } from "@/lib/hooks/useSync";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { hydrateAllTables } from "@/lib/db/hydrate";
 
+// The player's wasm is served from our own origin (scripts/lottie/copy-wasm.mjs),
+// not the public CDN it defaults to: when that CDN was slow or blocked the
+// refresh lost its cat.
+const LOTTIE_WASM_URL = "/lottie/dotlottie-player.wasm";
+
 // dotLottie renders a <canvas> + wasm - client only, so load with ssr:false.
 const DotLottieReact = dynamic(
-  () => import("@lottiefiles/dotlottie-react").then((m) => m.DotLottieReact),
+  () =>
+    import("@lottiefiles/dotlottie-react").then((m) => {
+      m.setWasmUrl(LOTTIE_WASM_URL);
+      return m.DotLottieReact;
+    }),
   { ssr: false }
 );
 type DotLottieInstance = import("@lottiefiles/dotlottie-react").DotLottie;
@@ -54,61 +63,21 @@ function topOffset(start: HTMLElement | null): number {
   return window.scrollY || document.documentElement.scrollTop || 0;
 }
 
-// Minimal monochrome cat face - inherits `currentColor`, no emoji to clash with
-// the editorial palette. Eyes close into a content squint while refreshing.
-function CatFace({ refreshing }: { refreshing: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      className="size-6"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M10 10 L8 4.5 L14 8" />
-      <path d="M22 10 L24 4.5 L18 8" />
-      <ellipse cx="16" cy="17" rx="9" ry="8" />
-      {refreshing ? (
-        <>
-          <path d="M11.5 16 q1.5 1.6 3 0" />
-          <path d="M17.5 16 q1.5 1.6 3 0" />
-        </>
-      ) : (
-        <>
-          <circle cx="13" cy="16" r="0.9" fill="currentColor" stroke="none" />
-          <circle cx="19" cy="16" r="0.9" fill="currentColor" stroke="none" />
-        </>
-      )}
-      <path d="M15.1 19 L16.9 19 L16 20.1 Z" fill="currentColor" stroke="none" />
-      <path d="M7 17.5 L11 18 M7 19.5 L11 19" />
-      <path d="M25 17.5 L21 18 M25 19.5 L21 19" />
-    </svg>
-  );
-}
-
-// Inverted cat-peeking Lottie whenever the indicator is visible (pull or
-// refresh). Falls back to the SVG cat if the asset fails to load.
-function RefreshCat({
-  refreshing,
-  progress,
-}: {
-  refreshing: boolean;
-  progress: number;
-}) {
+// The cat-peeking Lottie whenever the indicator is visible (pull or refresh).
+// It is the only refresh cat: if the asset ever fails, the space stays empty
+// and the pun text alone shows.
+function RefreshCat() {
   const [lottieFailed, setLottieFailed] = useState(false);
 
-  // dotLottie has no onError prop - listen for `loadError` on the instance so a
-  // missing/broken asset falls back to the SVG cat.
+  // dotLottie has no onError prop - listen for `loadError` on the instance.
   const onRef = useCallback((dl: DotLottieInstance | null) => {
     dl?.addEventListener("loadError", () => setLottieFailed(true));
   }, []);
 
-  if (!lottieFailed) {
-    return (
-      // Flip vertically so the cat peeks down from above.
-      <div className="size-16" style={{ transform: "scaleY(-1)" }}>
+  return (
+    // Flip vertically so the cat peeks down from above.
+    <div className="size-16" style={{ transform: "scaleY(-1)" }}>
+      {!lottieFailed && (
         <DotLottieReact
           src={CAT_LOTTIE_SRC}
           loop
@@ -116,24 +85,8 @@ function RefreshCat({
           className="size-full"
           dotLottieRefCallback={onRef}
         />
-      </div>
-    );
-  }
-
-  return (
-    <motion.div
-      animate={refreshing ? { y: [0, -3, 0] } : { y: 0 }}
-      transition={
-        refreshing
-          ? { repeat: Infinity, duration: 0.6, ease: "easeInOut" }
-          : { duration: 0 }
-      }
-      style={{
-        transform: refreshing ? undefined : `scale(${0.7 + progress * 0.3})`,
-      }}
-    >
-      <CatFace refreshing={refreshing} />
-    </motion.div>
+      )}
+    </div>
   );
 }
 
@@ -265,7 +218,6 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     };
   }, [isOnline, doRefresh, haptic]);
 
-  const progress = Math.min(pull / THRESHOLD, 1);
   const shown = pull > 2 || refreshing;
 
   return (
@@ -281,7 +233,7 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
         }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
       >
-        <RefreshCat refreshing={refreshing} progress={progress} />
+        <RefreshCat />
         {refreshing && (
           <motion.span
             key={msgIndex}

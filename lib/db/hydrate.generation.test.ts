@@ -47,6 +47,7 @@ const tableNames = [
   "net_worth_snapshots", "activity_logs", "merchant_rules", "sms_transactions",
   "sms_blocklist", "feedback", "id_map", "sync_meta", "sync_queue",
   "notifications",
+  "ai_chat",
 ];
 
 const db: Record<string, ReturnType<typeof makeTable>> & {

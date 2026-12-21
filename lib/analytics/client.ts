@@ -43,7 +43,10 @@ export type AnalyticsEvent =
   | "shortcut_key_created"
   | "festive_toggled"
   | "voice_session_started"
-  | "bill_upload_started";
+  | "bill_upload_started"
+  | "ai_locked_tapped"
+  | "ai_trial_used"
+  | "premium_requested";
 
 export function platform(): "android" | "pwa" | "web" {
   if (Capacitor.isNativePlatform()) return "android";

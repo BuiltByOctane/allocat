@@ -21,7 +21,7 @@ import { getBudgetForPeriodIDB, resolvePeriodIDB } from "@/lib/budget/periodIDB"
 import { addDays, toISODate } from "@/lib/budget/period";
 import { fixedCategory } from "@/lib/budget/fixedCategories";
 import type { AppliedChange, CardState, Change, ChangeCard } from "@/lib/ai/planner/changes";
-import { checkChanges, undoSteps, type IdbSnapshot, type UndoStep } from "./cardState";
+import { applySteps, checkChanges, undoSteps, type IdbSnapshot, type UndoStep } from "./cardState";
 
 /**
  * Applies a Planner card through the same offline-first hooks the app uses
@@ -49,13 +49,20 @@ export async function loadSnapshot(): Promise<IdbSnapshot> {
   for (const c of categories) {
     const mine = items.filter((i) => i.category_id === c.id);
     const planned = mine.reduce((s, i) => s + (Number(i.planned_amount) || 0), 0);
-    snap.categories[c.id] = { budgetId: c.budget_id, name: c.name, total: Math.max(Number(c.allocated_amount) || 0, planned) };
+    const allocated = Number(c.allocated_amount) || 0;
+    snap.categories[c.id] = { budgetId: c.budget_id, name: c.name, total: Math.max(allocated, planned), allocated, itemsPlanned: planned };
     for (const i of mine) {
-      snap.items[i.id] = { budgetId: c.budget_id, categoryId: c.id, name: i.name, planned: Number(i.planned_amount) || 0, hasSpends: false };
+      snap.items[i.id] = {
+        budgetId: c.budget_id,
+        categoryId: c.id,
+        name: i.name,
+        planned: Number(i.planned_amount) || 0,
+        hasSpends: (Number(i.actual_amount) || 0) > 0,
+      };
     }
   }
   for (const b of budgets) {
-    const empty = !Object.values(snap.items).some((i) => i.budgetId === b.id);
+    const empty = !Object.values(snap.categories).some((c) => c.budgetId === b.id);
     snap.budgets[b.id] = { month: b.month, year: b.year, total: Number(b.total_budget) || 0, empty };
   }
   for (const a of assets) {
@@ -120,6 +127,8 @@ export function useApplyCard() {
         }
         case "delete_item": {
           const itemId = await resolveId(c.itemId);
+          // Undo of an added item: keep it if spends were logged on it since.
+          if (snap.items[itemId]?.hasSpends) return undefined;
           const { month, year } = itemLabel(itemId);
           await deleteItem.mutateAsync({ itemId, month, year });
           return undefined;
@@ -190,21 +199,23 @@ export function useApplyCard() {
   /** Applies the card's still-valid changes; never throws. */
   const apply = useCallback(
     async (card: ChangeCard): Promise<CardState> => {
-      const applied: AppliedChange[] = [];
+      const done = new Map<number, AppliedChange>();
+      const appliedList = () => [...done.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
       try {
         const snap = await loadSnapshot();
         const checked = checkChanges(card.changes, snap);
-        for (const r of checked) {
-          if (r.status !== "ok") continue;
-          const created = await run(r.change, snap);
-          applied.push(created ? { change: r.change, created } : { change: r.change });
+        const ok = checked.filter((r) => r.status === "ok").map((r) => r.change);
+        for (const { step, of } of applySteps(ok, snap)) {
+          const created = await run(step, snap);
+          if (of === null) continue;
+          const merged = { ...done.get(of)?.created, ...created };
+          done.set(of, Object.keys(merged).length ? { change: ok[of], created: merged } : { change: ok[of] });
         }
-        return { status: "applied", applied, skipped: checked.filter((r) => r.status === "skip") };
+        return { status: "applied", applied: appliedList(), skipped: checked.filter((r) => r.status === "skip") };
       } catch (error) {
         console.error("[planner] apply failed", error instanceof Error ? error.message : error);
-        return applied.length
-          ? { status: "partial", applied, error: "Some changes couldn't be made." }
-          : { status: "ready" };
+        const applied = appliedList();
+        return applied.length ? { status: "partial", applied, error: "Some changes couldn't be made." } : { status: "ready" };
       } finally {
         refresh();
       }

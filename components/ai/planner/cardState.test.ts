@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { canUndo, cardReducer, checkChanges, undoSteps } from "./cardState";
+import { applySteps, canUndo, cardReducer, checkChanges, restoreCardState, undoSteps } from "./cardState";
 import type { AppliedChange, CardState, Change, OwnedData } from "@/lib/ai/planner/changes";
 
 const idb: OwnedData = {
   budgets: { b1: { month: 12, year: 2026, total: 50000, empty: false }, b2: { month: 1, year: 2027, total: 0, empty: false } },
-  categories: { wants: { budgetId: "b1", name: "Wants", total: 12000 }, savings: { budgetId: "b1", name: "Savings", total: 8000 } },
-  items: { gym: { budgetId: "b1", categoryId: "wants", name: "Gym", planned: 1500, hasSpends: false } },
+  categories: {
+    wants: { budgetId: "b1", name: "Wants", total: 12000, allocated: 12000, itemsPlanned: 1500 },
+    savings: { budgetId: "b1", name: "Savings", total: 8000, allocated: 8000, itemsPlanned: 0 },
+    full: { budgetId: "b1", name: "Full", total: 1000, allocated: 1000, itemsPlanned: 1000 },
+  },
+  items: {
+    gym: { budgetId: "b1", categoryId: "wants", name: "Gym", planned: 1500, hasSpends: false },
+    snacks: { budgetId: "b1", categoryId: "wants", name: "Snacks", planned: 0, hasSpends: true },
+  },
   goals: { g1: { name: "Bike", target: 90000 } },
   cycleOffsets: { 0: "b1", 1: "b2" },
 };
@@ -96,5 +103,65 @@ describe("undoSteps", () => {
   it("can't undo a whole new plan", () => {
     expect(canUndo([{ change: { type: "plan_cycle", offset: 1, total: 1, categories: [] } }])).toBe(false);
     expect(canUndo([{ change: { type: "add_goal", name: "A", target: 1 }, created: { goalId: "g" } }])).toBe(true);
+  });
+});
+
+describe("applySteps", () => {
+  it("raises the budget total first and grows a full category before adding to it", () => {
+    const steps = applySteps(
+      [
+        { type: "add_item", budgetId: "b1", categoryId: "full", name: "Extra", planned: 500 },
+        { type: "set_budget_total", budgetId: "b1", amount: 60000, before: 50000 },
+      ],
+      idb,
+    );
+    expect(steps.map((s) => [s.step.type, "amount" in s.step ? s.step.amount : null, s.of])).toEqual([
+      ["set_budget_total", 60000, 1],
+      ["set_category_total", 1500, null],
+      ["add_item", null, 0],
+    ]);
+  });
+
+  it("moves money between categories using their own allocations", () => {
+    const steps = applySteps(
+      [{ type: "move_money", from: { categoryId: "wants" }, to: { categoryId: "savings" }, amount: 2000, before: { from: 12000, to: 8000 } }],
+      idb,
+    );
+    expect(steps.map((s) => s.step)).toEqual([
+      { type: "set_category_total", categoryId: "wants", amount: 10000 },
+      { type: "set_category_total", categoryId: "savings", amount: 10000 },
+    ]);
+  });
+
+  it("grows the category when money moves onto an item that would overflow it", () => {
+    const steps = applySteps(
+      [{ type: "move_money", from: { categoryId: "savings" }, to: { itemId: "gym" }, amount: 11000, before: { from: 8000, to: 1500 } }],
+      { ...idb, categories: { ...idb.categories, savings: { ...idb.categories.savings, allocated: 20000, total: 20000 } } },
+    );
+    expect(steps.map((s) => s.step)).toEqual([
+      { type: "set_category_total", categoryId: "savings", amount: 9000 },
+      { type: "set_category_total", categoryId: "wants", amount: 12500 },
+      { type: "update_item", itemId: "gym", planned: 12500 },
+    ]);
+  });
+});
+
+describe("spends and stuck cards", () => {
+  it("skips deleting an item that has spends now", () => {
+    const [r] = checkChanges([{ type: "delete_item", itemId: "snacks", before: { name: "Snacks", planned: 0, categoryId: "wants", budgetId: "b1" } }], idb);
+    expect(r).toMatchObject({ status: "skip", reason: expect.stringMatching(/spends/) });
+  });
+
+  it("restores a category's own allocation on Undo", () => {
+    expect(
+      undoSteps([{ change: { type: "set_category_total", categoryId: "wants", amount: 15000, before: 12000, restore: 11000 } }]),
+    ).toEqual([{ type: "set_category_total", categoryId: "wants", amount: 11000 }]);
+  });
+
+  it("never leaves a card stuck on Applying after the app was closed", () => {
+    expect(restoreCardState({ status: "applying" })).toMatchObject({ status: "partial", applied: [] });
+    expect(restoreCardState({ status: "undoing" })).toMatchObject({ status: "partial", applied: [] });
+    const ready: CardState = { status: "ready" };
+    expect(restoreCardState(ready)).toBe(ready);
   });
 });

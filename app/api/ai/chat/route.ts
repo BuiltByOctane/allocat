@@ -12,10 +12,8 @@ import { encodeEvent, type PlannerEvent } from "@/lib/ai/planner/events";
 import { buildSystemPrompt, buildTurnPreamble } from "@/lib/ai/planner/prompt";
 import {
   containsSystemPromptLeak,
-  isOffTopic,
   isPromptExtraction,
   sanitizeMessages,
-  OFF_TOPIC_TEXT,
   REFUSAL_TEXT,
   SSE_HEADERS,
 } from "@/lib/ai/guard";
@@ -41,6 +39,9 @@ const RATE_WINDOW_MS = 5 * 60 * 1000;
 const TOOLS: Anthropic.Tool[] = [...READ_TOOLS, PROPOSE_CHANGES_TOOL];
 const SYSTEM = buildSystemPrompt();
 const TOO_MANY_LOOKUPS = "I looked at a lot there. Tell me which part you'd like to focus on.";
+/** No new round starts after this, so the reply ends cleanly inside maxDuration. */
+const DEADLINE_MS = 90_000;
+const TOO_SLOW = "That took a while. Ask about one part and I'll be quicker.";
 
 interface Body {
   messages: { role: "user" | "assistant"; content: string }[];
@@ -86,10 +87,10 @@ export async function POST(req: Request) {
   const body = readBody(await req.json().catch(() => null));
   if (!body) return Response.json({ error: "bad_request" }, { status: 400 });
 
-  // Guards first: a refused message never reaches the model or spends a try.
+  // Guard first: a refused message never reaches the model or spends a try.
+  // (No keyword off-topic filter here: words like "travel" or "medical" are
+  // budget item names; the system prompt keeps the Planner on money.)
   if (body.messages.some((m) => m.role === "user" && isPromptExtraction(m.content))) return sseOnce(REFUSAL_TEXT);
-  const last = body.messages[body.messages.length - 1].content;
-  if (isOffTopic(last)) return sseOnce(OFF_TOPIC_TEXT);
 
   const access = await requireAi("chat");
   if (!access.ok) return access.response;
@@ -126,9 +127,15 @@ export async function POST(req: Request) {
       const total = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
       let said = "";
       let leaked = false;
+      const startedAt = Date.now();
 
       try {
         for (let round = 0; ; round++) {
+          if (round > 0 && Date.now() - startedAt > DEADLINE_MS) {
+            send({ type: "text", delta: (said ? "\n\n" : "") + TOO_SLOW });
+            send({ type: "done" });
+            return;
+          }
           const s = claude().beta.messages.stream({
             model,
             max_tokens: 16000,

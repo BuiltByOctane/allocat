@@ -4,11 +4,13 @@ import { validateChangeSet, type OwnedData } from "./changes";
 const owned: OwnedData = {
   budgets: { b1: { month: 12, year: 2026, total: 50000, empty: false }, b2: { month: 1, year: 2027, total: 0, empty: true } },
   categories: {
-    wants: { budgetId: "b1", name: "Wants", total: 12000 },
-    savings: { budgetId: "b1", name: "Savings", total: 8000 },
+    needs: { budgetId: "b1", name: "Needs", total: 15000, allocated: 15000, itemsPlanned: 15000 },
+    wants: { budgetId: "b1", name: "Wants", total: 12000, allocated: 12000, itemsPlanned: 1560 },
+    savings: { budgetId: "b1", name: "Savings", total: 8000, allocated: 8000, itemsPlanned: 0 },
+    other: { budgetId: "b1", name: "Other", total: 6000, allocated: 5000, itemsPlanned: 6000 },
   },
   items: {
-    rent: { budgetId: "b1", categoryId: "wants", name: "Rent", planned: 15000, hasSpends: true },
+    rent: { budgetId: "b1", categoryId: "needs", name: "Rent", planned: 15000, hasSpends: true },
     gym: { budgetId: "b1", categoryId: "wants", name: "Gym", planned: 1500, hasSpends: false },
     ...Object.fromEntries(
       Array.from({ length: 6 }, (_, i) => [`x${i}`, { budgetId: "b1", categoryId: "wants", name: `X${i}`, planned: 10, hasSpends: false }]),
@@ -50,7 +52,7 @@ describe("validateChangeSet", () => {
   });
 
   it("allows a zero total or planned amount", () => {
-    expect(run([c({ type: "set_category_total", categoryId: "wants", amount: 0 })]).ok).toBe(true);
+    expect(run([c({ type: "set_category_total", categoryId: "savings", amount: 0 })]).ok).toBe(true);
     expect(run([c({ type: "add_item", budgetId: "b1", categoryId: "wants", name: "Books", planned: 0 })]).ok).toBe(true);
   });
 
@@ -117,5 +119,36 @@ describe("validateChangeSet", () => {
 
   it("refuses an item added to a category of another budget", () => {
     expect(run([c({ type: "add_item", budgetId: "b2", categoryId: "wants", name: "Books", planned: 1 })]).ok).toBe(false);
+  });
+
+  it("refuses a category total below what its items already plan", () => {
+    expect(run([c({ type: "set_category_total", categoryId: "wants", amount: 1000 })]).ok).toBe(false);
+  });
+
+  it("moves money out of a category only from room its items don't use", () => {
+    expect(run([c({ type: "move_money", fromCategoryId: "wants", toCategoryId: "savings", amount: 11000 })]).ok).toBe(false);
+    expect(run([c({ type: "move_money", fromCategoryId: "wants", toCategoryId: "savings", amount: 10000 })]).ok).toBe(true);
+  });
+
+  it("refuses a card that pushes the categories past the budget total", () => {
+    expect(run([c({ type: "set_category_total", categoryId: "savings", amount: 30000 })]).ok).toBe(false);
+    expect(run([c({ type: "add_item", budgetId: "b1", categoryId: "savings", name: "Car", planned: 40000 })]).ok).toBe(false);
+    expect(
+      run([
+        c({ type: "set_budget_total", budgetId: "b1", amount: 70000 }),
+        c({ type: "set_category_total", categoryId: "savings", amount: 30000 }),
+      ]).ok,
+    ).toBe(true);
+    expect(run([c({ type: "add_item", budgetId: "b1", categoryId: "savings", name: "Car", planned: 10000 })]).ok).toBe(true);
+  });
+
+  it("refuses a plan whose categories add up to more than its total", () => {
+    const plan = c({ type: "plan_cycle", offset: 1, total: 1000, categories: [{ name: "Needs", total: 2000, items: [] }] });
+    expect(run([plan]).ok).toBe(false);
+  });
+
+  it("remembers a category's own allocation so Undo can restore it", () => {
+    const r = run([c({ type: "set_category_total", categoryId: "other", amount: 7000 })]);
+    expect(r.ok && r.card.changes[0]).toMatchObject({ before: 6000, restore: 5000 });
   });
 });

@@ -37,7 +37,7 @@ export const READ_TOOLS: Anthropic.Tool[] = [
   tool(
     "get_cycle",
     "One budget cycle with every category and item (ids, planned, spent). offset 0 is this cycle, -1 the previous, 1 the next.",
-    { offset: { type: "integer", minimum: -12, maximum: 1 } },
+    { offset: { type: "integer", description: "From -12 to 1." } },
     ["offset"],
   ),
   tool(
@@ -58,7 +58,7 @@ export const READ_TOOLS: Anthropic.Tool[] = [
   tool(
     "get_cycle_history",
     "The last n budget cycles (max 12): budget, spent and per-category spent.",
-    { n: { type: "integer", minimum: 1, maximum: 12 } },
+    { n: { type: "integer", description: "From 1 to 12." } },
     ["n"],
   ),
 ];
@@ -88,6 +88,8 @@ interface CycleData {
     id: string;
     name: string;
     total: number;
+    allocated: number;
+    itemsPlanned: number;
     spent: number;
     items: { id: string; name: string; planned: number; spent: number }[];
   }[];
@@ -133,6 +135,8 @@ async function cycleAt(ctx: Omit<ReadCtx, "owned">, offset: number): Promise<Cyc
         id: c.id,
         name: c.name,
         total: Math.max(Number(c.allocated_amount) || 0, planned),
+        allocated: Number(c.allocated_amount) || 0,
+        itemsPlanned: planned,
         spent: mine.reduce((s, i) => s + (Number(i.actual_amount) || 0), 0),
         items: mine.map((i) => ({ id: i.id, name: i.name, planned: Number(i.planned_amount) || 0, spent: Number(i.actual_amount) || 0 })),
       };
@@ -150,13 +154,18 @@ async function remember(ctx: Omit<ReadCtx, "owned">, owned: OwnedData, cycle: Cy
         .select("budget_item_id")
         .eq("user_id", ctx.userId)
         .in("budget_item_id", itemIds)
+        .limit(5000)
     : { data: [] as { budget_item_id: string | null }[] };
   const withSpends = new Set((spent ?? []).map((s) => s.budget_item_id));
-  owned.budgets[cycle.budgetId] = { month: cycle.month, year: cycle.year, total: cycle.total, empty: itemIds.length === 0 };
+  // "Empty" means no categories at all: "Start from scratch" leaves the four
+  // categories with no items, and a new plan must not add a second set.
+  owned.budgets[cycle.budgetId] = { month: cycle.month, year: cycle.year, total: cycle.total, empty: cycle.categories.length === 0 };
   for (const c of cycle.categories) {
-    owned.categories[c.id] = { budgetId: cycle.budgetId, name: c.name, total: c.total };
+    owned.categories[c.id] = { budgetId: cycle.budgetId, name: c.name, total: c.total, allocated: c.allocated, itemsPlanned: c.itemsPlanned };
     for (const i of c.items) {
-      owned.items[i.id] = { budgetId: cycle.budgetId, categoryId: c.id, name: i.name, planned: i.planned, hasSpends: withSpends.has(i.id) };
+      // Money spent counts even when the ledger row is missing or past the read cap.
+      const hasSpends = i.spent > 0 || withSpends.has(i.id);
+      owned.items[i.id] = { budgetId: cycle.budgetId, categoryId: c.id, name: i.name, planned: i.planned, hasSpends };
     }
   }
 }

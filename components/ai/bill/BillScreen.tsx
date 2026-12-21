@@ -39,7 +39,12 @@ type Entry =
   | { id: string; type: "error"; text: string };
 
 class ReadFailure extends Error {
-  constructor(message: string, public premium = false) {
+  constructor(
+    message: string,
+    public premium = false,
+    /** A free try's document token the server sent back with the failure. */
+    public docToken?: string,
+  ) {
     super(message);
   }
 }
@@ -81,10 +86,11 @@ async function postParse(body: Record<string, unknown>): Promise<{ parse: BillPa
   if (res.status === 402) throw new ReadFailure(ERROR.premium, true);
   if (res.status === 429) throw new ReadFailure(ERROR.busy);
   if (res.status === 403) throw new ReadFailure(ERROR.off);
-  if (res.status === 502 && (await res.clone().json().catch(() => null))?.error === "too_long") {
-    throw new ReadFailure(ERROR.too_long);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string; docToken?: string } | null;
+    const token = typeof body?.docToken === "string" ? body.docToken : undefined;
+    throw new ReadFailure(body?.error === "too_long" ? ERROR.too_long : ERROR.failed, false, token);
   }
-  if (!res.ok) throw new ReadFailure(ERROR.failed);
   return (await res.json()) as { parse: BillParse; docToken?: string };
 }
 
@@ -109,6 +115,7 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [premiumOpen, setPremiumOpen] = useState(false);
+  const tokenRef = useRef<string | null>(null);
   const refreshAccess = useRefreshAiAccess();
 
   useEffect(() => {
@@ -180,15 +187,23 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
         const today = toISODate(new Date());
         const base = { candidates, currency, today };
 
+        // A free try's token (kept from a read that failed) lets the retry through.
+        const withToken = (body: Record<string, unknown>) =>
+          tokenRef.current ? { ...body, docToken: tokenRef.current } : body;
+        const remember = (token: string | undefined) => {
+          if (token) tokenRef.current = token;
+        };
+
         let parse: BillParse;
         if ("images" in read) {
-          parse = (await postParse({ ...base, images: read.images })).parse;
+          const got = await postParse(withToken({ ...base, images: read.images }));
+          remember(got.docToken);
+          parse = got.parse;
         } else {
           const parts: BillParse[] = [];
-          let docToken: string | undefined;
           for (const text of read.chunks) {
-            const got = await postParse(docToken ? { ...base, text, docToken } : { ...base, text });
-            docToken ??= got.docToken;
+            const got = await postParse(withToken({ ...base, text }));
+            remember(got.docToken);
             parts.push(got.parse);
           }
           parse = {
@@ -212,7 +227,11 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
         finish({ id: readingId, type: "card", card: buildCard(parse, resolved, matches) });
         haptic.success();
       } catch (error) {
-        if (error instanceof ReadFailure && error.premium) setPremiumOpen(true);
+        if (error instanceof ReadFailure && error.docToken) tokenRef.current = error.docToken;
+        if (error instanceof ReadFailure && error.premium) {
+          tokenRef.current = null;
+          setPremiumOpen(true);
+        }
         const text =
           error instanceof ReadFailure
             ? error.message

@@ -16,7 +16,8 @@ vi.mock("@/lib/actions/ai-chat", () => ({
   getNetWorthContext: async () => "net worth text",
 }));
 
-import { loadOwned, runReadTool, type ReadCtx } from "./readTools";
+import { loadOwned, READ_TOOLS, runReadTool, type ReadCtx } from "./readTools";
+import { PROPOSE_CHANGES_TOOL } from "@/lib/ai/planner/changes";
 
 type Row = Record<string, unknown>;
 const tables: Record<string, Row[]> = {};
@@ -150,5 +151,50 @@ describe("runReadTool", () => {
     await runReadTool("get_overview", {}, ctx);
     await runReadTool("search_spends", {}, ctx);
     expect(new Set(userFilters)).toEqual(new Set(["budgets", "categories", "budget_items", "sms_transactions", "assets", "debts"]));
+  });
+
+  it("marks an item with money spent as having spends even without ledger rows", async () => {
+    tables.budget_items.push({ id: "dec-food", category_id: "dec-needs", user_id: "u1", name: "Food", planned_amount: 500, actual_amount: 120 });
+    const base = { supabase: fakeSupabase() as unknown as ReadCtx["supabase"], userId: "u1", today: "2026-12-21" };
+    const owned = await loadOwned(base);
+    expect(owned.items["dec-food"].hasSpends).toBe(true);
+  });
+
+  it("does not call a budget with categories but no items empty", async () => {
+    tables.budget_items = tables.budget_items.filter((i) => i.id !== "dec-rent");
+    const base = { supabase: fakeSupabase() as unknown as ReadCtx["supabase"], userId: "u1", today: "2026-12-21" };
+    const owned = await loadOwned(base);
+    expect(owned.budgets.dec.empty).toBe(false);
+  });
+
+  it("records each category's own allocation and its items' planned sum", () => {
+    expect(ctx.owned.categories["dec-needs"]).toMatchObject({ allocated: 25000, itemsPlanned: 15000, total: 25000 });
+  });
+});
+
+/** The API rejects strict tools with numeric limits, or more than 16 union-typed parameters across strict tools. */
+describe("tool schemas the API accepts", () => {
+  function walk(schema: unknown, visit: (node: Record<string, unknown>) => void) {
+    if (!schema || typeof schema !== "object") return;
+    const node = schema as Record<string, unknown>;
+    visit(node);
+    for (const v of Object.values(node)) {
+      if (Array.isArray(v)) v.forEach((x) => walk(x, visit));
+      else if (v && typeof v === "object") walk(v, visit);
+    }
+  }
+
+  const strict = [...READ_TOOLS, PROPOSE_CHANGES_TOOL].filter((t) => (t as { strict?: boolean }).strict);
+
+  it("has no minimum or maximum in strict tools", () => {
+    for (const t of strict) walk(t.input_schema, (n) => expect(n.minimum ?? n.maximum).toBeUndefined());
+  });
+
+  it("has at most 16 union-typed parameters across strict tools", () => {
+    let unions = 0;
+    for (const t of strict) walk(t.input_schema, (n) => {
+      if (Array.isArray(n.type) && n.type.length > 1) unions += 1;
+    });
+    expect(unions).toBeLessThanOrEqual(16);
   });
 });

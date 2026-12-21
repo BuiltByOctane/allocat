@@ -10,6 +10,7 @@ import { parseEvents, type PlannerErrorCode } from "@/lib/ai/planner/events";
 import { appendRow, loadConversation, newConversation, pendingQueue, updateCardState } from "./chatStore";
 import { summarizePending, toModelMessages } from "./pending";
 import { applyEvent, initialPlannerState, type PlannerState } from "./plannerState";
+import { restoreCardState } from "./cardState";
 
 /**
  * AI Planner conversation: kept on the device, sent to /api/ai/chat with the
@@ -34,7 +35,12 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
     let cancelled = false;
     void loadConversation().then(({ conversationId, rows }) => {
       if (cancelled) return;
-      setState(initialPlannerState(conversationId, rows));
+      setState(
+        initialPlannerState(
+          conversationId,
+          rows.map((r) => (r.cardState ? { ...r, cardState: restoreCardState(r.cardState) } : r)),
+        ),
+      );
       setLoaded(true);
     });
     return () => {

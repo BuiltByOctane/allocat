@@ -99,6 +99,10 @@ export async function POST(request: Request) {
     }
   }
 
+  // A failed read keeps the free try's token, so the retry isn't refused.
+  const failed = (error: "model" | "too_long") =>
+    Response.json(docToken ? { error, docToken } : { error }, { status: 502 });
+
   const content: Anthropic.ContentBlockParam[] = [
     ...(body.images ?? []).map(
       (data): Anthropic.ImageBlockParam => ({
@@ -119,15 +123,15 @@ export async function POST(request: Request) {
       output_config: { effort: "low", format: { type: "json_schema", schema: BILL_SCHEMA } },
     });
     void recordAiCost(user.id, "bill", model, response.usage);
-    if (response.stop_reason === "refusal") return Response.json({ error: "model" }, { status: 502 });
-    if (response.stop_reason === "max_tokens") return Response.json({ error: "too_long" }, { status: 502 });
+    if (response.stop_reason === "refusal") return failed("model");
+    if (response.stop_reason === "max_tokens") return failed("too_long");
     const text = response.content.find((b) => b.type === "text");
-    if (!text || text.type !== "text") return Response.json({ error: "model" }, { status: 502 });
+    if (!text || text.type !== "text") return failed("model");
     const parse = validateParse(JSON.parse(text.text), body.candidates);
     return Response.json(docToken ? { parse, docToken } : { parse });
   } catch (error) {
     if (error instanceof Anthropic.APIError) console.error("[bill/parse] model error", error.status);
     else console.error("[bill/parse] failed", error instanceof Error ? error.message : error);
-    return Response.json({ error: "model" }, { status: 502 });
+    return failed("model");
   }
 }

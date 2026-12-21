@@ -168,4 +168,12 @@ describe("POST /api/ai/bill/parse", () => {
     expect(res.status).toBe(402);
     expect(create).not.toHaveBeenCalled();
   });
+
+  it("keeps the free try's document token when the read fails, so a retry works", async () => {
+    access.premium = false;
+    create.mockResolvedValue(modelReply({}, "refusal"));
+    const res = await POST(req(textBody));
+    expect(res.status).toBe(502);
+    expect((await res.json()).docToken).toBe("doc-1");
+  });
 });

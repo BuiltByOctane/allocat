@@ -22,6 +22,7 @@ import { useRefreshAiAccess } from "../premium/useAiAccess";
 import { Sheet } from "@/components/kit";
 import { VOICE_LANGUAGES, voiceLanguageName, type VoiceLanguageCode } from "@/lib/ai/voice/languages";
 import { saveVoiceLanguage, useVoiceLanguage } from "./voiceLanguage";
+import { cueForTransition, playVoiceCue, unlockVoiceSounds } from "./voiceSounds";
 
 const ERROR_TEXT: Record<CaptureError, string> = {
   "mic-denied": "Allow the microphone to use Voice log.",
@@ -136,6 +137,20 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
   const [premiumDismissed, setPremiumDismissed] = useState(false);
   const premiumOpen = capture.error === "premium" && !premiumDismissed;
 
+  // Cues: chime when the stream is live and when it stops, a low tone on an
+  // error. Leaving the screen disposes the capture without a status change,
+  // so it stays silent.
+  const prevStatusRef = useRef(capture.status);
+  useEffect(() => {
+    const cue = cueForTransition(prevStatusRef.current, capture.status);
+    prevStatusRef.current = capture.status;
+    if (!cue) return;
+    playVoiceCue(cue);
+    // The tap already vibrated for a stop; start and errors get their own.
+    if (cue === "start") haptic.light();
+    else if (cue === "error") haptic.error();
+  }, [capture.status, haptic]);
+
   // A recording spends the free try (or is refused): refresh the card badges.
   useEffect(() => {
     if (capture.status === "listening" || capture.error === "premium") refreshAccess();
@@ -154,6 +169,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
         });
 
   const onOrb = () => {
+    unlockVoiceSounds();
     haptic.light();
     if (listening) capture.stop();
     else {

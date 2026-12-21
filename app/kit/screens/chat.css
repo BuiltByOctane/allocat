@@ -445,19 +445,82 @@
   border-top: 0.5px solid var(--separator);
 }
 
-.bubble--md table {
-  display: block;
+/* A reply with a table takes the full width so columns have room. */
+.msg-group--in .bubble--md:has(.md-table) {
+  max-width: 100%;
+  width: 100%;
+}
+
+.md-table {
   max-width: 100%;
   overflow-x: auto;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.md-table::-webkit-scrollbar {
+  display: none;
+}
+
+.bubble--md table {
+  width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 19px;
 }
 
 .bubble--md th,
 .bubble--md td {
-  padding: 4px 8px;
+  padding: 7px 10px 7px 0;
   border-bottom: 0.5px solid var(--separator);
   text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.bubble--md th:last-child,
+.bubble--md td:last-child {
+  padding-right: 0;
+}
+
+/* Long text cells may wrap; short ones (amounts) stay on one line. */
+.bubble--md td:first-child {
+  white-space: normal;
+  min-width: 96px;
+}
+
+.bubble--md th {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bubble--md tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.bubble--md del {
+  color: var(--muted);
+}
+
+.bubble--md blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--fill-strong);
+  color: var(--text-soft);
+}
+
+.bubble--md input[type="checkbox"] {
+  margin-right: 6px;
+}
+
+.bubble--md li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -20px;
 }
 
 /* Waiting for the first token: typing dots + a money quote. */

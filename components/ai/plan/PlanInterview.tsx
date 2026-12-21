@@ -319,7 +319,7 @@ function QuestionStep({
         </button>
         {!last ? (
           <button type="button" className="plan-footer-icon" aria-label="Skip" onClick={() => onAnswer(null)}>
-            <Icon name="solar:skip-next-linear" />
+            <Icon name="solar:skip-next-bold" />
           </button>
         ) : null}
         <button type="submit" className="btn btn--primary plan-footer-next" disabled={!ready}>

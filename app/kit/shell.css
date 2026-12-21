@@ -96,7 +96,10 @@ a {
     left: max(6px, calc(50% - 240px));
     right: max(6px, calc(50% - 240px));
     bottom: calc(6px + var(--keyboard-inset, 0px));
-    max-height: calc(var(--app-vh, 100dvh) - var(--status-height) - 12px - var(--keyboard-inset, 0px));
+    /* 100% of a fixed box is the LIVE viewport: where the phone shrinks the
+       WebView for the keyboard it shrinks too, and --keyboard-inset covers the
+       rest. --app-vh (the full screen) kept a tall sheet's top off-screen. */
+    max-height: calc(100% - var(--status-height) - 12px - var(--keyboard-inset, 0px));
     outline: none;
   }
 

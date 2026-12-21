@@ -43,7 +43,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=
 SUPABASE_SERVICE_ROLE_KEY=   # push, AI daily counter, /admin
 OPENROUTER_API_KEY=          # used by app/api/ai/chat
 ELEVENLABS_API_KEY=          # Voice log speech to text (app/api/ai/voice/session)
-ANTHROPIC_API_KEY=           # Voice log spend parsing (app/api/ai/voice/parse)
+ANTHROPIC_API_KEY=           # Voice log spend parsing + Bill log reads (app/api/ai/{voice,bill}/parse)
 ADMIN_EMAILS=                # comma-separated allowlist for /admin; unset ⇒ 404
 CRON_SECRET=                 # bearer token for /api/admin/cron/play-sync
 PLAY_SA_JSON_B64=            # base64 service-account JSON for Play install stats
@@ -137,7 +137,7 @@ Internal-only insights + operations. Plain RSC + server actions — **no React Q
 
 **Platform (`profiles.last_app_mode`)**: written by that same daily `touchLastSeen()` call, from `Capacitor.isNativePlatform()`. It **must** be stamped client-side — the native shell is a Capacitor WebView of this same app, so `login()` and `/auth/callback` see an identical server request from both platforms and cannot distinguish them. Both previously hardcoded `'web'`, which made the column meaningless; that code and the old `updateAppMode()` action are gone. Do not reintroduce a server-side platform guess.
 
-**Runtime flags** (`lib/config/flags.ts`, stored in `app_config.flags` jsonb): `ai_enabled`, `sms_enabled`, `daily_ai_messages`, `analytics_enabled`, `festive_enabled`, `voice_enabled`. These exist because every `NEXT_PUBLIC_*` switch is inlined at build time and the thing needing a kill switch is usually an already-shipped Android build. Read server-side via `getServerFlags()` (60s memo, fails open) and client-side via `useAppFlags()`.
+**Runtime flags** (`lib/config/flags.ts`, stored in `app_config.flags` jsonb): `ai_enabled`, `sms_enabled`, `daily_ai_messages`, `analytics_enabled`, `festive_enabled`, `voice_enabled`, `bill_enabled`. These exist because every `NEXT_PUBLIC_*` switch is inlined at build time and the thing needing a kill switch is usually an already-shipped Android build. Read server-side via `getServerFlags()` (60s memo, fails open) and client-side via `useAppFlags()`.
 
 **Play install stats**: Play exposes no REST API for installs — the numbers come from the bulk-report CSVs in the developer account's GCS bucket. `lib/play/installs.ts` signs its own JWT (no `google-auth-library` dependency) and `lib/play/csv.ts` parses. **Those CSVs are UTF-16LE with a BOM**; decoding as UTF-8 silently breaks every column lookup. Nightly via `vercel.json` cron → `/api/admin/cron/play-sync` (CRON_SECRET bearer), plus a manual "Sync now" button.
 

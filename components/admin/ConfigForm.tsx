@@ -31,6 +31,10 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "Voice log",
     hint: "Off shows \"Voice log is switched off\" in the AI tab and refuses new ElevenLabs sessions. Use if speech-to-text spend runs away.",
   },
+  bill_enabled: {
+    label: "Bill log",
+    hint: "Bill and statement upload in the AI tab. Off shows \"Bill log is switched off\" and refuses new reads.",
+  },
 };
 
 export function ConfigForm({

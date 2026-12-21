@@ -48,3 +48,13 @@ describe("voice_enabled flag", () => {
     expect(parseFlags({ voice_enabled: "no" }).voice_enabled).toBe(true);
   });
 });
+
+describe("bill_enabled flag", () => {
+  it("defaults to on", () => {
+    expect(parseFlags({}).bill_enabled).toBe(true);
+  });
+
+  it("can be switched off", () => {
+    expect(parseFlags({ bill_enabled: false }).bill_enabled).toBe(false);
+  });
+});

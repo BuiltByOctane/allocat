@@ -20,6 +20,8 @@ export interface AppFlags {
   festive_enabled: boolean;
   /** Voice log in the AI tab (ElevenLabs speech to text + Claude). Kill switch - defaults on. */
   voice_enabled: boolean;
+  /** Bill log in the AI tab (bill and statement upload read by Claude). Kill switch - defaults on. */
+  bill_enabled: boolean;
 }
 
 export const DEFAULT_FLAGS: AppFlags = {
@@ -29,6 +31,7 @@ export const DEFAULT_FLAGS: AppFlags = {
   analytics_enabled: true,
   festive_enabled: true,
   voice_enabled: true,
+  bill_enabled: true,
 };
 
 export const FLAG_KEYS = Object.keys(DEFAULT_FLAGS) as Array<keyof AppFlags>;

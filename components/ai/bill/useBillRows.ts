@@ -143,5 +143,5 @@ export function useBillRows() {
     [deleteTxn, haptic, qc, unallocate],
   );
 
-  return { stateOf: stateOfKey, allocate, allocateAll, undo, setCategory };
+  return { stateOf: stateOfKey, categoryFor, allocate, allocateAll, undo, setCategory };
 }

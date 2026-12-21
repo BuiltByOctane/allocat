@@ -1,0 +1,360 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { BrandMark } from "@/components/brand/Brand";
+import { Icon } from "@/components/ui/Icon";
+import { useAppFlags } from "@/lib/hooks/useAppFlags";
+import { useCurrency } from "@/lib/providers/CurrencyProvider";
+import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
+import { useHaptic } from "@/lib/hooks/useHaptic";
+import { track } from "@/lib/analytics/client";
+import { toISODate } from "@/lib/budget/period";
+import type { BillParse } from "@/lib/ai/bill/lines";
+import { resolveLines } from "@/lib/ai/bill/resolve";
+import { matchLedger, type LedgerMatch } from "@/lib/ai/bill/dedupe";
+import { BILL_TOTAL_KEY, buildCard, type BillCard as Card } from "@/lib/ai/bill/group";
+import { BillReadError, PdfPasswordError, fileKind, readFile, type ReadResult } from "./readFile";
+import { loadCandidates, loadCycles, loadLedger } from "./billContext";
+import { billGate } from "./billGate";
+import { useBillRows } from "./useBillRows";
+import { BillCard } from "./BillCard";
+import { PasswordSheet } from "./PasswordSheet";
+
+type Entry =
+  | { id: string; type: "file"; name: string; preview: string | null }
+  | { id: string; type: "reading" }
+  | { id: string; type: "card"; card: Card }
+  | { id: string; type: "error"; text: string };
+
+class ReadFailure extends Error {}
+
+const ERROR = {
+  type: "Use a photo, a PDF or a CSV file.",
+  offline: "Needs a connection to read the file.",
+  too_big: "That file is too big. Try a smaller one.",
+  too_many_pages: "That PDF has too many pages. Try up to 30.",
+  unreadable: "Couldn't read that file.",
+  other: "That doesn't look like a bill or a statement.",
+  busy: "Give it a minute and try again.",
+  off: "Bill log is switched off for now. Try again later.",
+  failed: "Couldn't read that. Try again.",
+  locked: "That PDF stayed locked, so nothing was read.",
+} as const;
+
+let seq = 0;
+const nextId = () => `e${++seq}`;
+
+function formatTime(d: Date): string {
+  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+/** One read of the parse route; throws ReadFailure with user copy. */
+async function postParse(body: Record<string, unknown>): Promise<BillParse> {
+  const res = await fetch("/api/ai/bill/parse", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => null);
+  if (!res) throw new ReadFailure(ERROR.offline);
+  if (res.status === 429) throw new ReadFailure(ERROR.busy);
+  if (res.status === 403) throw new ReadFailure(ERROR.off);
+  if (!res.ok) throw new ReadFailure(ERROR.failed);
+  const json = (await res.json()) as { parse: BillParse };
+  return json.parse;
+}
+
+/**
+ * Bill log (allocat-design chat.html?mode=bill): upload or snap a bill, or
+ * upload a bank statement, and allocate what it picked up, grouped by budget
+ * item. See docs/superpowers/specs/2026-12-21-bill-log-design.md.
+ */
+export default function BillScreen({ onBack }: { onBack(): void }) {
+  const flags = useAppFlags();
+  const { code: currency } = useCurrency();
+  const fmt = useFormatCurrency();
+  const haptic = useHaptic();
+  const rows = useBillRows();
+  const context = useQuery({ queryKey: ["bill-candidates"], queryFn: loadCandidates, staleTime: 0 });
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [startedAt] = useState(() => new Date());
+  const [password, setPassword] = useState<{ name: string; wrong: boolean; resolve(v: string | null): void } | null>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [entries]);
+
+  const gate =
+    !context.isSuccess && !context.isError
+      ? null
+      : billGate({
+          billEnabled: flags.bill_enabled,
+          aiEnabled: flags.ai_enabled,
+          hasPlan: !!context.data?.hasPlan,
+          loadFailed: context.isError,
+        });
+
+  const askPassword = (name: string, wrong: boolean) =>
+    new Promise<string | null>((resolve) => setPassword({ name, wrong, resolve }));
+
+  const readWithPassword = useCallback(async (file: File): Promise<ReadResult> => {
+    let pass: string | undefined;
+    for (;;) {
+      try {
+        return await readFile(file, pass);
+      } catch (error) {
+        if (!(error instanceof PdfPasswordError)) throw error;
+        const next = await askPassword(file.name, error.reason === "wrong");
+        setPassword(null);
+        if (next === null) throw new ReadFailure(ERROR.locked);
+        pass = next;
+      }
+    }
+  }, []);
+
+  const process = useCallback(
+    async (file: File) => {
+      const kind = fileKind(file);
+      const fileEntry: Entry = {
+        id: nextId(),
+        type: "file",
+        name: file.name,
+        preview: kind === "image" ? URL.createObjectURL(file) : null,
+      };
+      const readingId = nextId();
+      setEntries((e) => [...e, fileEntry, { id: readingId, type: "reading" }]);
+      const finish = (entry: Entry) => setEntries((e) => e.map((x) => (x.id === readingId ? entry : x)));
+
+      try {
+        if (!kind) throw new ReadFailure(ERROR.type);
+        if (typeof navigator !== "undefined" && !navigator.onLine) throw new ReadFailure(ERROR.offline);
+        track("bill_upload_started", { kind });
+
+        const read = await readWithPassword(file);
+        const { candidates } = await loadCandidates();
+        const today = toISODate(new Date());
+        const base = { candidates, currency, today };
+
+        let parse: BillParse;
+        if ("images" in read) {
+          parse = await postParse({ ...base, images: read.images });
+        } else {
+          const parts: BillParse[] = [];
+          for (const text of read.chunks) parts.push(await postParse({ ...base, text }));
+          parse = {
+            docType: parts.find((p) => p.docType !== "other")?.docType ?? "other",
+            merchant: parts.find((p) => p.merchant)?.merchant ?? null,
+            lines: parts.flatMap((p, i) =>
+              parts.length > 1 ? p.lines.map((l) => ({ ...l, key: `${l.key}~${i}` })) : p.lines,
+            ),
+          };
+        }
+        if (parse.docType === "other" || parse.lines.length === 0) throw new ReadFailure(ERROR.other);
+
+        const dates = parse.lines.map((l) => l.date).filter((d): d is string => !!d).sort();
+        const fallback = dates[0] ?? today;
+        const from = dates[0] ?? today;
+        const to = dates[dates.length - 1] ?? today;
+        const { cycles, startDay } = await loadCycles(from, to);
+        const resolved = resolveLines(parse, cycles, candidates, fallback, startDay);
+        const ledger = await loadLedger(from, to);
+        let matches: Map<string, LedgerMatch>;
+        if (parse.docType === "bill") {
+          const total = Math.round(resolved.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+          matches = matchLedger([{ key: BILL_TOTAL_KEY, date: fallback, amount: total }], ledger);
+        } else {
+          matches = matchLedger(resolved, ledger);
+        }
+        finish({ id: readingId, type: "card", card: buildCard(parse, resolved, matches) });
+        haptic.success();
+      } catch (error) {
+        const text =
+          error instanceof ReadFailure
+            ? error.message
+            : error instanceof BillReadError
+              ? ERROR[error.reason]
+              : ERROR.failed;
+        if (!(error instanceof ReadFailure) && !(error instanceof BillReadError)) {
+          console.error("[bill] read failed", error instanceof Error ? error.message : error);
+        }
+        finish({ id: readingId, type: "error", text });
+        haptic.error();
+      }
+    },
+    [currency, haptic, readWithPassword],
+  );
+
+  const onFiles = (list: FileList | null) => {
+    const files = [...(list ?? [])];
+    for (const file of files) queue.current = queue.current.then(() => process(file));
+  };
+
+  return (
+    <div className="chat-screen is-bill" data-no-ptr>
+      <header className="chat-header">
+        <button type="button" className="icon-btn" aria-label="Back to modes" onClick={onBack}>
+          <Icon name="solar:alt-arrow-left-linear" />
+        </button>
+        <div className="chat-peer">
+          <span className="chat-avatar">
+            <BrandMark title="" />
+          </span>
+          <div className="chat-peer-text">
+            <h1 className="chat-peer-name">AlloCat</h1>
+            <span className="chat-peer-status">Bill log</span>
+          </div>
+        </div>
+        <span className="chat-header-spacer" aria-hidden="true" />
+      </header>
+
+      {gate && gate !== "ok" ? (
+        <div className="voice-gate">
+          <span className="voice-gate-icon tone-orange">
+            <Icon name="solar:bill-list-bold" />
+          </span>
+          <h2 className="section-title">
+            {gate === "no-plan" ? "Make a budget first" : gate === "load-failed" ? "Couldn't load your budget" : "Bill log is off"}
+          </h2>
+          <p className="voice-gate-text">
+            {gate === "no-plan"
+              ? "Bill log puts what you spent into your budget items, so this cycle needs a plan."
+              : gate === "load-failed"
+                ? "Bill log needs your budget items. Try again."
+                : "Bill log is switched off for now. Try again later."}
+          </p>
+          {gate === "no-plan" ? (
+            <Link className="btn btn--primary" href="/budget">
+              Go to Budget
+            </Link>
+          ) : gate === "load-failed" ? (
+            <button type="button" className="btn btn--primary" onClick={() => void context.refetch()}>
+              Try again
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <div className="chat-body" ref={bodyRef} role="log" aria-live="polite" aria-label="Bill log">
+            <p className="msg-time">
+              <b>Today</b> {formatTime(startedAt)}
+            </p>
+            <div className="msg-group msg-group--in">
+              <div className="bubble">Send me a bill or a bank statement and I&apos;ll log it.</div>
+              <div className="bubble">You can upload a photo, PDF or CSV, or take a photo.</div>
+            </div>
+            {entries.map((entry) =>
+              entry.type === "file" ? (
+                <div key={entry.id} className="msg-group msg-group--out">
+                  {entry.preview ? (
+                    <div className="bubble bubble--media">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
+                      <img src={entry.preview} alt={entry.name} />
+                    </div>
+                  ) : (
+                    <div className="bubble bubble--file">
+                      <Icon name="solar:document-text-bold" />
+                      <span>{entry.name}</span>
+                    </div>
+                  )}
+                </div>
+              ) : entry.type === "reading" ? (
+                <div key={entry.id} className="msg-group msg-group--in">
+                  <div className="bubble bill-reading">Reading…</div>
+                </div>
+              ) : entry.type === "error" ? (
+                <div key={entry.id} className="msg-group msg-group--in">
+                  <div className="bubble">{entry.text}</div>
+                </div>
+              ) : (
+                <div key={entry.id} className="msg-group msg-group--in bill-card-group">
+                  <BillCard
+                    cardId={entry.id}
+                    card={entry.card}
+                    fmt={fmt}
+                    stateOf={rows.stateOf}
+                    categoryFor={rows.categoryFor}
+                    onPickCategory={(key, id) => {
+                      haptic.selection();
+                      rows.setCategory(key, id);
+                    }}
+                    onAllocate={(group) => void rows.allocate(entry.id, entry.card, group)}
+                    onAllocateAll={() => void rows.allocateAll(entry.id, entry.card)}
+                    onUndo={(key) => void rows.undo(key)}
+                  />
+                </div>
+              ),
+            )}
+          </div>
+
+          <footer className="composer">
+            <div className="composer-row">
+              <input
+                ref={uploadRef}
+                type="file"
+                accept="image/*,application/pdf,.pdf,.csv,text/csv"
+                multiple
+                hidden
+                onChange={(e) => {
+                  onFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={cameraRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={(e) => {
+                  onFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                className="icon-btn composer-add"
+                aria-label="Upload a bill or statement"
+                disabled={!gate}
+                onClick={() => {
+                  haptic.light();
+                  uploadRef.current?.click();
+                }}
+              >
+                <Icon name="solar:paperclip-linear" />
+              </button>
+              <button
+                type="button"
+                className="icon-btn composer-add"
+                aria-label="Take a photo of a bill"
+                disabled={!gate}
+                onClick={() => {
+                  haptic.light();
+                  cameraRef.current?.click();
+                }}
+              >
+                <Icon name="solar:camera-linear" />
+              </button>
+              <span className="bill-composer-hint">Photo, PDF or CSV</span>
+            </div>
+          </footer>
+        </>
+      )}
+
+      {password ? (
+        <PasswordSheet
+          key={`${password.name}-${password.wrong}`}
+          fileName={password.name}
+          wrong={password.wrong}
+          onSubmit={(v) => password.resolve(v)}
+          onCancel={() => password.resolve(null)}
+        />
+      ) : null}
+    </div>
+  );
+}

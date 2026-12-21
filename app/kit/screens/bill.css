@@ -1,0 +1,204 @@
+/* Bill log screen (allocat-design chat.html?mode=bill): chat shell with a
+   paperclip + camera composer, attachment bubbles and review cards. Rows
+   reuse the Voice log row styles (voice.css). */
+@layer components {
+/* Attachments (from the design's chat.css). */
+.msg-group--out .bubble--media {
+  max-width: 62%;
+  padding: 0;
+  overflow: hidden;
+  background: var(--fill-subtle);
+}
+
+.bubble--media img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+}
+
+.bubble--file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  word-break: break-word;
+}
+
+.bubble--file .ic {
+  flex: none;
+  font-size: 20px;
+}
+
+.bill-reading {
+  color: var(--muted);
+}
+
+/* Composer: two attach buttons, no text field. */
+.chat-screen.is-bill .composer-add {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 21px;
+}
+
+.bill-composer-hint {
+  margin-left: 4px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* Review card: full width inside an incoming group. */
+.bill-card-group {
+  align-items: stretch;
+}
+
+.bill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 12px;
+}
+
+.bill-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.bill-card-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.bill-card-meta {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.bill-card .callout {
+  margin: 0 16px;
+}
+
+.bill-cycle-caption {
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.bill-item-list {
+  overflow: visible;
+}
+
+.bill-row-body {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bill-row-body:disabled {
+  cursor: default;
+}
+
+.bill-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--fill-subtle);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.bill-lines li {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.bill-line-date {
+  color: var(--muted);
+}
+
+.bill-line-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bill-line-reason {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.bill-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 16px;
+}
+
+.bill-aside .bill-lines {
+  margin: 0;
+}
+
+.bill-aside-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bill-aside-text {
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.bill-aside .bill-aside-text {
+  padding: 0;
+}
+
+.bill-aside-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bill-allocate-all {
+  margin: 4px 16px 0;
+}
+
+.bill-password {
+  padding: 0 var(--gutter);
+}
+
+.bill-password-error {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger);
+}
+}

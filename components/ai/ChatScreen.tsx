@@ -9,6 +9,7 @@ import ChatInput from "./ChatInput";
 import ChatMessage from "./ChatMessage";
 import SuggestedPrompts from "./SuggestedPrompts";
 import VoiceScreen from "./voice/VoiceScreen";
+import BillScreen from "./bill/BillScreen";
 import { useChat } from "./useChat";
 
 const BUDGET_PROMPT = "Help me plan my budget for this month.";
@@ -22,13 +23,13 @@ function formatTime(date: Date) {
  * conversation it shows the modes screen (Chat, Voice log, Bill log, Budget
  * planning); a mode opens the conversation view, whose composer is pinned
  * above the soft keyboard while only the message list scrolls. Voice log
- * opens its own screen (./voice/VoiceScreen); Bill log is listed as coming
- * soon until it exists.
+ * and Bill log open their own screens (./voice/VoiceScreen, ./bill/BillScreen).
  */
 export default function ChatScreen() {
   const { messages, isStreaming, startedAt, sendMessage, reset } = useChat();
   const [open, setOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [billOpen, setBillOpen] = useState(false);
   const [input, setInput] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
   const haptic = useHaptic();
@@ -51,6 +52,7 @@ export default function ChatScreen() {
   };
 
   if (voiceOpen) return <VoiceScreen onBack={() => setVoiceOpen(false)} />;
+  if (billOpen) return <BillScreen onBack={() => setBillOpen(false)} />;
 
   if (!open && messages.length === 0) {
     return (
@@ -85,14 +87,21 @@ export default function ChatScreen() {
               </button>
             </li>
             <li>
-              <div className="card mode-card is-soon" aria-disabled="true">
+              <button
+                type="button"
+                className="card mode-card"
+                id="ai-mode-bill"
+                onClick={() => {
+                  haptic.light();
+                  setBillOpen(true);
+                }}
+              >
                 <span className="row-icon tone-orange">
                   <Icon name="solar:bill-list-bold" />
                 </span>
-                <span className="mode-card-soon">Soon</span>
                 <span className="card-title">Bill log</span>
                 <span className="mode-card-text">Snap or upload a bill</span>
-              </div>
+              </button>
             </li>
             <li>
               <button

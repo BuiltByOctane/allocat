@@ -274,6 +274,17 @@ html.is-budget-editing .tab-bar {
   content: none;
 }
 
+/* vaul sets touch-action:none on every drawer so its own drag can run. A kit
+   sheet is its own scroll box (overflow-y:auto), so that blocked finger
+   scrolling whenever a sheet's content was taller than the sheet (the split
+   item picker and every other long picker); only lists with their own inner
+   scroller still moved. pan-y gives vertical scrolling back; vaul still drags
+   the sheet down from the top. Unlayered and one attribute more specific,
+   because vaul injects its rule after this stylesheet. */
+[data-vaul-drawer][data-vaul-drawer-direction] {
+  touch-action: pan-y;
+}
+
 /* Sheets not yet rebuilt on the kit (`bg-card` is translucent glass now):
    give any vaul content the opaque sheet surface so nothing shows through. */
 [data-vaul-drawer]:not(.sheet) {

@@ -227,12 +227,18 @@ export function useQuickLogSpend() {
       itemId,
       amount,
       label,
+      occurredAt,
+      groupId,
     }: {
       itemId: string;
       amount: number;
       /** Optional name for the ledger transaction row. */
       label?: string | null;
-    }) => applyQuickSpend({ itemId, amount, label }, { enqueue }),
+      /** When the spend happened (bill or statement date); default now. */
+      occurredAt?: string | null;
+      /** Shared by ledger rows written together. */
+      groupId?: string | null;
+    }) => applyQuickSpend({ itemId, amount, label, occurredAt, groupId }, { enqueue }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
       qc.invalidateQueries({ queryKey: ["budget"] });

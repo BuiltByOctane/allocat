@@ -150,6 +150,22 @@ describe("applyQuickSpend", () => {
     expect(payments).toHaveLength(1);
   });
 
+  it("passes the spend's date and write group to the ledger row", async () => {
+    dbStub = {
+      profiles: makeTable([]),
+      id_map: makeTable([], "tempId"),
+      budget_items: makeTable([item("real_1")]),
+    };
+    await applyQuickSpend(
+      { itemId: "real_1", amount: 25, occurredAt: "2026-11-18", groupId: "g1" },
+      { enqueue: vi.fn(async () => {}) },
+    );
+    expect(writeManualTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ occurredAt: "2026-11-18", groupId: "g1" }),
+      expect.anything(),
+    );
+  });
+
   it("returns the ledger row id so the spend can be undone", async () => {
     dbStub = {
       profiles: makeTable([]),

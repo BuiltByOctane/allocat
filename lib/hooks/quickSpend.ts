@@ -43,7 +43,15 @@ async function resolveItemId(itemId: string): Promise<string> {
  * sent directly, which used to apply it twice on the server.
  */
 export async function applyQuickSpend(
-  input: { itemId: string; amount: number; label?: string | null },
+  input: {
+    itemId: string;
+    amount: number;
+    label?: string | null;
+    /** Bill or statement date for the ledger row (default now). */
+    occurredAt?: string | null;
+    /** Shared by ledger rows written together (see manualLedger). */
+    groupId?: string | null;
+  },
   deps: { enqueue: EnqueueFn },
 ): Promise<QuickSpendOutcome> {
   const { amount, label } = input;
@@ -92,7 +100,14 @@ export async function applyQuickSpend(
   // Ledger record only - the PAYMENT above already bumps actual_amount, so the
   // manual transaction's server insert must NOT re-apply the spend.
   const { txnId } = await writeManualTransaction(
-    { budgetItemId: itemId, amount, currency, label: label ?? null },
+    {
+      budgetItemId: itemId,
+      amount,
+      currency,
+      label: label ?? null,
+      occurredAt: input.occurredAt ?? null,
+      groupId: input.groupId ?? null,
+    },
     { enqueue },
   );
   return { result, txnId };

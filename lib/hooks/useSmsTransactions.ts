@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { manualDedupeKey, manualOccurredAt } from "@/lib/hooks/manualLedger";
 import { getDB } from "@/lib/db";
 import type { SmsTransactionRow, SmsBlocklistRow, BudgetItemRow } from "@/lib/db";
 import { useEnqueue } from "@/lib/hooks/useSync";
@@ -811,13 +812,19 @@ export async function writeManualTransaction(
     amount: number;
     currency?: string | null;
     label?: string | null;
+    /** When the spend happened (a bill or statement date); default now. */
+    occurredAt?: string | null;
+    /** Shared by rows written together (one bill split across items). */
+    groupId?: string | null;
   },
   deps: { enqueue: EnqueueFn },
 ): Promise<{ txnId: string }> {
   const db = getDB();
   const tempId = `temp_${randomUUID()}`;
-  const now = new Date().toISOString();
-  const dedupeKey = `manual_${randomUUID()}`;
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
+  const occurredAt = manualOccurredAt(input.occurredAt, nowDate);
+  const dedupeKey = manualDedupeKey(input.groupId, randomUUID());
 
   await db.sms_transactions.add({
     id: tempId,
@@ -829,7 +836,7 @@ export async function writeManualTransaction(
     merchant_raw: null,
     merchant_normalized: null,
     direction: "debit",
-    occurred_at: now,
+    occurred_at: occurredAt,
     dedupe_key: dedupeKey,
     // A manual spend has no SMS behind it, so there is no template to block.
     template_key: null,
@@ -851,7 +858,7 @@ export async function writeManualTransaction(
       amount: input.amount,
       currency: input.currency ?? "INR",
       direction: "debit",
-      occurredAt: now,
+      occurredAt,
       dedupeKey,
       source: "manual",
       status: "categorized",

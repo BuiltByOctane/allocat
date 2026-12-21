@@ -233,7 +233,32 @@
 /* ---------- Allocate sheet ---------- */
 
 .allocate-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   margin-top: 8px;
+}
+
+.allocate-summary-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Remember this merchant", kept small at the top right of the sheet. */
+.allocate-remember {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  padding-top: 4px;
+  cursor: pointer;
+}
+
+.allocate-remember-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
 }
 
 .allocate-amount {

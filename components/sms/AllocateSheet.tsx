@@ -6,7 +6,7 @@ import { hasNumericText, formatCurrency, formatCurrencyParts } from "@/lib/numbe
 import { sanitizeAmountInput } from "@/lib/utils/amountInput";
 import { fitFontSize } from "@/lib/utils/fitText";
 import { describeMerchant } from "@/lib/sms/display";
-import { SwitchRow } from "@/components/profile/SwitchRow";
+import { Switch } from "@/components/kit";
 import type { SmsTransactionRow } from "@/lib/db";
 import type { SplitPartDraft } from "@/lib/sms/split";
 import { SplitParts } from "@/components/sms/SplitParts";
@@ -166,22 +166,30 @@ export function AllocateSheet({
               </header>
 
               <div className="allocate-summary">
-                <label className="allocate-amount">
-                  <span className="visually-hidden">Amount</span>
-                  <span className="allocate-amount-symbol">{currencySymbol(currency)}</span>
-                  <input
-                    className="allocate-amount-input"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={amountText}
-                    onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value))}
-                    placeholder="0"
-                    style={{ fontSize: amountFont, lineHeight: `${Math.round(amountFont * 1.2)}px` }}
-                  />
-                </label>
-                <p className="allocate-merchant">{merchantName}</p>
-                {!amountValid && <p className="sheet-error">Enter an amount greater than 0.</p>}
+                <div className="allocate-summary-main">
+                  <label className="allocate-amount">
+                    <span className="visually-hidden">Amount</span>
+                    <span className="allocate-amount-symbol">{currencySymbol(currency)}</span>
+                    <input
+                      className="allocate-amount-input"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={amountText}
+                      onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value))}
+                      placeholder="0"
+                      style={{ fontSize: amountFont, lineHeight: `${Math.round(amountFont * 1.2)}px` }}
+                    />
+                  </label>
+                  <p className="allocate-merchant">{merchantName}</p>
+                  {!amountValid && <p className="sheet-error">Enter an amount greater than 0.</p>}
+                </div>
+                {(!isReallocate || txn?.merchant_normalized) && (
+                  <label className="allocate-remember">
+                    <span className="allocate-remember-label">Remember</span>
+                    <Switch checked={remember} onChange={setRemember} label="Remember this merchant for its future spends" />
+                  </label>
+                )}
               </div>
 
               <div className="allocate-items">
@@ -210,37 +218,25 @@ export function AllocateSheet({
                 />
               </label>
 
-              {((!isReallocate || txn?.merchant_normalized) || canSplit) && (
+              {canSplit && (
                 <ul className="list allocate-opts">
-                  {(!isReallocate || txn?.merchant_normalized) && (
-                    <SwitchRow
-                      icon="solar:bookmark-bold"
-                      tone="green"
-                      title="Remember this merchant"
-                      subtitle="Use this item for its future spends"
-                      checked={remember}
-                      onChange={setRemember}
-                    />
-                  )}
-                  {canSplit && (
-                    <li>
-                      <button
-                        type="button"
-                        className="row"
-                        disabled={!amountValid}
-                        onClick={() => setView("split")}
-                      >
-                        <span className="row-icon tone-indigo">
-                          <Icon name="solar:routing-2-bold" />
-                        </span>
-                        <span className="row-body">
-                          <span className="row-title">Split this</span>
-                          <span className="row-subtitle">Spread one payment across items</span>
-                        </span>
-                        <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
-                      </button>
-                    </li>
-                  )}
+                  <li>
+                    <button
+                      type="button"
+                      className="row"
+                      disabled={!amountValid}
+                      onClick={() => setView("split")}
+                    >
+                      <span className="row-icon tone-indigo">
+                        <Icon name="solar:routing-2-bold" />
+                      </span>
+                      <span className="row-body">
+                        <span className="row-title">Split this</span>
+                        <span className="row-subtitle">Spread one payment across items</span>
+                      </span>
+                      <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+                    </button>
+                  </li>
                 </ul>
               )}
 

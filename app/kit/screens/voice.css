@@ -51,6 +51,34 @@
   color: var(--muted);
 }
 
+/* Spoken-language picker under the orb. */
+.voice-lang-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-top: 16px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 100px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--fill-subtle);
+  cursor: pointer;
+}
+
+.voice-lang-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.voice-lang-check {
+  font-size: 22px;
+  color: var(--brand);
+}
+
 .voice-panel.has-speech .voice-transcript {
   font-size: 17px;
   color: var(--text);

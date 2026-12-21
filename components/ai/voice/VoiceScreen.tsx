@@ -19,6 +19,9 @@ import { createCoalescer } from "./coalesce";
 import { VoiceRow } from "./VoiceRow";
 import { PremiumSheet } from "../premium/PremiumSheet";
 import { useRefreshAiAccess } from "../premium/useAiAccess";
+import { Sheet } from "@/components/kit";
+import { VOICE_LANGUAGES, voiceLanguageName, type VoiceLanguageCode } from "@/lib/ai/voice/languages";
+import { saveVoiceLanguage, useVoiceLanguage } from "./voiceLanguage";
 
 const ERROR_TEXT: Record<CaptureError, string> = {
   "mic-denied": "Allow the microphone to use Voice log.",
@@ -66,6 +69,10 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
   /** Parse trouble to show under the orb: a failed read, or the recording used its reads. */
   const [parseNotice, setParseNotice] = useState<"failed" | "full" | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const language = useVoiceLanguage();
+  const [langOpen, setLangOpen] = useState(false);
+  /** The language the current recording was started with (the chip may change after). */
+  const recordingLangRef = useRef<VoiceLanguageCode>("auto");
 
   const items = useMemo(() => picker.data?.items ?? [], [picker.data]);
   const categories = useMemo(
@@ -90,6 +97,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
             items: candidates,
             allocated: allocatedFor(sessionId),
             currency,
+            language: recordingLangRef.current,
           }),
         });
         if (res.status === 429) {
@@ -151,7 +159,8 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
     else {
       setParseNotice(null);
       setPremiumDismissed(false);
-      void capture.start();
+      recordingLangRef.current = language;
+      void capture.start(language);
     }
   };
 
@@ -252,6 +261,17 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
                   : "Couldn't read that. Try again."}
               </p>
             ) : null}
+            <button
+              type="button"
+              className="voice-lang-chip"
+              aria-label={`Spoken language: ${voiceLanguageName(language)}. Change`}
+              disabled={!gate || listening}
+              onClick={() => setLangOpen(true)}
+            >
+              <Icon name="solar:global-linear" />
+              <span>{voiceLanguageName(language)}</span>
+              <Icon name="solar:alt-arrow-down-linear" />
+            </button>
           </div>
 
           <div className="voice-backdrop" onClick={() => setExpanded(false)} />
@@ -295,6 +315,32 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
           </div>
         </section>
       )}
+      <Sheet open={langOpen} onOpenChange={setLangOpen} title="Spoken language">
+        <ul className="list sheet-fill">
+          {VOICE_LANGUAGES.map((l) => {
+            const selected = l.code === language;
+            return (
+              <li key={l.code}>
+                <button
+                  type="button"
+                  className="row"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    saveVoiceLanguage(l.code);
+                    setLangOpen(false);
+                  }}
+                >
+                  <span className="row-body">
+                    <span className="row-title">{l.name}</span>
+                    {l.native && <span className="row-subtitle">{l.native}</span>}
+                  </span>
+                  {selected && <Icon name="solar:check-circle-bold" className="voice-lang-check" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Sheet>
       <PremiumSheet open={premiumOpen} onOpenChange={(o) => setPremiumDismissed(!o)} />
     </div>
   );

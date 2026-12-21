@@ -5,7 +5,7 @@
  * insight notification via Claude (Premium only). Returns null on any failure (no key,
  * unauthenticated, network/model error, malformed output) so the caller falls
  * back to the offline template. Does not touch the DB - the stats arrive from
- * IDB on the client; the auth check only gates use of the OpenRouter key.
+ * IDB on the client; the auth and Premium checks gate the Claude call.
  */
 import { getAuthedUser } from "@/lib/supabase/server";
 import { askClaudeJson } from "@/lib/server/claude";

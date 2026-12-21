@@ -18,7 +18,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic, APIError };
 });
 
-import { POST } from "./route";
+import { POST, maxDuration } from "./route";
 
 const candidates = [{ id: "c1", name: "Groceries", category: "Needs" }];
 
@@ -108,5 +108,16 @@ describe("POST /api/ai/bill/parse", () => {
     expect(content[1].type).toBe("image");
     expect(content[2].type).toBe("text");
     expect(content[2].text).toMatch(/attached image/);
+  });
+
+  it("says the read was too long when the model runs out of tokens", async () => {
+    create.mockResolvedValue({ stop_reason: "max_tokens", content: [{ type: "text", text: '{"docType":"statement","lines":[' }] });
+    const res = await POST(req(textBody));
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe("too_long");
+  });
+
+  it("allows long reads to finish", () => {
+    expect(maxDuration).toBeGreaterThanOrEqual(120);
   });
 });

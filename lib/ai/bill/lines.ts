@@ -56,7 +56,17 @@ export const BILL_LIMITS = {
   imageBytes: 8 * 1024 * 1024,
   imageEdge: 1600,
   scanPages: 5,
+  /** Base64 characters: one image, and all images in one read (Vercel caps a body at 4.5 MB). */
+  imageChars: 1_500_000,
+  imagesTotalChars: 4_000_000,
+  /** Statement text per read, so the model's answer fits its output limit. */
+  chunkChars: 20000,
 } as const;
+
+/** The most base64 characters each of `pages` images may use in one read. */
+export function imageBudget(pages: number): number {
+  return Math.min(BILL_LIMITS.imageChars, Math.floor(BILL_LIMITS.imagesTotalChars / Math.max(1, pages)));
+}
 
 export const BILL_SCHEMA: Record<string, unknown> = {
   type: "object",

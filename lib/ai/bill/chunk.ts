@@ -32,3 +32,11 @@ export function chunkPages(pages: string[], max: number): string[] {
   if (current) out.push(current);
   return out;
 }
+
+/** A CSV as chunks that each start with its header row, so every read knows the columns. */
+export function chunkCsv(text: string, max: number): string[] {
+  const [header, ...rows] = text.split("\n");
+  if (!rows.length) return chunkPages([text], max);
+  const room = Math.max(1, max - header.length - 1);
+  return chunkPages([rows.join("\n")], room).map((c) => `${header}\n${c}`);
+}

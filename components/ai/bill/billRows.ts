@@ -11,6 +11,8 @@ export interface GroupState {
   smsIds: string[];
   /** Category picked for a new item. */
   createCategoryId: string | null;
+  /** Item this row created, reused by a retry or a re-Allocate after Undo. */
+  createdItemId: string | null;
 }
 
 export type BillRowsState = Record<string, GroupState>;
@@ -20,9 +22,10 @@ export type BillRowsAction =
   | { type: "allocated"; key: string; txnIds: string[]; smsIds: string[] }
   | { type: "failed"; key: string }
   | { type: "undone"; key: string }
-  | { type: "category"; key: string; categoryId: string };
+  | { type: "category"; key: string; categoryId: string }
+  | { type: "created"; key: string; itemId: string };
 
-const IDLE: GroupState = { state: "idle", txnIds: [], smsIds: [], createCategoryId: null };
+const IDLE: GroupState = { state: "idle", txnIds: [], smsIds: [], createCategoryId: null, createdItemId: null };
 
 export function stateOf(s: BillRowsState, key: string): GroupState {
   return s[key] ?? IDLE;
@@ -41,5 +44,7 @@ export function billRowsReducer(s: BillRowsState, a: BillRowsAction): BillRowsSt
       return { ...s, [a.key]: { ...cur, state: "idle", txnIds: [], smsIds: [] } };
     case "category":
       return { ...s, [a.key]: { ...cur, createCategoryId: a.categoryId } };
+    case "created":
+      return { ...s, [a.key]: { ...cur, createdItemId: a.itemId } };
   }
 }

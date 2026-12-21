@@ -5,7 +5,7 @@ const empty: BillRowsState = {};
 
 describe("billRowsReducer", () => {
   it("starts idle", () => {
-    expect(stateOf(empty, "c:g")).toEqual({ state: "idle", txnIds: [], smsIds: [], createCategoryId: null });
+    expect(stateOf(empty, "c:g")).toEqual({ state: "idle", txnIds: [], smsIds: [], createCategoryId: null, createdItemId: null });
   });
 
   it("goes pending only from idle", () => {
@@ -42,5 +42,11 @@ describe("billRowsReducer", () => {
     const pending = billRowsReducer(empty, { type: "pending", key: "k" });
     const s = billRowsReducer(pending, { type: "category", key: "k", categoryId: "cat1" });
     expect(stateOf(s, "k")).toMatchObject({ state: "pending", createCategoryId: "cat1" });
+  });
+
+  it("remembers an item it created, even when the spend then fails", () => {
+    const s1 = billRowsReducer(billRowsReducer(empty, { type: "pending", key: "k" }), { type: "created", key: "k", itemId: "item9" });
+    const s2 = billRowsReducer(s1, { type: "failed", key: "k" });
+    expect(stateOf(s2, "k")).toMatchObject({ state: "idle", createdItemId: "item9" });
   });
 });

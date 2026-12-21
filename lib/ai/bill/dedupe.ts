@@ -83,20 +83,26 @@ export function matchLedger(
   const used = new Set<string>();
   const result = new Map<string, LedgerMatch>();
   const order = [...lines].sort((a, b) => b.amount - a.amount);
-  for (const line of order) {
-    const want = paise(line.amount);
-    const day = dayNumber(line.date);
-    let best: Candidate | null = null;
-    for (const c of candidates) {
-      if (c.paise !== want || Math.abs(c.day - day) > 1) continue;
-      if (c.rowIds.some((id) => used.has(id))) continue;
-      if (!best || Math.abs(c.day - day) < Math.abs(best.day - day)) best = c;
+  // Single rows first for every debit, then sums for what is left: a sum must
+  // never take rows that a debit of their own amount needs.
+  for (const singles of [true, false]) {
+    for (const line of order) {
+      if (result.has(line.key)) continue;
+      const want = paise(line.amount);
+      const day = dayNumber(line.date);
+      let best: Candidate | null = null;
+      for (const c of candidates) {
+        if ((c.rowIds.length === 1) !== singles) continue;
+        if (c.paise !== want || Math.abs(c.day - day) > 1) continue;
+        if (c.rowIds.some((id) => used.has(id))) continue;
+        if (!best || Math.abs(c.day - day) < Math.abs(best.day - day)) best = c;
+      }
+      if (!best) continue;
+      best.rowIds.forEach((id) => used.add(id));
+      if (best.status === "pending") result.set(line.key, { kind: "pending", rowId: best.rowIds[0] });
+      else if (best.status === "ignored") result.set(line.key, { kind: "ignored", rowId: best.rowIds[0] });
+      else result.set(line.key, { kind: "logged", rowIds: best.rowIds });
     }
-    if (!best) continue;
-    best.rowIds.forEach((id) => used.add(id));
-    if (best.status === "pending") result.set(line.key, { kind: "pending", rowId: best.rowIds[0] });
-    else if (best.status === "ignored") result.set(line.key, { kind: "ignored", rowId: best.rowIds[0] });
-    else result.set(line.key, { kind: "logged", rowIds: best.rowIds });
   }
   return result;
 }

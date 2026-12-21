@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BILL_TOTAL_KEY, buildCard } from "./group";
+import { BILL_TOTAL_KEY, buildCard, cardMatches } from "./group";
+import type { LedgerRow } from "./dedupe";
 import { resolveLines } from "./resolve";
 import type { LedgerMatch } from "./dedupe";
 import { billLine, candidates, dec, nov } from "./testFixtures";
@@ -57,5 +58,36 @@ describe("buildCard", () => {
     const c = card(lines, matches, "bill");
     expect(c.billAlreadyLogged).toEqual({ amount: 2300, date: "2026-12-10" });
     expect(c.groups).toHaveLength(2);
+  });
+
+});
+
+describe("cardMatches", () => {
+  const ledgerRow = (amount: number): LedgerRow => ({
+    id: `r${amount}`,
+    amount,
+    occurredAt: "2026-12-10T12:00:00",
+    status: "categorized",
+    dedupeKey: null,
+    originalAmount: null,
+    budgetItemId: "i",
+  });
+
+  it("never lets a line that is not logged take a ledger row", () => {
+    const card = billLine({ kind: "card_bill", amount: 5000 });
+    const spend = billLine({ amount: 5000 });
+    const parse: BillParse = { docType: "statement", merchant: null, lines: [card, spend] };
+    const resolved = resolveLines(parse, [nov, dec], candidates, "2026-12-21", 1);
+    const m = cardMatches(parse, resolved, [ledgerRow(5000)], "2026-12-10");
+    expect(m.has(card.key)).toBe(false);
+    expect(m.get(spend.key)?.kind).toBe("logged");
+  });
+
+  it("checks a bill by its total", () => {
+    const lines = [billLine({ amount: 1800 }), billLine({ amount: 500 })];
+    const parse: BillParse = { docType: "bill", merchant: null, lines };
+    const resolved = resolveLines(parse, [nov, dec], candidates, "2026-12-21", 1);
+    const m = cardMatches(parse, resolved, [ledgerRow(2300)], "2026-12-10");
+    expect(m.get(BILL_TOTAL_KEY)?.kind).toBe("logged");
   });
 });

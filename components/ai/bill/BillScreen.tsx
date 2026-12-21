@@ -13,8 +13,7 @@ import { track } from "@/lib/analytics/client";
 import { toISODate } from "@/lib/budget/period";
 import type { BillParse } from "@/lib/ai/bill/lines";
 import { resolveLines } from "@/lib/ai/bill/resolve";
-import { matchLedger, type LedgerMatch } from "@/lib/ai/bill/dedupe";
-import { BILL_TOTAL_KEY, buildCard, type BillCard as Card } from "@/lib/ai/bill/group";
+import { buildCard, cardMatches, type BillCard as Card } from "@/lib/ai/bill/group";
 import { BillReadError, PdfPasswordError, fileKind, readFile, type ReadResult } from "./readFile";
 import { loadCandidates, loadCycles, loadLedger } from "./billContext";
 import { billGate } from "./billGate";
@@ -41,6 +40,7 @@ const ERROR = {
   off: "Bill log is switched off for now. Try again later.",
   failed: "Couldn't read that. Try again.",
   locked: "That PDF stayed locked, so nothing was read.",
+  too_long: "That statement has too many lines to read at once. Try a shorter date range.",
 } as const;
 
 let seq = 0;
@@ -60,6 +60,9 @@ async function postParse(body: Record<string, unknown>): Promise<BillParse> {
   if (!res) throw new ReadFailure(ERROR.offline);
   if (res.status === 429) throw new ReadFailure(ERROR.busy);
   if (res.status === 403) throw new ReadFailure(ERROR.off);
+  if (res.status === 502 && (await res.clone().json().catch(() => null))?.error === "too_long") {
+    throw new ReadFailure(ERROR.too_long);
+  }
   if (!res.ok) throw new ReadFailure(ERROR.failed);
   const json = (await res.json()) as { parse: BillParse };
   return json.parse;
@@ -164,13 +167,7 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
         const { cycles, startDay } = await loadCycles(from, to);
         const resolved = resolveLines(parse, cycles, candidates, fallback, startDay);
         const ledger = await loadLedger(from, to);
-        let matches: Map<string, LedgerMatch>;
-        if (parse.docType === "bill") {
-          const total = Math.round(resolved.reduce((s, l) => s + l.amount, 0) * 100) / 100;
-          matches = matchLedger([{ key: BILL_TOTAL_KEY, date: fallback, amount: total }], ledger);
-        } else {
-          matches = matchLedger(resolved, ledger);
-        }
+        const matches = cardMatches(parse, resolved, ledger, fallback);
         finish({ id: readingId, type: "card", card: buildCard(parse, resolved, matches) });
         haptic.success();
       } catch (error) {

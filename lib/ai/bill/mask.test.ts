@@ -30,4 +30,20 @@ describe("maskText", () => {
   it("masks mobile numbers", () => {
     expect(maskText("call 9876543210")).toBe("call XXXX3210");
   });
+
+  it("masks numbers that follow a dot or a comma", () => {
+    expect(maskText("A/c No.001234567890")).toBe("A/c No.XXXX7890");
+    expect(maskText("Ref.No.412345678901")).toBe("Ref.No.XXXX8901");
+    expect(maskText("UPI,412345678901,Swiggy")).toBe("UPI,XXXX8901,Swiggy");
+  });
+
+  it("masks spaced mobile numbers", () => {
+    expect(maskText("+91 98765 43210")).toBe("XXXX3210");
+    expect(maskText("98765-43210")).toBe("XXXX3210");
+  });
+
+  it("still keeps decimal amounts and Indian grouping", () => {
+    expect(maskText("123456789.00")).toBe("123456789.00");
+    expect(maskText("12,34,56,789.00")).toBe("12,34,56,789.00");
+  });
 });

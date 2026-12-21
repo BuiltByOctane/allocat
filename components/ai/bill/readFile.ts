@@ -1,9 +1,9 @@
 "use client";
 
-import { BILL_LIMITS } from "@/lib/ai/bill/lines";
+import { BILL_LIMITS, imageBudget } from "@/lib/ai/bill/lines";
 import { maskText } from "@/lib/ai/bill/mask";
 import { csvToText } from "@/lib/ai/bill/csv";
-import { chunkPages } from "@/lib/ai/bill/chunk";
+import { chunkCsv, chunkPages } from "@/lib/ai/bill/chunk";
 
 /**
  * Bill log: turning an uploaded file into what the parse route reads, on the
@@ -28,8 +28,6 @@ export class BillReadError extends Error {
   }
 }
 
-/** The route caps one image at 1.5M base64 characters (Vercel body limit). */
-const IMAGE_CHARS = 1_500_000;
 /** Below this many characters per page on average, a PDF is treated as a scan. */
 const SCAN_CHARS_PER_PAGE = 40;
 
@@ -42,10 +40,10 @@ export function fileKind(file: File): FileKind | null {
   return null;
 }
 
-function canvasToJpeg(canvas: HTMLCanvasElement): string {
-  for (const quality of [0.8, 0.65, 0.5]) {
+function canvasToJpeg(canvas: HTMLCanvasElement, budget: number): string {
+  for (const quality of [0.8, 0.65, 0.5, 0.35]) {
     const data = canvas.toDataURL("image/jpeg", quality).split(",")[1] ?? "";
-    if (data.length <= IMAGE_CHARS) return data;
+    if (data.length <= budget) return data;
   }
   throw new BillReadError("too_big");
 }
@@ -73,7 +71,7 @@ async function readImage(file: File): Promise<string> {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvasToJpeg(canvas);
+  return canvasToJpeg(canvas, imageBudget(1));
 }
 
 async function loadPdfjs() {
@@ -113,11 +111,12 @@ async function readPdf(file: File, password?: string): Promise<ReadResult> {
     }
     const chars = pages.reduce((s, p) => s + p.length, 0);
     if (chars / Math.max(1, pages.length) >= SCAN_CHARS_PER_PAGE) {
-      return { chunks: chunkPages(pages.map(maskText), BILL_LIMITS.textChars) };
+      return { chunks: chunkPages(pages.map(maskText), BILL_LIMITS.chunkChars) };
     }
     // A scan: no text layer to mask, so the first pages go as images.
     const images: string[] = [];
-    for (let n = 1; n <= Math.min(doc.numPages, BILL_LIMITS.scanPages); n++) {
+    const count = Math.min(doc.numPages, BILL_LIMITS.scanPages);
+    for (let n = 1; n <= count; n++) {
       const page = await doc.getPage(n);
       const base = page.getViewport({ scale: 1 });
       const scale = BILL_LIMITS.imageEdge / Math.max(base.width, base.height);
@@ -126,7 +125,7 @@ async function readPdf(file: File, password?: string): Promise<ReadResult> {
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);
       await page.render({ canvas, viewport }).promise;
-      images.push(canvasToJpeg(canvas));
+      images.push(canvasToJpeg(canvas, imageBudget(count)));
     }
     return { images };
   } finally {
@@ -142,7 +141,7 @@ export async function readFile(file: File, password?: string): Promise<ReadResul
     if (file.size > BILL_LIMITS.fileBytes) throw new BillReadError("too_big");
     const text = maskText(csvToText(await file.text()));
     if (!text.trim()) throw new BillReadError("unreadable");
-    return { chunks: chunkPages([text], BILL_LIMITS.textChars) };
+    return { chunks: chunkCsv(text, BILL_LIMITS.chunkChars) };
   }
   throw new BillReadError("unreadable");
 }

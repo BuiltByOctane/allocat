@@ -6,7 +6,7 @@
 import type { ISODate } from "@/lib/budget/period";
 import type { VoiceCategory } from "@/lib/ai/voice/spends";
 import type { BillParse, DocType } from "./lines";
-import type { LedgerMatch } from "./dedupe";
+import { matchLedger, type LedgerMatch, type LedgerRow } from "./dedupe";
 import type { ResolvedLine } from "./resolve";
 
 /** The match key a bill's total is checked under (bills are not deduped per line). */
@@ -104,4 +104,25 @@ export function buildCard(parse: BillParse, resolved: ResolvedLine[], matches: M
     billAlreadyLogged:
       isBill && matches.get(BILL_TOTAL_KEY)?.kind === "logged" && dates[0] ? { amount: total, date: dates[0] } : null,
   };
+}
+
+/**
+ * What of this document is already in the ledger. A bill is checked by its
+ * total; a statement debit by itself, and only debits that would be logged
+ * (a card bill payment must not take the row a real spend needs).
+ */
+export function cardMatches(
+  parse: BillParse,
+  resolved: ResolvedLine[],
+  ledger: LedgerRow[],
+  billDate: ISODate,
+): Map<string, LedgerMatch> {
+  if (parse.docType === "bill") {
+    const total = round(resolved.reduce((s, l) => s + l.amount, 0));
+    return matchLedger([{ key: BILL_TOTAL_KEY, date: billDate, amount: total }], ledger);
+  }
+  return matchLedger(
+    resolved.filter((l) => !l.notLogged),
+    ledger,
+  );
 }

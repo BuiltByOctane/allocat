@@ -18,11 +18,10 @@ import {
  * client logs a line only when the user taps Allocate.
  */
 export const runtime = "nodejs";
+/** A long statement chunk can take a while to read. */
+export const maxDuration = 300;
 
 const DEFAULT_MODEL = "claude-opus-5-5";
-/** Vercel caps a request body at 4.5 MB; downscaled JPEGs sit well under this. */
-const IMAGE_CHARS = 1_500_000;
-const IMAGES_TOTAL_CHARS = 4_000_000;
 const WINDOW_MS = 10 * 60 * 1000;
 const READS_PER_WINDOW = 20;
 
@@ -45,8 +44,8 @@ function readBody(raw: unknown): ParseBody | null {
   let text: string | null = null;
   if (hasImages) {
     if (!Array.isArray(b.images) || b.images.length === 0 || b.images.length > BILL_LIMITS.images) return null;
-    if (!b.images.every((i): i is string => typeof i === "string" && i.length > 0 && i.length <= IMAGE_CHARS)) return null;
-    if (b.images.reduce((s, i) => s + i.length, 0) > IMAGES_TOTAL_CHARS) return null;
+    if (!b.images.every((i): i is string => typeof i === "string" && i.length > 0 && i.length <= BILL_LIMITS.imageChars)) return null;
+    if (b.images.reduce((s, i) => s + i.length, 0) > BILL_LIMITS.imagesTotalChars) return null;
     images = b.images;
   } else {
     if (typeof b.text !== "string") return null;
@@ -103,6 +102,7 @@ export async function POST(request: Request) {
       output_config: { effort: "low", format: { type: "json_schema", schema: BILL_SCHEMA } },
     });
     if (response.stop_reason === "refusal") return Response.json({ error: "model" }, { status: 502 });
+    if (response.stop_reason === "max_tokens") return Response.json({ error: "too_long" }, { status: 502 });
     const text = response.content.find((b) => b.type === "text");
     if (!text || text.type !== "text") return Response.json({ error: "model" }, { status: 502 });
     const parse = validateParse(JSON.parse(text.text), body.candidates);

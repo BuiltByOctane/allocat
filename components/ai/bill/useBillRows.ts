@@ -9,21 +9,26 @@ import { useCategorizeSms, useDeleteSms, useUnallocateSms } from "@/lib/hooks/us
 import { applyQuickSpend } from "@/lib/hooks/quickSpend";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import type { BillCard, BillGroup } from "@/lib/ai/bill/group";
+import { getDB } from "@/lib/db";
 import { billRowsReducer, stateOf, type GroupState } from "./billRows";
+import { writePlan } from "./writePlan";
+import { loadLedger } from "./billContext";
 
 /**
  * Bill log row actions. Allocate writes through the offline-first spend path
- * with each line's own date: a bill row is one ledger row with the group's
- * total; a statement row is one ledger row per debit (or allocates the
- * matching pending SMS row instead). Rows written by one Allocate share a
- * write group, so a later statement sees them as already logged. A new item
- * is created first, in the group's own cycle. Undo removes what was written.
+ * with each line's own date (see writePlan: a bill's rows share the card's
+ * write group; statement debits are written one by one, skipping any that
+ * reached the ledger since the card was read). A new item is created first,
+ * in the group's own cycle, and reused by a retry. If a write fails part way,
+ * the row keeps what was written so Undo can remove it.
  */
 export function useBillRows() {
   const [rows, dispatch] = useReducer(billRowsReducer, {});
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
   const inFlight = useRef(new Set<string>());
+  /** One write group per bill card, shared by all of its rows. */
+  const cardGroups = useRef(new Map<string, string>());
   const qc = useQueryClient();
   const enqueue = useEnqueue();
   const addItem = useAddBudgetItem();
@@ -55,8 +60,10 @@ export function useBillRows() {
       if (!group.itemId && !createIn) return false;
       inFlight.current.add(key);
       dispatch({ type: "pending", key });
+      const txnIds: string[] = [];
+      const smsIds: string[] = [];
       try {
-        let itemId = group.itemId;
+        let itemId = group.itemId ?? stateOf(rowsRef.current, key).createdItemId;
         if (!itemId) {
           const created = await addItem.mutateAsync({
             categoryId: createIn!,
@@ -66,36 +73,37 @@ export function useBillRows() {
             year: group.cycleYear,
           });
           itemId = created.id;
+          dispatch({ type: "created", key, itemId });
         }
-        const groupId = crypto.randomUUID();
-        const txnIds: string[] = [];
-        const smsIds: string[] = [];
-        if (card.docType === "bill") {
-          const { txnId } = await applyQuickSpend(
-            { itemId, amount: group.total, label: card.merchant ?? group.name, occurredAt: group.lines[0]?.date, groupId },
-            { enqueue },
-          );
-          txnIds.push(txnId);
-        } else {
-          for (const line of group.lines) {
-            const smsId = group.pendingSms[line.key];
-            if (smsId) {
-              await categorize.mutateAsync({ txnId: smsId, budgetItemId: itemId });
-              smsIds.push(smsId);
-            } else {
-              const { txnId } = await applyQuickSpend(
-                { itemId, amount: line.amount, label: line.description, occurredAt: line.date, groupId },
-                { enqueue },
-              );
-              txnIds.push(txnId);
-            }
+        let cardGroup = cardGroups.current.get(cardId);
+        if (!cardGroup) {
+          cardGroup = crypto.randomUUID();
+          cardGroups.current.set(cardId, cardGroup);
+        }
+        const dates = group.lines.map((l) => l.date).sort();
+        const ledger = card.docType === "statement" ? await loadLedger(dates[0], dates[dates.length - 1]) : [];
+        for (const step of writePlan(card, group, cardGroup, ledger)) {
+          if (step.kind === "sms") {
+            // The rules engine or the user may have allocated it meanwhile.
+            const sms = await getDB().sms_transactions.get(step.smsId);
+            if (sms && sms.status !== "pending") continue;
+            await categorize.mutateAsync({ txnId: step.smsId, budgetItemId: itemId });
+            smsIds.push(step.smsId);
+          } else {
+            const { txnId } = await applyQuickSpend(
+              { itemId, amount: step.amount, label: step.label, occurredAt: step.occurredAt, groupId: step.groupId },
+              { enqueue },
+            );
+            txnIds.push(txnId);
           }
         }
         dispatch({ type: "allocated", key, txnIds, smsIds });
         return true;
       } catch (error) {
         console.error("[bill] allocate failed", error instanceof Error ? error.message : error);
-        dispatch({ type: "failed", key });
+        // Keep what was written so Undo can take it back; only a clean failure goes back to idle.
+        if (txnIds.length || smsIds.length) dispatch({ type: "allocated", key, txnIds, smsIds });
+        else dispatch({ type: "failed", key });
         haptic.error();
         return false;
       } finally {

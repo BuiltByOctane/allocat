@@ -6,7 +6,10 @@
  */
 const EMAIL = /[\w.+-]+@[\w.-]+/g;
 const CARD = /\b\d{4}(?:[ -]\d{4}){2,3}\b/g;
-const LONG_NUMBER = /(?<![\d.,])\d{9,18}(?!\d)(?!\.\d)/g;
+/** Spaced Indian mobiles: "+91 98765 43210", "98765-43210". */
+const MOBILE = /(?:\+91[ -]?)?(?<!\d)\d{5}[ -]\d{5}(?!\d)/g;
+/** A run of 9-18 digits, unless it continues a formatted figure ("1,23,456") or is a decimal amount. */
+const LONG_NUMBER = /(?<!\d)(?<!\d[.,])\d{9,18}(?!\d)(?!\.\d)/g;
 
 function lastFour(match: string): string {
   const digits = match.replace(/\D/g, "");
@@ -14,5 +17,9 @@ function lastFour(match: string): string {
 }
 
 export function maskText(text: string): string {
-  return text.replace(EMAIL, "[email]").replace(CARD, lastFour).replace(LONG_NUMBER, lastFour);
+  return text
+    .replace(EMAIL, "[email]")
+    .replace(CARD, lastFour)
+    .replace(MOBILE, lastFour)
+    .replace(LONG_NUMBER, lastFour);
 }

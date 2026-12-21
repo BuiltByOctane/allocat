@@ -3,6 +3,7 @@ import {
   BILL_LIMITS,
   buildBillSystemPrompt,
   buildBillUserText,
+  imageBudget,
   validateParse,
   type BillCandidate,
 } from "./lines";
@@ -111,5 +112,13 @@ describe("prompts", () => {
     expect(prompt).toMatch(/ignore/i);
     expect(prompt).toMatch(/instruction/i);
     expect(prompt).not.toContain("\u2014");
+  });
+});
+
+describe("imageBudget", () => {
+  it("splits the request budget across pages", () => {
+    expect(imageBudget(1)).toBe(BILL_LIMITS.imageChars);
+    expect(imageBudget(5)).toBe(Math.floor(BILL_LIMITS.imagesTotalChars / 5));
+    expect(5 * imageBudget(5)).toBeLessThanOrEqual(BILL_LIMITS.imagesTotalChars);
   });
 });

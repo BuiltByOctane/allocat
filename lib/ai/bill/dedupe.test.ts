@@ -95,4 +95,17 @@ describe("matchLedger", () => {
     expect([...m.values()].every((v) => v.kind === "logged")).toBe(true);
     expect(m.size).toBe(3);
   });
+
+  it("matches single rows for every debit before trying sums", () => {
+    const m = matchLedger(
+      [debit("big", "2026-12-03", 200), debit("a", "2026-12-03", 100), debit("b", "2026-12-04", 100)],
+      [
+        row({ id: "x", amount: 100, occurredAt: "2026-12-03T12:00:00", dedupeKey: "manual_g_1" }),
+        row({ id: "y", amount: 100, occurredAt: "2026-12-04T12:00:00", dedupeKey: "manual_g_2" }),
+      ],
+    );
+    expect(m.get("a")).toEqual({ kind: "logged", rowIds: ["x"] });
+    expect(m.get("b")).toEqual({ kind: "logged", rowIds: ["y"] });
+    expect(m.has("big")).toBe(false);
+  });
 });

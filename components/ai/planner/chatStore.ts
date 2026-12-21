@@ -2,16 +2,17 @@
 
 import { getDB, type AiChatRow } from "@/lib/db";
 import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
+import { inThread, newThreadId, threadRows, type PlannerThread } from "./threads";
 
 /**
- * AI Planner conversation, kept only on this device (IDB `ai_chat`, cleared
- * on sign-out). One conversation at a time: "New chat" replaces it.
+ * AI Planner conversations, kept only on this device (IDB `ai_chat`, cleared
+ * on sign-out). One conversation per thread (Chat, Budget planning; see
+ * ./threads): "New chat" replaces that thread's conversation only.
  */
 
-export async function loadConversation(): Promise<{ conversationId: string; rows: AiChatRow[] }> {
-  const rows = await getDB().ai_chat.orderBy("createdAt").toArray();
-  const conversationId = rows[rows.length - 1]?.conversationId ?? crypto.randomUUID();
-  return { conversationId, rows: rows.filter((r) => r.conversationId === conversationId) };
+export async function loadConversation(thread: PlannerThread): Promise<{ conversationId: string; rows: AiChatRow[] }> {
+  const found = threadRows(await getDB().ai_chat.toArray(), thread);
+  return { conversationId: found.conversationId ?? newThreadId(thread), rows: found.rows };
 }
 
 export async function appendRow(row: AiChatRow): Promise<void> {
@@ -31,10 +32,12 @@ export async function updateCard(id: string, card: ChangeCard): Promise<void> {
   await getDB().ai_chat.update(id, { card });
 }
 
-/** Deletes the old conversation and returns a new id. */
-export async function newConversation(): Promise<string> {
-  await getDB().ai_chat.clear();
-  return crypto.randomUUID();
+/** Deletes this thread's old conversation (the other thread stays) and returns a new id. */
+export async function newConversation(thread: PlannerThread): Promise<string> {
+  const db = getDB();
+  const old = (await db.ai_chat.toArray()).filter((r) => inThread(r.conversationId, thread)).map((r) => r.id);
+  await db.ai_chat.bulkDelete(old);
+  return newThreadId(thread);
 }
 
 /** Unsynced queue items, for the pending note. */

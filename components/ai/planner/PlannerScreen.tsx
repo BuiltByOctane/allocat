@@ -19,6 +19,7 @@ import { useApplyCard } from "./useApplyCard";
 import { cardReducer } from "./cardState";
 import { ChangeCardView } from "./ChangeCardView";
 import { ReviewSheet } from "./ReviewSheet";
+import type { PlannerThread } from "./threads";
 
 const ERROR_TEXT: Record<PlannerErrorCode, string> = {
   busy: "Give it a minute.",
@@ -34,10 +35,16 @@ const ERROR_TEXT: Record<PlannerErrorCode, string> = {
  * Spec: docs/superpowers/specs/2026-12-21-ai-premium-and-planner-design.md (Part 2).
  */
 export default function PlannerScreen({
+  thread = "chat",
   seed,
   planToken,
   onBack,
+  onNew,
 }: {
+  /** Chat (questions about your money) or Budget planning: separate conversations. */
+  thread?: PlannerThread;
+  /** Replaces the header's "New chat" (Budget planning starts its interview over). */
+  onNew?(): void;
   seed?: string;
   /** Budget planning: lets the seeded plan request through without another free try. */
   planToken?: string;
@@ -51,7 +58,7 @@ export default function PlannerScreen({
   const [input, setInput] = useState("");
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
-  const planner = usePlanner({ onPremiumRequired: () => setPremiumOpen(true), onReplied: refreshAccess });
+  const planner = usePlanner({ thread, onPremiumRequired: () => setPremiumOpen(true), onReplied: refreshAccess });
   const cards = useApplyCard();
   const bodyRef = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
@@ -122,12 +129,13 @@ export default function PlannerScreen({
               type="button"
               className="chat-header-action"
               id="ai-chat-new"
-              aria-label="New chat"
+              aria-label={onNew ? "Start over" : "New chat"}
               disabled={planner.streaming}
               onClick={() => {
                 haptic.light();
                 setInput("");
-                void planner.newChat();
+                if (onNew) onNew();
+                else void planner.newChat();
               }}
             >
               <Icon name="solar:pen-new-square-linear" />

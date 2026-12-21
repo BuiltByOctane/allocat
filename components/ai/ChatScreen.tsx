@@ -21,10 +21,11 @@ type Mode = "chat" | "voice" | "bill" | "plan";
 
 /**
  * AlloCat AI tab (allocat-design chat-modes.html → chat.html). The hub lists
- * the modes (Chat, Voice log, Bill log, Budget planning). Chat and Budget
- * planning's result open the AI Planner (./planner/PlannerScreen); Budget
- * planning first runs its interview (./plan/PlanInterview); Voice log and
- * Bill log open their own screens. A mode opened once stays mounted while you
+ * the modes (Chat, Voice log, Bill log, Budget planning). Chat is the AI
+ * Planner (./planner/PlannerScreen) for questions about your money and
+ * changes by card. Budget planning runs its interview (./plan/PlanInterview),
+ * then shows the plan in its own Planner conversation, never in Chat. Voice
+ * log and Bill log open their own screens. A mode opened once stays mounted while you
  * are on the AI tab, so back (or an accidental back) parks it: a reply keeps
  * streaming, a bill keeps reading, answers stay, and tapping the card again
  * continues where you were. Each mode's "New chat" clears it.
@@ -56,6 +57,11 @@ export default function ChatScreen() {
   };
   const restart = (mode: Mode) =>
     setKeys((k) => ({ ...k, [mode]: k[mode] + 1 }));
+  /** Budget planning's "Start over": a new interview, and a new plan conversation after it. */
+  const startPlanOver = () => {
+    setSeeded(null);
+    restart("plan");
+  };
 
   // Back (in-app chevron, Android button, browser) parks the mode and shows the hub.
   const back = useModeBack(active !== null, () => setActive(null));
@@ -71,12 +77,7 @@ export default function ChatScreen() {
     <>
       {slot(
         "chat",
-        <PlannerScreen
-          key={keys.chat}
-          seed={seeded?.seed}
-          planToken={seeded?.planToken}
-          onBack={back}
-        />,
+        <PlannerScreen key={keys.chat} thread="chat" onBack={back} />,
       )}
       {slot(
         "voice",
@@ -97,24 +98,24 @@ export default function ChatScreen() {
       )}
       {slot(
         "plan",
-        <PlanInterview
-          key={keys.plan}
-          onBack={back}
-          onNew={() => restart("plan")}
-          onDone={(seed, planToken) => {
-            // The plan lands in the Planner (a fresh conversation); the next
-            // Budget planning starts a new interview. Same history entry, so
-            // back from the plan still lands on the hub.
-            setSeeded({ seed, planToken });
-            restart("chat");
-            restart("plan");
-            setOpened((o) => [
-              ...o.filter((m) => m !== "plan"),
-              ...(o.includes("chat") ? [] : (["chat"] as Mode[])),
-            ]);
-            setActive("chat");
-          }}
-        />,
+        seeded ? (
+          // The plan is its own conversation; it never shows up in Chat.
+          <PlannerScreen
+            key={keys.plan}
+            thread="plan"
+            seed={seeded.seed}
+            planToken={seeded.planToken}
+            onBack={back}
+            onNew={startPlanOver}
+          />
+        ) : (
+          <PlanInterview
+            key={keys.plan}
+            onBack={back}
+            onNew={startPlanOver}
+            onDone={(seed, planToken) => setSeeded({ seed, planToken })}
+          />
+        ),
       )}
     </>
   );
@@ -177,7 +178,7 @@ export default function ChatScreen() {
                     icon: <Icon name="solar:bill-list-bold" />,
                     tone: "tone-orange",
                     title: "Bill log",
-                    text: "Snap or upload a bill",
+                    text: "Snap a bill or upload a bank statement",
                     ...badge("bill"),
                     onClick: () => gated("bill", "bill"),
                   },

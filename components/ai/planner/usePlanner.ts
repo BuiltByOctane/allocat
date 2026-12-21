@@ -11,6 +11,7 @@ import { appendRow, loadConversation, newConversation, pendingQueue, updateCard,
 import { summarizePending, toModelMessages } from "./pending";
 import { applyEvent, initialPlannerState, type PlannerState } from "./plannerState";
 import { restoreCardState } from "./cardState";
+import type { PlannerThread } from "./threads";
 
 /**
  * AI Planner conversation: kept on the device, sent to /api/ai/chat with the
@@ -18,7 +19,10 @@ import { restoreCardState } from "./cardState";
  * (Apply / Undo) are saved on the row so the next message tells the model
  * what happened to the card.
  */
-export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): void } = {}) {
+export function usePlanner(
+  opts: { thread?: PlannerThread; onPremiumRequired?(): void; onReplied?(): void } = {},
+) {
+  const thread = opts.thread ?? "chat";
   const [state, setState] = useState<PlannerState>(() => initialPlannerState("", []));
   const [loaded, setLoaded] = useState(false);
   const [streaming, setStreaming] = useState(false);
@@ -33,7 +37,7 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
 
   useEffect(() => {
     let cancelled = false;
-    void loadConversation().then(({ conversationId, rows }) => {
+    void loadConversation(thread).then(({ conversationId, rows }) => {
       if (cancelled) return;
       setState(
         initialPlannerState(
@@ -47,7 +51,8 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
       cancelled = true;
       abortRef.current?.abort();
     };
-  }, []);
+    // A screen keeps one thread for its life; the dependency only satisfies the linter.
+  }, [thread]);
 
   // Folds synchronously into the ref, then renders. React runs a setState
   // updater lazily, so a ref set inside one lagged behind the stream and the
@@ -153,10 +158,10 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
   const newChat = useCallback(async () => {
     abortRef.current?.abort();
     abortRef.current = null;
-    const id = await newConversation();
+    const id = await newConversation(thread);
     setStreaming(false);
     update(() => initialPlannerState(id, []));
-  }, [update]);
+  }, [thread, update]);
 
   return { ...state, loaded, streaming, send, newChat, setCardState, setCard };
 }

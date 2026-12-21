@@ -23,6 +23,7 @@ import { Sheet } from "@/components/kit";
 import { VOICE_LANGUAGES, voiceLanguageName, type VoiceLanguageCode } from "@/lib/ai/voice/languages";
 import { saveVoiceLanguage, useVoiceLanguage } from "./voiceLanguage";
 import { cueForTransition, playVoiceCue, unlockVoiceSounds } from "./voiceSounds";
+import { buildParseBody, type ParseRequest } from "./parseBody";
 
 const ERROR_TEXT: Record<CaptureError, string> = {
   "mic-denied": "Allow the microphone to use Voice log.",
@@ -87,19 +88,15 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
   );
 
   const parse = useCallback(
-    async ({ transcript, sessionId }: { transcript: string; sessionId: string }) => {
+    async (req: ParseRequest) => {
+      const { sessionId } = req;
       try {
         const res = await fetch("/api/ai/voice/parse", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            sessionId,
-            transcript,
-            items: candidates,
-            allocated: allocatedFor(sessionId),
-            currency,
-            language: recordingLangRef.current,
-          }),
+          body: JSON.stringify(
+            buildParseBody(req, { items: candidates, allocated: allocatedFor(sessionId), currency }),
+          ),
         });
         if (res.status === 429) {
           setParseNotice("full");
@@ -125,10 +122,11 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
   useEffect(() => {
     parseRef.current = parse;
   }, [parse]);
-  const pushParseRef = useRef<((v: { transcript: string; sessionId: string }) => void) | null>(null);
+  const pushParseRef = useRef<((v: ParseRequest) => void) | null>(null);
   const onCommitted = useCallback((transcript: string, sessionId: string) => {
-    pushParseRef.current ??= createCoalescer((v: { transcript: string; sessionId: string }) => parseRef.current(v));
-    pushParseRef.current({ transcript, sessionId });
+    pushParseRef.current ??= createCoalescer((v: ParseRequest) => parseRef.current(v));
+    // Stamp the phrase now: it may be parsed after the next recording starts.
+    pushParseRef.current({ transcript, sessionId, language: recordingLangRef.current });
   }, []);
 
   const capture = useVoiceCapture({ onCommitted });

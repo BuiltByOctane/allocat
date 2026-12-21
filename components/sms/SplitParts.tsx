@@ -188,19 +188,18 @@ export function SplitParts({
     return (
       <>
         <PickHeader title="Pick an item" onBack={() => setView({ kind: "parts" })} />
-        <div>
-          <AllocateItemList
-            items={items.filter((i) => !usedElsewhere.has(i.id))}
-            chosenId={state.parts[idx]?.budgetItemId ?? ""}
-            onChoose={(id) => {
-              dispatch({ type: "setItem", index: idx, itemId: id });
-              setView({ kind: "parts" });
-            }}
-            onCreateNew={onCreateNew ? () => setView({ kind: "pick-category", index: idx }) : undefined}
-            currency={currency}
-            searchable
-          />
-        </div>
+        <AllocateItemList
+          items={items.filter((i) => !usedElsewhere.has(i.id))}
+          chosenId={state.parts[idx]?.budgetItemId ?? ""}
+          onChoose={(id) => {
+            dispatch({ type: "setItem", index: idx, itemId: id });
+            setView({ kind: "parts" });
+          }}
+          onCreateNew={onCreateNew ? () => setView({ kind: "pick-category", index: idx }) : undefined}
+          currency={currency}
+          searchable
+          fill
+        />
       </>
     );
   }

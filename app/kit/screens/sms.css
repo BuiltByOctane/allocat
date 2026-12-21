@@ -301,15 +301,19 @@
   color: var(--muted);
 }
 
+/* Search and "Create new item" stay put; only the items scroll. */
 .allocate-items {
-  max-height: 284px;
   margin-top: 14px;
+}
+
+.allocate-items .picker-items {
+  max-height: 220px;
   overflow-y: auto;
   scrollbar-width: none;
   overscroll-behavior: contain;
 }
 
-.allocate-items::-webkit-scrollbar {
+.allocate-items .picker-items::-webkit-scrollbar {
   display: none;
 }
 

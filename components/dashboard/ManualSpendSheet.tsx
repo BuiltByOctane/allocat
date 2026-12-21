@@ -546,6 +546,7 @@ export function ManualSpendSheet({
                   }}
                   currency={currency}
                   searchable
+                  fill
                   emptyText={categoryName ? `No ${categoryName} items yet. Create one above.` : undefined}
                 />
               </>

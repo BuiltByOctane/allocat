@@ -285,6 +285,31 @@ html.is-budget-editing .tab-bar {
   touch-action: pan-y;
 }
 
+/* A sheet with a long list: everything stays put (header, search, actions)
+   and only the `.sheet-fill` child scrolls. The sheet keeps its max-height
+   and becomes a column so that child can shrink into what is left. */
+.sheet:has(> .sheet-fill) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sheet:has(> .sheet-fill) > * {
+  flex-shrink: 0;
+}
+
+.sheet > .sheet-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sheet > .sheet-fill::-webkit-scrollbar {
+  display: none;
+}
+
 /* Sheets not yet rebuilt on the kit (`bg-card` is translucent glass now):
    give any vaul content the opaque sheet surface so nothing shows through. */
 [data-vaul-drawer]:not(.sheet) {

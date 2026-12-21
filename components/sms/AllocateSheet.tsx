@@ -310,6 +310,8 @@ interface AllocateItemListProps {
   searchable?: boolean;
   /** Text when there are no items at all. */
   emptyText?: string;
+  /** The picker fills its sheet: search and create stay put, only the items scroll. */
+  fill?: boolean;
 }
 
 /** Item tile: the item's emoji, else a Solar glyph for its category. */
@@ -369,6 +371,7 @@ export function AllocateItemList({
   currency,
   searchable = false,
   emptyText,
+  fill = false,
 }: AllocateItemListProps) {
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
@@ -407,7 +410,7 @@ export function AllocateItemList({
         </ul>
       )}
 
-      <ul className="list picker-items">
+      <ul className={`list picker-items${fill ? " sheet-fill" : ""}`}>
         {shown.length === 0 ? (
           <li className="picker-empty">
             {needle

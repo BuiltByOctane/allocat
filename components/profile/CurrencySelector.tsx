@@ -27,7 +27,7 @@ export default function CurrencyRow() {
         chevron
       />
       <Sheet open={open} onOpenChange={setOpen} title="Currency">
-        <ul className="list me-options">
+        <ul className="list me-options sheet-fill">
           {CURRENCIES.map((c) => {
             const selected = c.code === active;
             return (

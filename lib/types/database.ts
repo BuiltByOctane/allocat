@@ -753,6 +753,87 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_entitlements: {
+        Row: {
+          user_id: string
+          premium: boolean
+          source: string
+          granted_at: string | null
+          granted_by: string | null
+          note: string | null
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          premium?: boolean
+          source?: string
+          granted_at?: string | null
+          granted_by?: string | null
+          note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          premium?: boolean
+          source?: string
+          granted_at?: string | null
+          granted_by?: string | null
+          note?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ai_trials: {
+        Row: {
+          user_id: string
+          feature: string
+          used: number
+          ref: string | null
+          first_used_at: string | null
+        }
+        Insert: {
+          user_id: string
+          feature: string
+          used?: number
+          ref?: string | null
+          first_used_at?: string | null
+        }
+        Update: {
+          used?: number
+          ref?: string | null
+          first_used_at?: string | null
+        }
+        Relationships: []
+      }
+      ai_cost_log: {
+        Row: {
+          user_id: string
+          day: string
+          feature: string
+          model: string
+          requests: number
+          input_tokens: number
+          output_tokens: number
+          cache_read_tokens: number
+          cache_write_tokens: number
+          audio_seconds: number
+        }
+        Insert: {
+          user_id: string
+          day: string
+          feature: string
+          model: string
+          requests?: number
+          input_tokens?: number
+          output_tokens?: number
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          audio_seconds?: number
+        }
+        Update: {
+          requests?: number
+        }
+        Relationships: []
+      }
       ai_usage: {
         Row: {
           user_id: string
@@ -977,6 +1058,23 @@ export type Database = {
       increment_ai_usage: {
         Args: { p_user: string }
         Returns: number
+      }
+      take_ai_trial: {
+        Args: { p_user: string; p_feature: string; p_limit: number; p_ref: string | null }
+        Returns: boolean
+      }
+      record_ai_cost: {
+        Args: {
+          p_user: string
+          p_feature: string
+          p_model: string
+          p_input: number
+          p_output: number
+          p_cache_read: number
+          p_cache_write: number
+          p_audio_seconds: number
+        }
+        Returns: undefined
       }
       apply_budget_cycle_switch: {
         Args: { p_plan: Json }

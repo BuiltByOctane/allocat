@@ -260,10 +260,22 @@ export default function PrivacyPolicyPage() {
         </p>
       </Section>
 
-      <Section id="payments" title="Payments and founding members">
+      <Section id="payments" title="Premium, payments and founding members">
         <p>
-          AlloCat is free. There is no subscription, no paid tier, and no in-app
-          purchase - every feature is available to every account.
+          Budgeting, SMS tracking, wealth and everything else that is not AI is
+          free. The AI features (chat, Voice log, Bill log and the AI-written
+          insight and overspend notifications) are <strong>AlloCat
+          Premium</strong>. Premium is invite-only for now and there are no
+          payments in the app; every account gets one small free try of each AI
+          feature.
+        </p>
+        <p>
+          For Premium we keep: whether your account is Premium, who granted it
+          and when; how many free tries you have used; and, per day, how many AI
+          requests your account made and how many tokens (units of text) they
+          used, so we can see what the AI costs to run. We do not keep the
+          content of those requests for this. These records are deleted with
+          your account.
         </p>
         <p>
           If you claim a <strong>founding-member</strong> spot, we record your

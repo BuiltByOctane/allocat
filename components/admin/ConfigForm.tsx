@@ -17,7 +17,7 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
   },
   daily_ai_messages: {
     label: "Daily AI messages",
-    hint: "Per-account ceiling, counted in Postgres.",
+    hint: "Unused: AI has no daily cap since AI became Premium (burst limits only). Kept so old configs still parse.",
   },
   analytics_enabled: {
     label: "Product analytics",

@@ -7,6 +7,7 @@ import { recordAiCost, requireAi } from "@/lib/server/aiAccess";
 import { aiModel, claude } from "@/lib/server/claude";
 import { getUserCurrency } from "@/lib/server/activity-logger";
 import { loadOwned, READ_TOOLS, runReadTool, TOOL_STATUS } from "@/lib/server/planner/readTools";
+import { takePlanUse } from "@/lib/server/planTokens";
 import { PROPOSE_CHANGES_TOOL, validateChangeSet } from "@/lib/ai/planner/changes";
 import { encodeEvent, type PlannerEvent } from "@/lib/ai/planner/events";
 import { buildSystemPrompt, buildTurnPreamble } from "@/lib/ai/planner/prompt";
@@ -47,6 +48,8 @@ interface Body {
   messages: { role: "user" | "assistant"; content: string }[];
   pending: string;
   today: string;
+  /** Budget planning: the token from /api/ai/plan/questions, so the plan costs no extra try. */
+  planToken: string | null;
 }
 
 function readBody(raw: unknown): Body | null {
@@ -65,7 +68,8 @@ function readBody(raw: unknown): Body | null {
   const pending = typeof b.pending === "string" ? b.pending.slice(0, PENDING_MAX) : "";
   const today =
     typeof b.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
-  return { messages, pending, today };
+  const planToken = typeof b.planToken === "string" && b.planToken.length <= 200 ? b.planToken : null;
+  return { messages, pending, today, planToken };
 }
 
 function sseOnce(text: string): Response {
@@ -92,8 +96,12 @@ export async function POST(req: Request) {
   // budget item names; the system prompt keeps the Planner on money.)
   if (body.messages.some((m) => m.role === "user" && isPromptExtraction(m.content))) return sseOnce(REFUSAL_TEXT);
 
-  const access = await requireAi("chat");
-  if (!access.ok) return access.response;
+  // Budget planning: the questions call already spent this flow's try.
+  const viaPlan = !!body.planToken && takePlanUse(body.planToken, user.id);
+  if (!viaPlan) {
+    const access = await requireAi("chat");
+    if (!access.ok) return access.response;
+  }
 
   try {
     await createServiceClient().rpc("increment_ai_usage", { p_user: user.id });

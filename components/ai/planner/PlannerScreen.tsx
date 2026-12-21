@@ -32,7 +32,16 @@ const ERROR_TEXT: Record<PlannerErrorCode, string> = {
  * `seed` starts a new conversation with that message (Budget planning).
  * Spec: docs/superpowers/specs/2026-12-21-ai-premium-and-planner-design.md (Part 2).
  */
-export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(): void }) {
+export default function PlannerScreen({
+  seed,
+  planToken,
+  onBack,
+}: {
+  seed?: string;
+  /** Budget planning: lets the seeded plan request through without another free try. */
+  planToken?: string;
+  onBack(): void;
+}) {
   const haptic = useHaptic();
   const fmt = useFormatCurrency();
   const firstName = useFirstName();
@@ -62,8 +71,8 @@ export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(
   useEffect(() => {
     if (!seed || !loaded || seeded.current) return;
     seeded.current = true;
-    void newChat().then(() => send(seed));
-  }, [seed, loaded, newChat, send]);
+    void newChat().then(() => send(seed, { planToken }));
+  }, [seed, planToken, loaded, newChat, send]);
 
   useEffect(() => {
     const el = bodyRef.current;

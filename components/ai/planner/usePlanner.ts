@@ -58,7 +58,7 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
   }, []);
 
   const send = useCallback(
-    async (raw: string) => {
+    async (raw: string, opts?: { planToken?: string }) => {
       const text = raw.trim();
       if (!text || abortRef.current) return;
       const now = () => new Date().toISOString();
@@ -85,7 +85,12 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
         const res = await fetch("/api/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: toModelMessages(history), pending, today: toISODate(new Date()) }),
+          body: JSON.stringify({
+            messages: toModelMessages(history),
+            pending,
+            today: toISODate(new Date()),
+            planToken: opts?.planToken,
+          }),
           signal: controller.signal,
         });
         const fail = (code: PlannerErrorCode) => update((s) => ({ ...s, status: null, error: code }));

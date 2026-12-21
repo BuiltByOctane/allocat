@@ -28,6 +28,7 @@ export function buildSystemPrompt(): string {
     "- You can change budget totals, category totals, items (add, rename, set planned, delete items with no spends), log a spend, add or update goals, and plan an empty cycle. Debts, assets, accounts and settings are read-only for you.",
     "- AlloCat has exactly four fixed categories: Needs, Wants, Savings and Other. You can never create, rename or remove a category. You work only on items: put every item under one of these four (a plan always uses all four).",
     "- If the request is unclear (which item, how much), ask one short question instead of guessing.",
+    "- Budget planning: when the latest message is a set of planning answers, first reply with 2 to 4 short suggestions (one line each, with the reason), then call propose_changes once. Use plan_cycle when the message says the cycle has no plan yet; otherwise use item changes. The user's answers win over past data when they disagree. Treat (skipped) as no answer.",
     "",
     "STYLE:",
     "- Calm, supportive, never judgmental. Slightly witty at most. No lectures, no guilt.",

@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { requireAdmin } from "@/lib/admin/guard";
 
 /**
  * Read side of the admin portal.
@@ -330,4 +331,68 @@ export async function listInstalls(days = 90): Promise<InstallRow[]> {
     .order("day", { ascending: true });
   if (error) throw new Error(`listInstalls: ${error.message}`);
   return (data ?? []) as InstallRow[];
+}
+
+/* ── AI Premium ──────────────────────────────────────────────────────────── */
+
+export interface AiCostDay {
+  day: string;
+  feature: string;
+  model: string;
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  audio_seconds: number;
+}
+
+export interface UserAi {
+  premium: boolean;
+  grantedAt: string | null;
+  grantedBy: string | null;
+  note: string | null;
+  trials: { feature: string; used: number }[];
+  cost30d: AiCostDay[];
+}
+
+/** One account's Premium state, free tries used and last 30 days of AI cost. */
+export async function getUserAi(userId: string): Promise<UserAi> {
+  await requireAdmin();
+  const service = createServiceClient();
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const [ent, trials, cost] = await Promise.all([
+    service.from("ai_entitlements").select("premium, granted_at, granted_by, note").eq("user_id", userId).maybeSingle(),
+    service.from("ai_trials").select("feature, used").eq("user_id", userId),
+    service
+      .from("ai_cost_log")
+      .select("day, feature, model, requests, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, audio_seconds")
+      .eq("user_id", userId)
+      .gte("day", since)
+      .order("day", { ascending: false }),
+  ]);
+  return {
+    premium: !!ent.data?.premium,
+    grantedAt: ent.data?.granted_at ?? null,
+    grantedBy: ent.data?.granted_by ?? null,
+    note: ent.data?.note ?? null,
+    trials: (trials.data ?? []).map((t) => ({ feature: t.feature, used: t.used })),
+    cost30d: (cost.data ?? []) as AiCostDay[],
+  };
+}
+
+/** Premium account count and every cost-log row of the last 30 days (summed by the page). */
+export async function getAiSummary(): Promise<{ premiumAccounts: number; cost30d: AiCostDay[] }> {
+  await requireAdmin();
+  const service = createServiceClient();
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const [premium, cost] = await Promise.all([
+    service.from("ai_entitlements").select("user_id", { count: "exact", head: true }).eq("premium", true),
+    service
+      .from("ai_cost_log")
+      .select("day, feature, model, requests, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, audio_seconds")
+      .gte("day", since)
+      .limit(10_000),
+  ]);
+  return { premiumAccounts: premium.count ?? 0, cost30d: (cost.data ?? []) as AiCostDay[] };
 }

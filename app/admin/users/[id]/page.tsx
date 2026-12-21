@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/guard";
-import { getUserDetail } from "@/lib/admin/queries";
+import { getUserAi, getUserDetail } from "@/lib/admin/queries";
+import { AiPremiumControls } from "@/components/admin/AiPremiumControls";
+import { estimateCostUsd } from "@/lib/admin/aiPrices";
+import { AI_FEATURES, AI_TRIAL_LIMITS } from "@/lib/ai/access";
 import { UserActions } from "@/components/admin/UserActions";
 import { Tile } from "@/components/admin/Tile";
 import { num, ago, date } from "@/lib/admin/format";
@@ -25,11 +28,13 @@ export default async function AdminUserDetailPage({
 }) {
   await requireAdmin();
   const { id } = await params;
-  const detail = await getUserDetail(id);
+  const [detail, ai] = await Promise.all([getUserDetail(id), getUserAi(id)]);
   const profile = detail.profile as unknown as ProfileShape | null;
   if (!profile) notFound();
 
   const aiTotal = detail.ai_usage_7d.reduce((a, b) => a + b.count, 0);
+  const aiCost = ai.cost30d.reduce((sum, r) => sum + (estimateCostUsd(r) ?? 0), 0);
+  const trialUsed = (f: string) => ai.trials.find((t) => t.feature === f)?.used ?? 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -80,6 +85,54 @@ export default async function AdminUserDetailPage({
           {Object.entries(detail.counts).map(([k, v]) => (
             <Tile key={k} label={k.replace(/_/g, " ")} value={num(v)} />
           ))}
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">AI Premium</h3>
+        <div className="card p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2 text-[13px] leading-[18px]">
+            <span className={`chip ${ai.premium ? "chip--brand" : "chip--neutral"}`}>{ai.premium ? "Premium" : "Free"}</span>
+            {ai.premium && ai.grantedAt ? (
+              <span className="text-muted-foreground">
+                since {date(ai.grantedAt)}
+                {ai.grantedBy ? ` by ${ai.grantedBy}` : ""}
+              </span>
+            ) : null}
+            {ai.note ? <span className="text-muted-foreground">· {ai.note}</span> : null}
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {AI_FEATURES.map((f) => (
+              <Tile key={f} label={`${f} tries`} value={`${trialUsed(f)} / ${AI_TRIAL_LIMITS[f]}`} />
+            ))}
+          </div>
+          <AiPremiumControls userId={profile.id} premium={ai.premium} note={ai.note} />
+          <div>
+            <div className="text-[13px] leading-[18px] text-muted-foreground mb-1.5">
+              Last 30 days: ${aiCost.toFixed(2)} estimated
+            </div>
+            {ai.cost30d.length === 0 ? (
+              <p className="text-[13px] leading-[18px] text-muted-foreground">No AI use.</p>
+            ) : (
+              <div className="divide-y divide-border text-[13px] leading-[18px]">
+                {ai.cost30d.map((r) => {
+                  const cost = estimateCostUsd(r);
+                  return (
+                    <div key={`${r.day}-${r.feature}-${r.model}`} className="flex justify-between gap-3 py-1.5">
+                      <span className="font-mono">{r.day}</span>
+                      <span>{r.feature}</span>
+                      <span className="text-muted-foreground truncate">{r.model}</span>
+                      <span className="font-mono">{num(r.requests)} req</span>
+                      <span className="font-mono">
+                        {num(r.input_tokens + r.cache_read_tokens + r.cache_write_tokens)} in / {num(r.output_tokens)} out
+                      </span>
+                      <span className="font-mono">{cost === null ? "n/a" : `$${cost.toFixed(3)}`}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

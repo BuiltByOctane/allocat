@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
-import { getOverview, getDailySeries, getPushReach } from "@/lib/admin/queries";
+import { getAiSummary, getOverview, getDailySeries, getPushReach } from "@/lib/admin/queries";
+import { estimateCostUsd } from "@/lib/admin/aiPrices";
 import { Tile } from "@/components/admin/Tile";
 import { Sparkline } from "@/components/admin/charts/Sparkline";
 import { num, pct, ago } from "@/lib/admin/format";
@@ -8,10 +9,11 @@ import { num, pct, ago } from "@/lib/admin/format";
 export default async function AdminOverviewPage() {
   await requireAdmin();
 
-  const [o, series, reach] = await Promise.all([
+  const [o, series, reach, aiSummary] = await Promise.all([
     getOverview(),
     getDailySeries(30),
     getPushReach().catch(() => null),
+    getAiSummary().catch(() => ({ premiumAccounts: 0, cost30d: [] })),
   ]);
 
   const signups = series.map((d) => d.signups);
@@ -29,12 +31,6 @@ export default async function AdminOverviewPage() {
     attention.push({
       text: `${o.supporters.unlinked} donation${o.supporters.unlinked > 1 ? "s" : ""} not linked to an account`,
       href: "/admin/support?tab=supporters",
-    });
-  }
-  if (o.ai.capped_today > 0) {
-    attention.push({
-      text: `${o.ai.capped_today} account${o.ai.capped_today > 1 ? "s" : ""} hit the daily AI cap`,
-      href: "/admin/growth",
     });
   }
   if (!o.installs.day) {
@@ -112,7 +108,12 @@ export default async function AdminOverviewPage() {
           <Tile
             label="AI messages today"
             value={num(o.ai.messages_today)}
-            sub={`${num(o.ai.users_today)} users · ${num(o.ai.capped_today)} capped`}
+            sub={`${num(o.ai.users_today)} users`}
+          />
+          <Tile
+            label="AI Premium"
+            value={num(aiSummary.premiumAccounts)}
+            sub={`$${aiSummary.cost30d.reduce((sum, r) => sum + (estimateCostUsd(r) ?? 0), 0).toFixed(2)} AI cost · 30d`}
           />
           <Tile
             label="SMS txns · 7d"

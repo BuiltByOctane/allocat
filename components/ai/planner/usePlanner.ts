@@ -49,12 +49,13 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
     };
   }, []);
 
+  // Folds synchronously into the ref, then renders. React runs a setState
+  // updater lazily, so a ref set inside one lagged behind the stream and the
+  // reply saved when it ended was cut short (only its first chunks).
   const update = useCallback((fn: (s: PlannerState) => PlannerState) => {
-    setState((prev) => {
-      const next = fn(prev);
-      stateRef.current = next;
-      return next;
-    });
+    const next = fn(stateRef.current);
+    stateRef.current = next;
+    setState(next);
   }, []);
 
   const send = useCallback(

@@ -82,6 +82,12 @@ describe("prompts", () => {
     expect(m).toContain("Metro");
   });
 
+  it("user message says which language they spoke, unless auto", () => {
+    expect(buildUserMessage("auto 50", items, [], "ml").startsWith("The user spoke Malayalam.")).toBe(true);
+    expect(buildUserMessage("auto 50", items, [], "auto")).not.toContain("The user spoke");
+    expect(buildUserMessage("auto 50", items, [])).not.toContain("The user spoke");
+  });
+
   it("schema allows only the spends list", () => {
     expect(SPENDS_SCHEMA).toMatchObject({ type: "object", additionalProperties: false, required: ["spends"] });
   });

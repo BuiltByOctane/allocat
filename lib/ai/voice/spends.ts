@@ -5,6 +5,7 @@
  * fixed categories.
  */
 import { noEmDash } from "@/lib/text/noEmDash";
+import { voiceLanguageName, type VoiceLanguageCode } from "./languages";
 
 export type VoiceCategory = "Needs" | "Wants" | "Savings" | "Other";
 const CATEGORIES: VoiceCategory[] = ["Needs", "Wants", "Savings", "Other"];
@@ -118,10 +119,12 @@ export function buildUserMessage(
   transcript: string,
   items: VoiceCandidateItem[],
   allocated: { name: string; amount: number }[],
+  language: VoiceLanguageCode = "auto",
 ): string {
   const itemLines = items.length ? items.map((i) => `${i.id} | ${i.name} | ${i.category}`).join("\n") : "(none)";
   const doneLines = allocated.length ? allocated.map((a) => `${a.name} ${a.amount}`).join("\n") : "(none)";
   return [
+    ...(language === "auto" ? [] : [`The user spoke ${voiceLanguageName(language)}.`, ""]),
     "Budget items (id | name | category):",
     itemLines,
     "",

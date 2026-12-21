@@ -4,6 +4,7 @@ import { recordAiCost } from "@/lib/server/aiAccess";
 import { getAuthedUser } from "@/lib/supabase/server";
 import { getServerFlags } from "@/lib/config/serverFlags";
 import { takeParse } from "@/lib/server/voiceSessions";
+import { toVoiceLanguage, type VoiceLanguageCode } from "@/lib/ai/voice/languages";
 import {
   buildSystemPrompt,
   buildUserMessage,
@@ -29,6 +30,7 @@ interface ParseBody {
   items: VoiceCandidateItem[];
   allocated: { name: string; amount: number }[];
   currency: string;
+  language: VoiceLanguageCode;
 }
 
 function readBody(raw: unknown): ParseBody | null {
@@ -55,7 +57,7 @@ function readBody(raw: unknown): ParseBody | null {
         .map((a) => ({ name: a.name.slice(0, 80), amount: a.amount }))
     : [];
   const currency = typeof b.currency === "string" && /^[A-Z]{3}$/.test(b.currency) ? b.currency : "INR";
-  return { sessionId: b.sessionId, transcript, items, allocated, currency };
+  return { sessionId: b.sessionId, transcript, items, allocated, currency, language: toVoiceLanguage(b.language) };
 }
 
 export async function POST(request: Request) {
@@ -76,7 +78,7 @@ export async function POST(request: Request) {
       model,
       max_tokens: 2000,
       system: buildSystemPrompt(body.currency),
-      messages: [{ role: "user", content: buildUserMessage(body.transcript, body.items, body.allocated) }],
+      messages: [{ role: "user", content: buildUserMessage(body.transcript, body.items, body.allocated, body.language) }],
       output_config: { effort: "low", format: { type: "json_schema", schema: SPENDS_SCHEMA } },
     });
     void recordAiCost(user.id, "voice", model, response.usage);

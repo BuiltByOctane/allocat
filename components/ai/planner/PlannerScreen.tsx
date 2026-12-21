@@ -14,6 +14,7 @@ import { ChatGreeting, ChatHeader, useFirstName } from "../ChatChrome";
 import { PremiumSheet } from "../premium/PremiumSheet";
 import { useRefreshAiAccess } from "../premium/useAiAccess";
 import { usePlanner } from "./usePlanner";
+import { planTokenFor } from "./plannerState";
 import { useApplyCard } from "./useApplyCard";
 import { cardReducer } from "./cardState";
 import { ChangeCardView } from "./ChangeCardView";
@@ -186,7 +187,7 @@ export default function PlannerScreen({
         onSend={() => {
           const text = input;
           setInput("");
-          void planner.send(text);
+          void planner.send(text, { planToken: planTokenFor(planToken, planner.rows) });
         }}
       />
       <ReviewSheet

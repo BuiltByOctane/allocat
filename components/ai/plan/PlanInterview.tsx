@@ -13,7 +13,7 @@ import { PremiumSheet } from "../premium/PremiumSheet";
 import { loadSnapshot } from "../planner/useApplyCard";
 import { pendingQueue } from "../planner/chatStore";
 import { summarizePending } from "../planner/pending";
-import { planTargets } from "./planTargets";
+import { planTargets, sameTarget } from "./planTargets";
 
 type Phase =
   | { step: "target" }
@@ -155,6 +155,11 @@ export default function PlanInterview({
                   text: `${t.fresh ? "Fresh plan" : "Adjust your plan"} · ${dayLabel(t.start)} to ${dayLabel(t.end)}`,
                   onClick: () => {
                     haptic.light();
+                    // Back to step 0 and the same pick: keep the questions and answers already here.
+                    if (sameTarget(target, t) && questions.length) {
+                      setPhase({ step: "ask", index: 0 });
+                      return;
+                    }
                     setTarget(t);
                     void fetchQuestions(t);
                   },

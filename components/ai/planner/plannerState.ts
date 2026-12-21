@@ -52,3 +52,13 @@ export function applyEvent(s: PlannerState, e: PlannerEvent, newId: () => string
       return { ...s, status: null, streamingId: null, error: e.code };
   }
 }
+
+/**
+ * Budget planning: the plan token rides along with every message of the
+ * seeded conversation until a card arrives, so a failed plan request can be
+ * retried without spending another free try. The server caps its uses.
+ */
+export function planTokenFor(token: string | undefined, rows: AiChatRow[]): string | undefined {
+  if (!token || rows.some((r) => r.card)) return undefined;
+  return token;
+}

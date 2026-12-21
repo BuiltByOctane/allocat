@@ -15,7 +15,8 @@
  *      stream if the system prompt starts leaking anyway.
  */
 
-export const MAX_MESSAGE_CHARS = 1_000;
+/** Long enough for a Budget planning seed (up to 7 questions with their answers). */
+export const MAX_MESSAGE_CHARS = 3_000;
 export const MAX_ASSISTANT_CHARS = 2_000;
 export const MAX_MESSAGES = 20;
 

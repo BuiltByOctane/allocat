@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planTargets } from "./planTargets";
+import { planTargets, sameTarget } from "./planTargets";
 
 const periods = { current: { start: "2026-12-11", end: "2027-01-10" }, next: { start: "2027-01-11", end: "2027-02-10" } };
 const planned = (month: number) => ({ month, year: 2026, total: 5, empty: false });
@@ -25,5 +25,14 @@ describe("planTargets", () => {
   it("adjusts next cycle when it already has a plan", () => {
     const snap = { budgets: { b1: planned(12), b2: planned(1) }, cycleOffsets: { 0: "b1", 1: "b2" } };
     expect(planTargets(snap, periods)[1]).toEqual({ offset: 1, fresh: false, ...periods.next });
+  });
+});
+
+describe("sameTarget", () => {
+  it("matches the same cycle and mode only", () => {
+    const a = { offset: 0 as const, fresh: false, start: "2026-12-11", end: "2027-01-10" };
+    expect(sameTarget(a, { ...a })).toBe(true);
+    expect(sameTarget(a, { ...a, offset: 1 })).toBe(false);
+    expect(sameTarget(null, a)).toBe(false);
   });
 });

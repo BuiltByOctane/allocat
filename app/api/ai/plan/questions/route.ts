@@ -5,7 +5,7 @@ import { getServerFlags } from "@/lib/config/serverFlags";
 import { recordAiCost, requireAi } from "@/lib/server/aiAccess";
 import { aiModel, claude } from "@/lib/server/claude";
 import { getUserCurrency } from "@/lib/server/activity-logger";
-import { loadOwned, runReadTool } from "@/lib/server/planner/readTools";
+import { loadOwned, runReadTool, type ReadCtx } from "@/lib/server/planner/readTools";
 import { openPlan, takePlanUse } from "@/lib/server/planTokens";
 import {
   QUESTIONS_SCHEMA,
@@ -49,6 +49,21 @@ function readBody(raw: unknown): Body | null {
   return { target: { offset: b.offset, fresh: b.fresh, start: b.start, end: b.end }, today: b.today, pending, token };
 }
 
+/** This cycle, the planned one, recent history, goals and debts, as text for the model. */
+async function readData(ctx: ReadCtx, offset: 0 | 1): Promise<string> {
+  const reads: [string, Record<string, unknown>][] = [
+    ["get_cycle", { offset: 0 }],
+    ...(offset === 1 ? ([["get_cycle", { offset: 1 }]] as [string, Record<string, unknown>][]) : []),
+    ["get_cycle_history", { n: 3 }],
+    ["get_goals", {}],
+    ["get_debts", {}],
+  ];
+  const results = await Promise.all(reads.map(([name, input]) => runReadTool(name, input, ctx)));
+  return reads
+    .map(([name, input], i) => `${name}${"offset" in input ? ` (offset ${input.offset})` : ""}: ${results[i].isError ? "unavailable" : results[i].content}`)
+    .join("\n");
+}
+
 export async function POST(req: Request) {
   const user = await getAuthedUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -73,26 +88,23 @@ export async function POST(req: Request) {
     if (!access.ok) return access.response;
   }
 
-  const supabase = await createClient();
-  const currency = await getUserCurrency(supabase, user.id).catch(() => "INR");
-  const baseCtx = { supabase, userId: user.id, today: body.today };
-  const owned = await loadOwned(baseCtx);
-  const ctx = { ...baseCtx, owned };
+  const fail = () => Response.json({ error: "model", token }, { status: 502 });
 
-  const reads: [string, Record<string, unknown>][] = [
-    ["get_cycle", { offset: 0 }],
-    ...(body.target.offset === 1 ? ([["get_cycle", { offset: 1 }]] as [string, Record<string, unknown>][]) : []),
-    ["get_cycle_history", { n: 3 }],
-    ["get_goals", {}],
-    ["get_debts", {}],
-  ];
-  const results = await Promise.all(reads.map(([name, input]) => runReadTool(name, input, ctx)));
-  const data = reads
-    .map(([name, input], i) => `${name}${"offset" in input ? ` (offset ${input.offset})` : ""}: ${results[i].isError ? "unavailable" : results[i].content}`)
-    .join("\n");
+  // The try is spent by now: any failure below must hand the token back so a retry is free.
+  let currency: string;
+  let data: string;
+  try {
+    const supabase = await createClient();
+    currency = await getUserCurrency(supabase, user.id).catch(() => "INR");
+    const baseCtx = { supabase, userId: user.id, today: body.today };
+    const owned = await loadOwned(baseCtx);
+    data = await readData({ ...baseCtx, owned }, body.target.offset);
+  } catch (error) {
+    console.error("[plan] reading the budget failed", error instanceof Error ? error.message : error);
+    return fail();
+  }
 
   const model = aiModel("chat");
-  const fail = () => Response.json({ error: "model", token }, { status: 502 });
   let response: Anthropic.Message;
   try {
     response = (await claude().messages.create(

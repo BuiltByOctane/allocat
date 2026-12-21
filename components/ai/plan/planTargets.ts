@@ -23,3 +23,8 @@ export function planTargets(
     { offset: 1, fresh: empty(1), ...periods.next },
   ];
 }
+
+/** Same cycle and mode: going back to step 0 and picking it again reuses the loaded questions. */
+export function sameTarget(a: PlanTarget | null, b: PlanTarget): boolean {
+  return !!a && a.offset === b.offset && a.fresh === b.fresh && a.start === b.start && a.end === b.end;
+}

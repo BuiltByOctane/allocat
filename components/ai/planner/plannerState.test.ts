@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEvent, initialPlannerState } from "./plannerState";
+import { applyEvent, initialPlannerState, planTokenFor } from "./plannerState";
 
 let n = 0;
 const ids = () => `id${++n}`;
@@ -40,5 +40,22 @@ describe("applyEvent", () => {
     s = applyEvent(s, { type: "status", text: "x" }, ids, at);
     s = applyEvent(s, { type: "error", code: "busy" }, ids, at);
     expect(s).toMatchObject({ status: null, error: "busy" });
+  });
+});
+
+describe("planTokenFor", () => {
+  const row = (card: boolean) => ({
+    id: "r",
+    conversationId: "c",
+    role: "assistant" as const,
+    text: "",
+    card: card ? { id: "k", title: "t", changes: [] } : null,
+    cardState: null,
+    createdAt: "",
+  });
+  it("keeps sending the plan token until a card arrives", () => {
+    expect(planTokenFor("tok", [row(false)])).toBe("tok");
+    expect(planTokenFor("tok", [row(false), row(true)])).toBeUndefined();
+    expect(planTokenFor(undefined, [])).toBeUndefined();
   });
 });

@@ -31,8 +31,9 @@ const runReadTool = vi.fn(async (...args: unknown[]) => {
   void args;
   return { content: "{}", isError: false };
 });
+const loadOwned = vi.fn(async () => ({ budgets: {}, categories: {}, items: {}, goals: {}, cycleOffsets: {} }));
 vi.mock("@/lib/server/planner/readTools", () => ({
-  loadOwned: async () => ({ budgets: {}, categories: {}, items: {}, goals: {}, cycleOffsets: {} }),
+  loadOwned: () => loadOwned(),
   runReadTool: (...a: unknown[]) => runReadTool(...a),
 }));
 
@@ -131,6 +132,13 @@ describe("POST /api/ai/plan/questions", () => {
     expect((await res.json()).token).toBe("plan-1");
   });
 
+  it("502 with the token when reading the budget fails after the try was spent", async () => {
+    loadOwned.mockRejectedValueOnce(new Error("db down"));
+    const res = await POST(req(body));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "model", token: "plan-1" });
+  });
+
   it("400 for a bad offset or missing dates", async () => {
     expect((await POST(req({ ...body, offset: 2 }))).status).toBe(400);
     expect((await POST(req({ ...body, start: "soon" }))).status).toBe(400);
@@ -139,7 +147,7 @@ describe("POST /api/ai/plan/questions", () => {
   it("tells the model which cycle is planned", async () => {
     await POST(req(body));
     const params = create.mock.calls[0][0] as { messages: { content: string }[] };
-    expect(params.messages[0].content).toContain("2027-01-11 to 2027-02-10: a fresh plan");
+    expect(params.messages[0].content).toContain("11 Jan to 10 Feb: a fresh plan");
   });
 
   it("401 when signed out", async () => {

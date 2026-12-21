@@ -18,8 +18,31 @@ function secret(): string {
   return process.env.VOICE_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || LOCAL_SECRET;
 }
 
-function sign(userId: string, exp: number, nonce: string): string {
-  return createHmac("sha256", secret()).update(`${userId}.${exp}.${nonce}`).digest("base64url");
+function sign(subject: string, exp: number, nonce: string): string {
+  return createHmac("sha256", secret()).update(`${subject}.${exp}.${nonce}`).digest("base64url");
+}
+
+/**
+ * A signed, expiring token for `subject` (`exp.nonce.sig`). Voice log uses the
+ * user id as subject; other features prefix it (e.g. "bill:<user>") so one
+ * feature's token never verifies as another's.
+ */
+export function mintSignedToken(subject: string, ttlMs: number): string {
+  const exp = Date.now() + ttlMs;
+  const nonce = randomBytes(9).toString("base64url");
+  return `${exp}.${nonce}.${sign(subject, exp, nonce)}`;
+}
+
+/** The token's expiry (ms) when it is valid for `subject` and not expired, else null. */
+export function verifySignedToken(token: string, subject: string): number | null {
+  const [expText, nonce, sig, extra] = token.split(".");
+  const exp = Number(expText);
+  if (extra !== undefined || !Number.isFinite(exp) || !nonce || !sig) return null;
+  const expected = Buffer.from(sign(subject, exp, nonce));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  if (exp <= Date.now()) return null;
+  return exp;
 }
 
 const counts = new Map<string, { parses: number; expiresAt: number }>();
@@ -29,20 +52,16 @@ function sweep(now: number) {
 }
 
 export function openVoiceSession(userId: string): string {
-  const exp = Date.now() + TTL_MS;
-  const nonce = randomBytes(9).toString("base64url");
-  return `${exp}.${nonce}.${sign(userId, exp, nonce)}`;
+  return mintSignedToken(userId, TTL_MS);
+}
+
+/** Whether a Voice log session id is valid for this user (no parse counted). */
+export function isVoiceSession(sessionId: string, userId: string): boolean {
+  return verifySignedToken(sessionId, userId) !== null;
 }
 
 function verify(sessionId: string, userId: string): number | null {
-  const [expText, nonce, sig] = sessionId.split(".");
-  const exp = Number(expText);
-  if (!Number.isFinite(exp) || !nonce || !sig) return null;
-  const expected = Buffer.from(sign(userId, exp, nonce));
-  const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  if (exp <= Date.now()) return null;
-  return exp;
+  return verifySignedToken(sessionId, userId);
 }
 
 export function takeParse(sessionId: string, userId: string): boolean {

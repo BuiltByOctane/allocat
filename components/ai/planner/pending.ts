@@ -51,7 +51,9 @@ export function summarizePending(queue: QueueItem[]): string {
 function cardLine(row: AiChatRow): string {
   const s = row.cardState?.status;
   const what = s === "applied" ? "applied" : s === "partial" ? "partly applied" : s === "undone" ? "undone" : "not applied";
-  return `[Card: ${row.card?.title ?? "changes"}, ${what}]`;
+  // Edited cards: the model must re-read the data instead of trusting its own numbers.
+  const edited = row.card?.edited ? ", edited by the user before applying (read the data again for the new values)" : "";
+  return `[Card: ${row.card?.title ?? "changes"}, ${what}${edited}]`;
 }
 
 export function toModelMessages(rows: AiChatRow[]): PlannerMessage[] {

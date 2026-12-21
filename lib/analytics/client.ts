@@ -48,6 +48,7 @@ export type AnalyticsEvent =
   | "ai_trial_used"
   | "premium_requested"
   | "planner_card_applied"
+  | "planner_card_applied_edited"
   | "planner_card_undone";
 
 export function platform(): "android" | "pwa" | "web" {

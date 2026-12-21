@@ -8,6 +8,9 @@
  */
 import type Anthropic from "@anthropic-ai/sdk";
 import { cleanName } from "@/lib/ai/voice/spends";
+import { FIXED_CATEGORIES, fixedCategory } from "@/lib/budget/fixedCategories";
+
+const FIXED_NAMES = FIXED_CATEGORIES.map((f) => f.name);
 
 /** `display`: what the change touches, in words, for the card (filled by validateChangeSet). */
 export type Change = (
@@ -40,6 +43,8 @@ export interface ChangeCard {
   id: string;
   title: string;
   changes: Change[];
+  /** Set on the phone when the user edited the proposal in the review sheet. */
+  edited?: boolean;
 }
 
 export interface AppliedChange {
@@ -87,7 +92,7 @@ const nullable = (type: string) => ({ type: [type, "null"] });
 export const PROPOSE_CHANGES_TOOL: Anthropic.Tool = {
   name: "propose_changes",
   description:
-    "Show the user a card of changes to their budget or goals. Nothing changes until they tap Apply, so never say a change was made. Group related changes into one card. Use only ids returned by the read tools. Set every field; use null for fields a change type does not use. Rules: a category's total can't go below what its items plan; money moved out of a category must come from room its items don't use; categories can't add up to more than the budget total, so raise the budget total first in the same card when needed.",
+    "Show the user a card of changes to their budget or goals. Nothing changes until they tap Apply, so never say a change was made. Group related changes into one card. Use only ids returned by the read tools. Set every field; use null for fields a change type does not use. Rules: a category's total can't go below what its items plan; money moved out of a category must come from room its items don't use; categories can't add up to more than the budget total, so raise the budget total first in the same card when needed. AlloCat has exactly four fixed categories: Needs, Wants, Savings, Other. Never create, rename or invent a category; put every item under one of these four.",
   input_schema: {
     type: "object",
     additionalProperties: false,
@@ -128,7 +133,11 @@ export const PROPOSE_CHANGES_TOOL: Anthropic.Tool = {
                 additionalProperties: false,
                 required: ["name", "total", "items"],
                 properties: {
-                  name: { type: "string" },
+                  name: {
+                    type: "string",
+                    enum: [...FIXED_NAMES],
+                    description: "One of the four fixed categories. There are no others.",
+                  },
                   total: { type: "number" },
                   items: {
                     type: "array",
@@ -249,20 +258,31 @@ function one(raw: Record<string, unknown>, owned: OwnedData): Change {
       const existing = owned.cycleOffsets[raw.offset];
       if (existing && !owned.budgets[existing]?.empty) throw new Invalid("that cycle already has a plan; change its items instead");
       if (!Array.isArray(raw.categories)) throw new Invalid("plan_cycle needs categories");
+      // AlloCat has only the four fixed categories: a plan always gets all
+      // four, in order, and the model may only put items under them.
       let items = 0;
-      const categories = raw.categories.map((cat: unknown) => {
+      const byName = new Map(
+        FIXED_NAMES.map((n) => [n, { name: n as string, total: 0, items: [] as { name: string; planned: number }[] }]),
+      );
+      for (const cat of raw.categories as unknown[]) {
         const c = (cat ?? {}) as Record<string, unknown>;
+        const label = name(c.name, "category name");
+        const fixed = fixedCategory(label);
+        if (!fixed) {
+          throw new Invalid(
+            `"${label}" is not a category. AlloCat has only ${FIXED_NAMES.join(", ")}; put its items under one of these`,
+          );
+        }
         const list = Array.isArray(c.items) ? c.items : [];
         items += list.length;
-        return {
-          name: name(c.name, "category name"),
-          total: amount(c.total, "category total", { allowZero: true }),
-          items: list.map((i: unknown) => {
-            const it = (i ?? {}) as Record<string, unknown>;
-            return { name: name(it.name, "item name"), planned: amount(it.planned, "planned", { allowZero: true }) };
-          }),
-        };
-      });
+        const into = byName.get(fixed.name)!;
+        into.total += amount(c.total, "category total", { allowZero: true });
+        for (const i of list) {
+          const it = (i ?? {}) as Record<string, unknown>;
+          into.items.push({ name: name(it.name, "item name"), planned: amount(it.planned, "planned", { allowZero: true }) });
+        }
+      }
+      const categories = [...byName.values()];
       if (items > PLANNER_LIMITS.planItems) throw new Invalid("too many items in one plan");
       const total = amount(raw.total, "total", { allowZero: true });
       const sum = categories.reduce((s, c) => s + c.total, 0);

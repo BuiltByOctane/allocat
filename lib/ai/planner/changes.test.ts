@@ -78,6 +78,43 @@ describe("validateChangeSet", () => {
     ).toMatchObject({ ok: true });
   });
 
+  it("refuses a plan with a category outside the four fixed ones", () => {
+    const r = run([
+      c({
+        type: "plan_cycle",
+        offset: 1,
+        total: 1000,
+        categories: [{ name: "Groceries", total: 500, items: [{ name: "Milk", planned: 200 }] }],
+      }),
+    ]);
+    expect(r).toEqual({ ok: false, error: expect.stringMatching(/Groceries.*Needs, Wants, Savings, Other/) });
+  });
+
+  it("gives a plan exactly the four fixed categories, in order", () => {
+    const r = run([
+      c({
+        type: "plan_cycle",
+        offset: 1,
+        total: 1000,
+        categories: [
+          { name: "wants ", total: 200, items: [{ name: "Movies", planned: 100 }] },
+          { name: "Needs", total: 300, items: [{ name: "Rent", planned: 250 }] },
+          { name: "WANTS", total: 100, items: [{ name: "Cafe", planned: 50 }] },
+        ],
+      }),
+    ]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const plan = r.card.changes[0];
+    if (plan.type !== "plan_cycle") throw new Error("expected a plan");
+    expect(plan.categories).toEqual([
+      { name: "Needs", total: 300, items: [{ name: "Rent", planned: 250 }] },
+      { name: "Wants", total: 300, items: [{ name: "Movies", planned: 100 }, { name: "Cafe", planned: 50 }] },
+      { name: "Savings", total: 0, items: [] },
+      { name: "Other", total: 0, items: [] },
+    ]);
+  });
+
   it("fills before values from the user's data", () => {
     const r = run([
       c({ type: "set_category_total", categoryId: "wants", amount: 10000 }),

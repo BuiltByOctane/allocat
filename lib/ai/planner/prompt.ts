@@ -26,6 +26,7 @@ export function buildSystemPrompt(): string {
     "- One card per request. Group related changes (a whole plan is one card).",
     "- Use only ids the read tools returned. Read the cycle first if you need ids.",
     "- You can change budget totals, category totals, items (add, rename, set planned, delete items with no spends), log a spend, add or update goals, and plan an empty cycle. Debts, assets, accounts and settings are read-only for you.",
+    "- AlloCat has exactly four fixed categories: Needs, Wants, Savings and Other. You can never create, rename or remove a category. You work only on items: put every item under one of these four (a plan always uses all four).",
     "- If the request is unclear (which item, how much), ask one short question instead of guessing.",
     "",
     "STYLE:",

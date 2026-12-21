@@ -33,6 +33,17 @@ describe("checkChanges", () => {
     expect(checkChanges([plan], idb)[0]).toMatchObject({ status: "skip" });
   });
 
+  it("skips a plan that uses a category AlloCat does not have", () => {
+    const empty: OwnedData = { ...idb, budgets: { ...idb.budgets, b2: { ...idb.budgets.b2, empty: true } } };
+    const plan: Change = {
+      type: "plan_cycle",
+      offset: 1,
+      total: 1000,
+      categories: [{ name: "Groceries", total: 500, items: [] }],
+    };
+    expect(checkChanges([plan], empty)[0]).toMatchObject({ status: "skip", reason: expect.stringMatching(/Groceries/) });
+  });
+
   it("keeps untouched changes", () => {
     const rs = checkChanges(
       [

@@ -1,7 +1,7 @@
 "use client";
 
 import { getDB, type AiChatRow } from "@/lib/db";
-import type { CardState } from "@/lib/ai/planner/changes";
+import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
 
 /**
  * AI Planner conversation, kept only on this device (IDB `ai_chat`, cleared
@@ -24,6 +24,11 @@ export async function updateRowText(id: string, text: string): Promise<void> {
 
 export async function updateCardState(id: string, state: CardState): Promise<void> {
   await getDB().ai_chat.update(id, { cardState: state });
+}
+
+/** The card as the user edited it in the review sheet, before applying. */
+export async function updateCard(id: string, card: ChangeCard): Promise<void> {
+  await getDB().ai_chat.update(id, { card });
 }
 
 /** Deletes the old conversation and returns a new id. */

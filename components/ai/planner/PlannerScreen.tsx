@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { track } from "@/lib/analytics/client";
-import type { CardState } from "@/lib/ai/planner/changes";
+import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
 import type { PlannerErrorCode } from "@/lib/ai/planner/events";
 import ChatInput from "../ChatInput";
 import ChatMessage from "../ChatMessage";
@@ -17,6 +17,7 @@ import { usePlanner } from "./usePlanner";
 import { useApplyCard } from "./useApplyCard";
 import { cardReducer } from "./cardState";
 import { ChangeCardView } from "./ChangeCardView";
+import { ReviewSheet } from "./ReviewSheet";
 
 const ERROR_TEXT: Record<PlannerErrorCode, string> = {
   busy: "Give it a minute.",
@@ -38,6 +39,7 @@ export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(
   const refreshAccess = useRefreshAiAccess();
   const [premiumOpen, setPremiumOpen] = useState(false);
   const [input, setInput] = useState("");
+  const [reviewId, setReviewId] = useState<string | null>(null);
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const planner = usePlanner({ onPremiumRequired: () => setPremiumOpen(true), onReplied: refreshAccess });
   const cards = useApplyCard();
@@ -68,18 +70,19 @@ export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [planner.rows, planner.status]);
 
-  const applyCard = async (rowId: string) => {
+  const applyCard = async (rowId: string, card: ChangeCard, edited: boolean) => {
     const row = planner.rows.find((r) => r.id === rowId);
     if (!row?.card || !row.cardState) return;
     const next = cardReducer(row.cardState, { type: "apply" });
     if (next === row.cardState) return;
     haptic.light();
     planner.setCardState(rowId, next);
-    const result: CardState = await cards.apply(row.card);
+    if (edited) await planner.setCard(rowId, card);
+    const result: CardState = await cards.apply(card);
     planner.setCardState(rowId, result);
     if (result.status === "applied" || result.status === "partial") {
       haptic.success();
-      track("planner_card_applied");
+      track(edited ? "planner_card_applied_edited" : "planner_card_applied");
     } else haptic.error();
   };
 
@@ -97,6 +100,7 @@ export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(
   };
 
   const empty = planner.rows.length === 0;
+  const reviewRow = reviewId ? planner.rows.find((r) => r.id === reviewId && r.card && r.cardState?.status === "ready") : undefined;
 
   return (
     <div className="chat-screen is-planner" data-no-ptr>
@@ -136,7 +140,11 @@ export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(
                   card={row.card}
                   state={row.cardState}
                   fmt={fmt}
-                  onApply={() => void applyCard(row.id)}
+                  edited={!!row.card.edited}
+                  onReview={() => {
+                    haptic.light();
+                    setReviewId(row.id);
+                  }}
                   onUndo={() => void undoCard(row.id)}
                 />
               </div>
@@ -170,6 +178,17 @@ export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(
           const text = input;
           setInput("");
           void planner.send(text);
+        }}
+      />
+      <ReviewSheet
+        card={reviewRow?.card ?? null}
+        open={!!reviewRow}
+        onOpenChange={(o) => {
+          if (!o) setReviewId(null);
+        }}
+        fmt={fmt}
+        onApply={(card, edited) => {
+          if (reviewRow) void applyCard(reviewRow.id, card, edited);
         }}
       />
       <PremiumSheet open={premiumOpen} onOpenChange={setPremiumOpen} />

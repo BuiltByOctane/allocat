@@ -5,6 +5,7 @@
  * that undo what was applied.
  */
 import type { AppliedChange, CardState, Change, CheckResult, OwnedData } from "@/lib/ai/planner/changes";
+import { fixedCategory } from "@/lib/budget/fixedCategories";
 
 /** Current IDB data in the same shape the server reads. */
 export type IdbSnapshot = OwnedData;
@@ -60,6 +61,9 @@ function check(c: Change, idb: IdbSnapshot): string | null {
       return null;
     }
     case "plan_cycle": {
+      // Cards made before the four-category rule may still name other categories.
+      const unknown = c.categories.find((cat) => !fixedCategory(cat.name));
+      if (unknown) return `${unknown.name} isn't a category (only Needs, Wants, Savings, Other)`;
       const id = idb.cycleOffsets[c.offset];
       return id && !idb.budgets[id]?.empty ? "That month already has a plan" : null;
     }

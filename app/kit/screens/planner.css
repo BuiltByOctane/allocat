@@ -96,4 +96,75 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* ---------- Review sheet: edit a card before Apply ---------- */
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.review-change {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-list);
+  background: var(--sheet-group-bg);
+  transition: opacity 0.2s ease;
+}
+
+.review-change.is-off .review-change-what {
+  opacity: 0.45;
+}
+
+.review-change-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.review-change-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: opacity 0.2s ease;
+}
+
+.review-change-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.review-change-value {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.review-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--separator);
+}
+
+/* A plan's item amounts sit under their category total. */
+.review-field.is-sub {
+  padding-left: 14px;
+}
+
+.review-error {
+  padding: 4px 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--danger);
+}
 }

@@ -5,9 +5,9 @@ import { track } from "@/lib/analytics/client";
 import { toISODate } from "@/lib/budget/period";
 import { noEmDash } from "@/lib/text/noEmDash";
 import type { AiChatRow } from "@/lib/db";
-import type { CardState } from "@/lib/ai/planner/changes";
+import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
 import { parseEvents, type PlannerErrorCode } from "@/lib/ai/planner/events";
-import { appendRow, loadConversation, newConversation, pendingQueue, updateCardState } from "./chatStore";
+import { appendRow, loadConversation, newConversation, pendingQueue, updateCard, updateCardState } from "./chatStore";
 import { summarizePending, toModelMessages } from "./pending";
 import { applyEvent, initialPlannerState, type PlannerState } from "./plannerState";
 import { restoreCardState } from "./cardState";
@@ -135,6 +135,15 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
     [update],
   );
 
+  /** Saves the reviewed (edited) card on its row before it is applied. */
+  const setCard = useCallback(
+    async (rowId: string, card: ChangeCard) => {
+      update((s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, card } : r)) }));
+      await updateCard(rowId, card);
+    },
+    [update],
+  );
+
   const newChat = useCallback(async () => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -143,5 +152,5 @@ export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): voi
     update(() => initialPlannerState(id, []));
   }, [update]);
 
-  return { ...state, loaded, streaming, send, newChat, setCardState };
+  return { ...state, loaded, streaming, send, newChat, setCardState, setCard };
 }

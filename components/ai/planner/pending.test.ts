@@ -52,4 +52,16 @@ describe("toModelMessages", () => {
     ]);
     expect(out[1]).toEqual({ role: "assistant", text: "[Card: Move ₹2,000 To Savings, undone]" });
   });
+
+  it("says when the user edited a card before applying it", () => {
+    const out = toModelMessages([
+      row(0, {
+        role: "assistant",
+        text: "",
+        card: { id: "c1", title: "Gym", changes: [], edited: true },
+        cardState: { status: "applied", applied: [], skipped: [] },
+      }),
+    ]);
+    expect(out[0].text).toMatch(/^\[Card: Gym, applied, edited by the user/);
+  });
 });

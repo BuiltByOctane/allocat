@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { CardState, Change, ChangeCard } from "@/lib/ai/planner/changes";
 import { canUndo } from "./cardState";
 
-function lineOf(c: Change, fmt: (n: number) => string): { title: string; value: string } {
+export function lineOf(c: Change, fmt: (n: number) => string): { title: string; value: string } {
   const what = c.display ?? "";
   switch (c.type) {
     case "set_budget_total":
@@ -39,18 +39,21 @@ function lineOf(c: Change, fmt: (n: number) => string): { title: string; value: 
   }
 }
 
-/** A Planner change card: before → after per change, Apply, then Applied with Undo. */
+/** A Planner change card: before → after per change, Review (edit, then Apply), then Applied with Undo. */
 export function ChangeCardView({
   card,
   state,
   fmt,
-  onApply,
+  edited,
+  onReview,
   onUndo,
 }: {
   card: ChangeCard;
   state: CardState;
   fmt(n: number): string;
-  onApply(): void;
+  /** The user changed the proposal before applying it. */
+  edited?: boolean;
+  onReview(): void;
   onUndo(): void;
 }) {
   const skipped = state.status === "applied" ? state.skipped : [];
@@ -83,7 +86,7 @@ export function ChangeCardView({
           <>
             <span className="change-card-note is-done">
               <Icon name="solar:check-circle-bold" />
-              {state.status === "partial" ? "Partly applied" : "Applied"}
+              {state.status === "partial" ? "Partly applied" : edited ? "Applied with your edits" : "Applied"}
             </span>
             {undoable ? (
               <button type="button" className="btn btn--sm btn--gray" disabled={busy} onClick={onUndo}>
@@ -92,9 +95,11 @@ export function ChangeCardView({
               </button>
             ) : null}
           </>
+        ) : busy ? (
+          <span className="change-card-note">Applying…</span>
         ) : (
-          <button type="button" className="btn btn--sm btn--tinted" disabled={busy} onClick={onApply}>
-            {busy ? "Applying…" : "Apply"}
+          <button type="button" className="btn btn--sm btn--tinted" onClick={onReview}>
+            Review and apply
           </button>
         )}
       </div>

@@ -54,7 +54,8 @@ function titleCase(text: string): string {
   return text.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1));
 }
 
-function cleanName(raw: string): string {
+/** Model-written name: no em dash, single spaces, Title Case, max 40 chars. */
+export function cleanName(raw: string): string {
   const text = titleCase(noEmDash(raw).replace(/\s+/g, " ").trim());
   return text.length > NAME_MAX ? text.slice(0, NAME_MAX).trim() : text;
 }

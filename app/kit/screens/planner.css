@@ -82,11 +82,28 @@
   color: var(--positive-text);
 }
 
-.planner-status {
-  margin: 6px 0;
-  font-size: 13px;
-  line-height: 18px;
+/* AlloCat's working line ("Checking your debts…") sits in its incoming bubble. */
+.msg-group + .msg-group:has(.planner-status) {
+  margin-top: 10px;
+}
+
+.bubble.planner-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
   color: var(--muted);
+  white-space: normal;
+}
+
+.planner-status .chat-typing {
+  padding: 0;
+}
+
+.planner-status .chat-typing span {
+  width: 7px;
+  height: 7px;
 }
 
 .planner-offline {

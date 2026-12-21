@@ -168,7 +168,19 @@ export default function PlannerScreen({
             ),
           )
         )}
-        {planner.status ? <p className="planner-status">{planner.status}</p> : null}
+        {planner.status ? (
+          // What AlloCat is doing ("Looking at your budget…"), inside its own bubble.
+          <div className="msg-group msg-group--in">
+            <div className="bubble planner-status" role="status">
+              <span className="chat-typing" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span>{planner.status}</span>
+            </div>
+          </div>
+        ) : null}
         {planner.streaming && !planner.streamingId && !planner.status ? (
           <ChatMessage role="assistant" content="" isStreaming />
         ) : null}

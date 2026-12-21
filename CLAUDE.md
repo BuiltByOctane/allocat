@@ -30,7 +30,7 @@ Use **pnpm** (per memory: `npm install` fails with ERESOLVE). Both `package-lock
 
 ```bash
 npx cap sync android                                  # copy web config + plugins into android/
-CAP_SERVER_URL=http://192.168.1.20:3000 npx cap sync # point the shell at a LAN dev server
+CAP_SERVER_URL=http://192.168.1.20:3000/dashboard npx cap sync # point the shell at a LAN dev server (keep /dashboard: signed-out "/" redirects to grow.allocat.xyz, which opens in the phone browser)
 ```
 
 Requires Android Studio JBR (JDK 21). Open `android/` in Android Studio to build/run the APK.

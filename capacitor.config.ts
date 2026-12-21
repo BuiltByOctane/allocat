@@ -8,7 +8,7 @@ import { KeyboardResize } from "@capacitor/keyboard";
  * web layer via the SmsReader plugin events.
  *
  * Override the URL for LAN device testing:
- *   CAP_SERVER_URL=http://192.168.1.20:3000 npx cap sync
+ *   CAP_SERVER_URL=http://192.168.1.20:3000/dashboard npx cap sync
  */
 const config: CapacitorConfig = {
   appId: "com.octane.allocat",

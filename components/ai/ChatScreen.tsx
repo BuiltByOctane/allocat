@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/brand/Brand";
 import { Page, Section } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
+import { useModeBack } from "./useModeBack";
 import { ChatGreeting, PromptCards, useFirstName } from "./ChatChrome";
 import VoiceScreen from "./voice/VoiceScreen";
 import BillScreen from "./bill/BillScreen";
@@ -38,9 +39,16 @@ export default function ChatScreen() {
     setPlanner({ seed });
   };
 
-  if (voiceOpen) return <VoiceScreen onBack={() => setVoiceOpen(false)} />;
-  if (billOpen) return <BillScreen onBack={() => setBillOpen(false)} />;
-  if (planner) return <PlannerScreen seed={planner.seed} onBack={() => setPlanner(null)} />;
+  // Back (in-app chevron, Android button, browser) closes the mode, not the tab.
+  const back = useModeBack(voiceOpen || billOpen || !!planner, () => {
+    setVoiceOpen(false);
+    setBillOpen(false);
+    setPlanner(null);
+  });
+
+  if (voiceOpen) return <VoiceScreen onBack={back} />;
+  if (billOpen) return <BillScreen onBack={back} />;
+  if (planner) return <PlannerScreen seed={planner.seed} onBack={back} />;
 
   /** Free accounts: a used-up mode opens the Premium sheet instead. */
   const gated = (feature: AiFeature, open: () => void) => {

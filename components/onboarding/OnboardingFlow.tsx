@@ -26,6 +26,9 @@ import { completeOnboarding } from "@/lib/actions/onboarding";
 import { getDashboardData } from "@/lib/actions/dashboard";
 import { DASHBOARD_KEY } from "@/lib/hooks/useDashboard";
 import { hydrateAllTables } from "@/lib/db/hydrate";
+import { BrandMark } from "@/components/brand/Brand";
+import { refreshAfterFirstPull } from "@/lib/providers/coldStart";
+import { syncPlanToDevice } from "./syncPlan";
 import { prefetchAllQueries } from "@/lib/db/prefetch";
 
 const ORDER: OnboardingStep[] = ["welcome", "amount", "payday", "plan", "needs", "wants", "savings", "other", "sms"];
@@ -56,6 +59,8 @@ export function OnboardingFlow() {
   const haptic = useHaptic();
   const [state, dispatch] = useOnboarding();
   const [busy, setBusy] = useState<"save" | "skip" | "sms" | null>(null);
+  /** Full-screen "Making your budget" while the plan is saved and pulled onto the device. */
+  const [making, setMaking] = useState<{ status: "working" | "failed"; withOther: boolean } | null>(null);
   const { step } = state;
 
   // Warm the dashboard route + data so landing after onboarding has no skeleton.
@@ -90,28 +95,30 @@ export function OnboardingFlow() {
    *  server request (lib/actions/onboarding.ts). Every answer, the 1st and
    *  "No fixed salary" (= 1) included, is an explicit choice and is saved, so it
    *  is never asked again. Best-effort: never throws. */
-  async function save(plan: { total: number; categories: ReturnType<typeof toServerCategories> } | null) {
+  async function save(plan: { total: number; categories: ReturnType<typeof toServerCategories> } | null): Promise<boolean> {
     try {
       await completeOnboarding({ startDay: state.payday, today: toISODate(new Date()), plan });
+      return true;
     } catch {
-      /* a network hiccup must never trap the user on onboarding */
+      return false;
     }
   }
 
   /** Pull what onboarding just wrote on the server (start day, budget, its
-   *  categories and items) into the on-device cache and warm the screens'
-   *  queries, so Home and Budget open filled instead of empty until the next
-   *  background sync. Capped, so a slow network never traps the user here. */
-  async function syncToDevice() {
-    const work = (async () => {
-      // The first call may just be the warm-up started on mount, still in
-      // flight from before the save; the second then pulls what the save
-      // changed (a delta: one manifest request plus the touched tables).
-      await hydrateAllTables();
-      await hydrateAllTables();
-      await prefetchAllQueries(qc);
-    })().catch(() => {});
-    await Promise.race([work, new Promise((resolve) => setTimeout(resolve, 8000))]);
+   *  categories and items) into the on-device cache, warm the screens' queries
+   *  and mark everything cached before the save stale, so Home opens with the
+   *  plan. The first hydrate may be the warm-up started on mount, still in
+   *  flight from before the save; the second pulls what the save changed. */
+  function syncToDevice(timeoutMs: number) {
+    return syncPlanToDevice({
+      pull: async () => {
+        await hydrateAllTables();
+        await hydrateAllTables();
+      },
+      prefetch: () => prefetchAllQueries(qc),
+      refreshAll: () => refreshAfterFirstPull(qc),
+      timeoutMs,
+    });
   }
 
   function finish(path: "plan" | "skip") {
@@ -124,13 +131,23 @@ export function OnboardingFlow() {
     const plan = draftToPlan(state.draft, withOther, () => crypto.randomUUID());
     haptic.success();
     setBusy("save");
+    setMaking({ status: "working", withOther });
     const t0 = performance.now();
-    await save({ total: plan.total, categories: toServerCategories(plan.categories) });
+    const saved = await save({ total: plan.total, categories: toServerCategories(plan.categories) });
+    if (!saved) {
+      // Landing on Home now would show "no budget": stay and offer a retry.
+      setBusy(null);
+      setMaking({ status: "failed", withOther });
+      return;
+    }
     const t1 = performance.now();
-    await syncToDevice();
+    // Generous cap: the user sees "Making your budget" meanwhile, and a pull
+    // still running after it lands on Home through the background sync.
+    await syncToDevice(30_000);
     if (process.env.NODE_ENV === "development") {
       console.info(`[onboarding] save ${Math.round(t1 - t0)}ms · sync ${Math.round(performance.now() - t1)}ms`);
     }
+    setMaking(null);
     if (isAndroidApp()) {
       setBusy(null);
       go("sms");
@@ -144,7 +161,7 @@ export function OnboardingFlow() {
     haptic.light();
     setBusy("skip");
     await save(null);
-    await syncToDevice();
+    await syncToDevice(8_000);
     finish("skip");
   }
 
@@ -282,6 +299,33 @@ export function OnboardingFlow() {
         onBack={previous ? back : undefined}
         progress={progressIndex >= 0 ? { index: progressIndex, total: PROGRESS.length } : undefined}
       />
+      {making && (
+        <div className="ob-making" role="status" aria-live="polite">
+          <span className="auth-app-icon ob-app-icon">
+            <BrandMark />
+          </span>
+          {making.status === "working" ? (
+            <>
+              <span className="ob-making-spinner" aria-hidden />
+              <h1 className="ob-title">Making your budget</h1>
+              <p className="ob-body">Setting up your categories and items. This takes a few seconds.</p>
+            </>
+          ) : (
+            <>
+              <h1 className="ob-title">Couldn&apos;t save your budget</h1>
+              <p className="ob-body">Check your connection and try again. Nothing you entered is lost.</p>
+              <div className="ob-actions btn-stack">
+                <button className="btn btn--primary" type="button" onClick={() => void startBudgeting(making.withOther)}>
+                  Try again
+                </button>
+                <button className="btn btn--plain" type="button" onClick={() => setMaking(null)}>
+                  Back
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </>
   );
 }

@@ -336,9 +336,10 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         if (!mounted) return;
         await goLive();
         void hydrateAllTables()
-          // goLive's prefetch cached the period + start-day choice from the
-          // pre-pull IDB; re-read them now the profile/budgets are fresh.
-          .then(() => qc.invalidateQueries({ queryKey: CURRENT_PERIOD_KEY }))
+          // goLive's prefetch cached every screen from the pre-pull IDB (a new
+          // budget from onboarding may still be arriving): mark it all stale.
+          // Visible screens re-read now, hidden tabs when they are shown.
+          .then(() => refreshAfterFirstPull(qc))
           .catch((err) =>
             console.warn("[SyncProvider] Background hydration failed:", err)
           );

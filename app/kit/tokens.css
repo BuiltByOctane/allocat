@@ -44,7 +44,9 @@
 
   /* v2 iOS type + shape system */
   --font-display: var(--font-bricolage, "Bricolage Grotesque"), var(--font);
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  /* Apple: SF Pro. Windows: Segoe UI. Android and the rest: Inter (bundled in
+     app/layout.tsx), so Android matches the SF look instead of Roboto. */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", var(--font-inter, "Inter"), Roboto, sans-serif;
   --gutter: 16px;
   --r-card: 24px;
   --r-list: 20px;

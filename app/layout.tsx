@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/lib/providers/QueryProvider";
 import { ThemeProvider } from "@/lib/providers/ThemeProvider";
@@ -18,6 +18,14 @@ const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-bricolage",
   weight: ["500", "600", "700", "800"],
+});
+
+// Body text on Android. Apple devices draw SF Pro (first in --font) and
+// Windows Segoe UI; SF Pro cannot ship to Android, so Inter, its closest free
+// match, stands in there instead of Roboto (app/kit/tokens.css).
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
@@ -161,7 +169,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={bricolageGrotesque.variable} suppressHydrationWarning>
+    <html lang="en" className={`${bricolageGrotesque.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         {/* Festive shell highlight before first paint (unless the user opted out
             on this device). FestiveAccentSync removes it if the admin flag is off. */}

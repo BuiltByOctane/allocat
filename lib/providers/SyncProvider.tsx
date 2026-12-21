@@ -20,6 +20,7 @@ import {
   clearWatermarks,
 } from "@/lib/db/hydrate";
 import { prefetchAllQueries } from "@/lib/db/prefetch";
+import { refreshAfterFirstPull } from "./coldStart";
 import { CURRENT_PERIOD_KEY } from "@/lib/hooks/useCurrentPeriod";
 import { installRandomUUIDPolyfill } from "@/lib/utils/uuid";
 import type { SyncQueueItem } from "@/lib/db";
@@ -349,6 +350,8 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       try {
         await hydrateAllTables();
         if (!mounted) return;
+        // Screens that mounted during the pull cached the empty database.
+        await refreshAfterFirstPull(qc);
         await goLive();
       } catch (err) {
         console.warn("[SyncProvider] Hydration failed (offline?):", err);

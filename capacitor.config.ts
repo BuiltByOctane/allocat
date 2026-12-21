@@ -29,6 +29,11 @@ const config: CapacitorConfig = {
     // Allow cleartext only when overriding with an http LAN dev URL.
     cleartext: (process.env.CAP_SERVER_URL ?? "").startsWith("http://"),
   },
+  android: {
+    // Lets chrome://inspect attach to a dev-server test build. Release builds
+    // leave it off (Capacitor's default for release).
+    webContentsDebuggingEnabled: (process.env.CAP_SERVER_URL ?? "").startsWith("http://"),
+  },
   plugins: {
     // Android 15+ forces edge-to-edge. "css" makes the WebView draw behind the
     // (transparent) status + navigation bars, so the page's own background fills

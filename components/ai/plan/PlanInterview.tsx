@@ -198,6 +198,8 @@ export default function PlanInterview({
 }
 
 const OTHER = "__other__";
+/** Long enough to see the tapped option light up before the next question. */
+const ADVANCE_MS = 220;
 
 function QuestionStep({
   question,
@@ -221,6 +223,8 @@ function QuestionStep({
   );
   const [text, setText] = useState(question.kind === "choice" ? (fromOptions ? "" : (initial ?? "")) : (initial ?? ""));
 
+  /** A tap already scheduled the move to the next question; a second tap must not skip one. */
+  const advancing = useRef(false);
   const value = question.kind === "choice" ? (pick === OTHER ? text.trim() : pick) : text.trim();
   const ready = last || !!value;
 
@@ -247,6 +251,11 @@ function QuestionStep({
                 onClick={() => {
                   haptic.selection();
                   setPick(o);
+                  // One tap answers a single-choice question; "Other" waits for typing.
+                  if (o !== OTHER && !advancing.current) {
+                    advancing.current = true;
+                    window.setTimeout(() => onAnswer(o), ADVANCE_MS);
+                  }
                 }}
               >
                 {o === OTHER ? "Other…" : o}
@@ -283,12 +292,12 @@ function QuestionStep({
       </div>
 
       <div className="plan-footer">
-        <button type="button" className="plan-footer-back" onClick={onBack}>
-          Back
+        <button type="button" className="plan-footer-icon is-back" aria-label="Back" onClick={onBack}>
+          <Icon name="solar:alt-arrow-left-linear" />
         </button>
         {!last ? (
-          <button type="button" className="plan-footer-skip" onClick={() => onAnswer(null)}>
-            Skip
+          <button type="button" className="plan-footer-icon" aria-label="Skip" onClick={() => onAnswer(null)}>
+            <Icon name="solar:skip-next-linear" />
           </button>
         ) : null}
         <button type="submit" className="btn btn--primary plan-footer-next" disabled={!ready}>

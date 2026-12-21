@@ -261,7 +261,7 @@
   bottom: 0;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   margin: 16px calc(var(--gutter) * -1) 0;
   padding: 10px var(--gutter) var(--chat-tab-clear);
   background: linear-gradient(to bottom, transparent, var(--phone-bg) 30%);
@@ -271,19 +271,33 @@
   padding-bottom: calc(max(var(--keyboard-inset, 0px), var(--safe-bottom)) + 8px);
 }
 
-.plan-footer-back,
-.plan-footer-skip {
-  min-height: 44px;
-  font-size: 17px;
+/* Back and Skip: round glass icon buttons; Next takes the rest of the row. */
+.plan-footer-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 22px;
+  color: var(--muted);
   cursor: pointer;
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+  transition: transform 0.2s var(--ease-out);
 }
 
-.plan-footer-back {
+.plan-footer-icon.is-back {
   color: var(--link);
 }
 
-.plan-footer-skip {
-  color: var(--muted);
+.plan-footer-icon:active {
+  transform: scale(0.92);
 }
 
 .plan-footer-next {

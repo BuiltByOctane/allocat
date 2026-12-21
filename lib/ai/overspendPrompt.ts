@@ -53,7 +53,7 @@ export function buildOverspendPrompt(d: OverspendDerived): string {
   });
 }
 
-// Mirrors parseInsightResponse: unwrap the OpenRouter envelope, JSON.parse the
+// Mirrors parseInsightResponse: unwrap the chat-completion envelope, JSON.parse the
 // content string, validate, strip any em-dash, and clamp lengths.
 export function parseOverspendResponse(
   json: unknown,

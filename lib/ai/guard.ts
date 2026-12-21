@@ -197,7 +197,7 @@ export const SSE_HEADERS = {
 } as const;
 
 /**
- * Transform an OpenRouter SSE stream, accumulating the assistant text as it
+ * Transform an OpenAI-style SSE stream, accumulating the assistant text as it
  * arrives. If the accumulated text ever matches a system-prompt fingerprint,
  * the downstream buffer is discarded and a refusal is emitted instead.
  *

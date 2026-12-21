@@ -88,7 +88,7 @@ export function buildInsightPrompt(s: InsightStats): string {
 }
 
 /**
- * Parse an OpenRouter chat-completion response into a notification.
+ * Parse a chat-completion envelope ({ choices: [{ message: { content } }] }) into a notification.
  * Returns null on any malformed/empty result so callers can fall back.
  */
 export function parseInsightResponse(

@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { useHaptic } from "@/lib/hooks/useHaptic";
+import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
+import { track } from "@/lib/analytics/client";
+import type { CardState } from "@/lib/ai/planner/changes";
+import type { PlannerErrorCode } from "@/lib/ai/planner/events";
+import ChatInput from "../ChatInput";
+import ChatMessage from "../ChatMessage";
+import SuggestedPrompts from "../SuggestedPrompts";
+import { ChatGreeting, ChatHeader, useFirstName } from "../ChatChrome";
+import { PremiumSheet } from "../premium/PremiumSheet";
+import { useRefreshAiAccess } from "../premium/useAiAccess";
+import { usePlanner } from "./usePlanner";
+import { useApplyCard } from "./useApplyCard";
+import { cardReducer } from "./cardState";
+import { ChangeCardView } from "./ChangeCardView";
+
+const ERROR_TEXT: Record<PlannerErrorCode, string> = {
+  busy: "Give it a minute.",
+  model: "Couldn't reach AlloCat AI. Try again.",
+  premium_required: "That was the last of your free messages. AlloCat AI is part of Premium.",
+  off: "AlloCat AI is switched off for now. Try again later.",
+};
+
+/**
+ * AI Planner (Chat and Budget planning): a conversation that answers from
+ * your data and proposes changes as cards; nothing changes until Apply.
+ * `seed` starts a new conversation with that message (Budget planning).
+ * Spec: docs/superpowers/specs/2026-12-21-ai-premium-and-planner-design.md (Part 2).
+ */
+export default function PlannerScreen({ seed, onBack }: { seed?: string; onBack(): void }) {
+  const haptic = useHaptic();
+  const fmt = useFormatCurrency();
+  const firstName = useFirstName();
+  const refreshAccess = useRefreshAiAccess();
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
+  const planner = usePlanner({ onPremiumRequired: () => setPremiumOpen(true), onReplied: refreshAccess });
+  const cards = useApplyCard();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const seeded = useRef(false);
+
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+
+  // Budget planning: a fresh conversation that starts with the planning prompt.
+  const { loaded, newChat, send } = planner;
+  useEffect(() => {
+    if (!seed || !loaded || seeded.current) return;
+    seeded.current = true;
+    void newChat().then(() => send(seed));
+  }, [seed, loaded, newChat, send]);
+
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [planner.rows, planner.status]);
+
+  const applyCard = async (rowId: string) => {
+    const row = planner.rows.find((r) => r.id === rowId);
+    if (!row?.card || !row.cardState) return;
+    const next = cardReducer(row.cardState, { type: "apply" });
+    if (next === row.cardState) return;
+    haptic.light();
+    planner.setCardState(rowId, next);
+    const result: CardState = await cards.apply(row.card);
+    planner.setCardState(rowId, result);
+    if (result.status === "applied" || result.status === "partial") {
+      haptic.success();
+      track("planner_card_applied");
+    } else haptic.error();
+  };
+
+  const undoCard = async (rowId: string) => {
+    const row = planner.rows.find((r) => r.id === rowId);
+    const state = row?.cardState;
+    if (!row || !state || (state.status !== "applied" && state.status !== "partial")) return;
+    planner.setCardState(rowId, { status: "undoing" });
+    const result = await cards.undo(state);
+    planner.setCardState(rowId, result);
+    if (result.status === "undone") {
+      haptic.success();
+      track("planner_card_undone");
+    } else haptic.error();
+  };
+
+  const empty = planner.rows.length === 0;
+
+  return (
+    <div className="chat-screen is-planner" data-no-ptr>
+      <ChatHeader
+        onBack={onBack}
+        action={
+          !empty ? (
+            <button
+              type="button"
+              className="chat-header-action"
+              id="ai-chat-new"
+              aria-label="New chat"
+              disabled={planner.streaming}
+              onClick={() => {
+                haptic.light();
+                setInput("");
+                void planner.newChat();
+              }}
+            >
+              <Icon name="solar:pen-new-square-linear" />
+            </button>
+          ) : null
+        }
+      />
+
+      <div className="chat-body" ref={bodyRef} role="log" aria-live="polite" aria-label="Conversation">
+        {empty && !seed ? (
+          <div className="chat-empty">
+            <ChatGreeting name={firstName}>Ask about your money, or tell me what to change.</ChatGreeting>
+            <SuggestedPrompts onSelect={(p) => void planner.send(p)} />
+          </div>
+        ) : (
+          planner.rows.map((row) =>
+            row.card && row.cardState ? (
+              <div key={row.id} className="msg-group msg-group--in change-card-group">
+                <ChangeCardView
+                  card={row.card}
+                  state={row.cardState}
+                  fmt={fmt}
+                  onApply={() => void applyCard(row.id)}
+                  onUndo={() => void undoCard(row.id)}
+                />
+              </div>
+            ) : (
+              <ChatMessage
+                key={row.id}
+                role={row.role}
+                content={row.text}
+                isStreaming={planner.streaming && row.id === planner.streamingId}
+              />
+            ),
+          )
+        )}
+        {planner.status ? <p className="planner-status">{planner.status}</p> : null}
+        {planner.streaming && !planner.streamingId && !planner.status ? (
+          <ChatMessage role="assistant" content="" isStreaming />
+        ) : null}
+        {planner.error ? (
+          <div className="msg-group msg-group--in">
+            <div className="bubble">{ERROR_TEXT[planner.error]}</div>
+          </div>
+        ) : null}
+      </div>
+
+      {online ? null : <p className="planner-offline">Needs a connection. Cards you already have still apply.</p>}
+      <ChatInput
+        value={input}
+        onChange={setInput}
+        busy={planner.streaming || !online}
+        onSend={() => {
+          const text = input;
+          setInput("");
+          void planner.send(text);
+        }}
+      />
+      <PremiumSheet open={premiumOpen} onOpenChange={setPremiumOpen} />
+    </div>
+  );
+}

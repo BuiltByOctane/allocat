@@ -95,6 +95,15 @@ describe("validateChangeSet", () => {
     }
   });
 
+  it("names what each change touches, for the card", () => {
+    const r = run([
+      c({ type: "set_category_total", categoryId: "wants", amount: 10000 }),
+      c({ type: "move_money", fromCategoryId: "wants", toItemId: "gym", amount: 100 }),
+      c({ type: "log_spend", itemId: "gym", amount: 5, date: "2026-12-20", label: "Gym" }),
+    ]);
+    expect(r.ok && r.card.changes.map((x) => x.display)).toEqual(["Wants", "Wants → Gym", "Gym"]);
+  });
+
   it("refuses to move more than the source holds", () => {
     expect(run([c({ type: "move_money", fromCategoryId: "savings", toCategoryId: "wants", amount: 9000 })]).ok).toBe(false);
   });

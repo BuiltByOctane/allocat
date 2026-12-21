@@ -46,7 +46,9 @@ export type AnalyticsEvent =
   | "bill_upload_started"
   | "ai_locked_tapped"
   | "ai_trial_used"
-  | "premium_requested";
+  | "premium_requested"
+  | "planner_card_applied"
+  | "planner_card_undone";
 
 export function platform(): "android" | "pwa" | "web" {
   if (Capacitor.isNativePlatform()) return "android";

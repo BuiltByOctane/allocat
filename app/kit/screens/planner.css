@@ -1,0 +1,99 @@
+/* AI Planner (Chat and Budget planning): change cards, status line and the
+   offline note. Messages and the composer use the chat styles (chat.css). */
+@layer components {
+.change-card-group {
+  align-items: stretch;
+}
+
+.change-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  padding: 14px 16px 12px;
+}
+
+.change-card-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.change-card-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.change-card-lines li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.change-card-lines li.is-skipped {
+  opacity: 0.55;
+}
+
+.change-card-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.change-card-value {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.change-card-reason {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.change-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.change-card-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.change-card-note.is-done {
+  color: var(--positive-text);
+}
+
+.planner-status {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.planner-offline {
+  padding: 0 var(--gutter) 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  text-align: center;
+}
+}

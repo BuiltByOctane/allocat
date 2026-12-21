@@ -1,0 +1,141 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics/client";
+import { toISODate } from "@/lib/budget/period";
+import { noEmDash } from "@/lib/text/noEmDash";
+import type { AiChatRow } from "@/lib/db";
+import type { CardState } from "@/lib/ai/planner/changes";
+import { parseEvents, type PlannerErrorCode } from "@/lib/ai/planner/events";
+import { appendRow, loadConversation, newConversation, pendingQueue, updateCardState } from "./chatStore";
+import { summarizePending, toModelMessages } from "./pending";
+import { applyEvent, initialPlannerState, type PlannerState } from "./plannerState";
+
+/**
+ * AI Planner conversation: kept on the device, sent to /api/ai/chat with the
+ * unsynced-changes note, streamed back as events. Card state changes
+ * (Apply / Undo) are saved on the row so the next message tells the model
+ * what happened to the card.
+ */
+export function usePlanner(opts: { onPremiumRequired?(): void; onReplied?(): void } = {}) {
+  const [state, setState] = useState<PlannerState>(() => initialPlannerState("", []));
+  const [loaded, setLoaded] = useState(false);
+  const [streaming, setStreaming] = useState(false);
+  const stateRef = useRef(state);
+  const optsRef = useRef(opts);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    stateRef.current = state;
+    optsRef.current = opts;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadConversation().then(({ conversationId, rows }) => {
+      if (cancelled) return;
+      setState(initialPlannerState(conversationId, rows));
+      setLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const update = useCallback((fn: (s: PlannerState) => PlannerState) => {
+    setState((prev) => {
+      const next = fn(prev);
+      stateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const send = useCallback(
+    async (raw: string) => {
+      const text = raw.trim();
+      if (!text || abortRef.current) return;
+      const now = () => new Date().toISOString();
+      const userRow: AiChatRow = {
+        id: crypto.randomUUID(),
+        conversationId: stateRef.current.conversationId,
+        role: "user",
+        text,
+        card: null,
+        cardState: null,
+        createdAt: now(),
+      };
+      const history = [...stateRef.current.rows, userRow];
+      update((s) => ({ ...s, rows: history, error: null }));
+      void appendRow(userRow);
+      track("ai_chat_sent", { first_in_session: stateRef.current.rows.length === 0 });
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setStreaming(true);
+      const before = new Set(history.map((r) => r.id));
+      try {
+        const pending = summarizePending(await pendingQueue());
+        const res = await fetch("/api/ai/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: toModelMessages(history), pending, today: toISODate(new Date()) }),
+          signal: controller.signal,
+        });
+        const fail = (code: PlannerErrorCode) => update((s) => ({ ...s, status: null, error: code }));
+        if (res.status === 402) {
+          fail("premium_required");
+          optsRef.current.onPremiumRequired?.();
+          return;
+        }
+        if (res.status === 429) return fail("busy");
+        if (res.status === 403) return fail("off");
+        if (!res.ok || !res.body) return fail("model");
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let carry = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const parsed = parseEvents(decoder.decode(value, { stream: true }), carry);
+          carry = parsed.carry;
+          for (const e of parsed.events) {
+            const event = e.type === "text" ? { ...e, delta: noEmDash(e.delta) } : e;
+            update((s) => applyEvent(s, event, () => crypto.randomUUID(), now()));
+          }
+        }
+      } catch (error) {
+        if (!(error instanceof Error && error.name === "AbortError")) {
+          update((s) => ({ ...s, status: null, streamingId: null, error: "model" }));
+        }
+      } finally {
+        // Save the reply rows that arrived (text is final once the stream ends).
+        for (const row of stateRef.current.rows) if (!before.has(row.id)) void appendRow(row);
+        update((s) => ({ ...s, status: null, streamingId: null }));
+        abortRef.current = null;
+        setStreaming(false);
+        optsRef.current.onReplied?.();
+      }
+    },
+    [update],
+  );
+
+  const setCardState = useCallback(
+    (rowId: string, cardState: CardState) => {
+      update((s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, cardState } : r)) }));
+      void updateCardState(rowId, cardState);
+    },
+    [update],
+  );
+
+  const newChat = useCallback(async () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    const id = await newConversation();
+    setStreaming(false);
+    update(() => initialPlannerState(id, []));
+  }, [update]);
+
+  return { ...state, loaded, streaming, send, newChat, setCardState };
+}

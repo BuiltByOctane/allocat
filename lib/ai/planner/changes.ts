@@ -9,7 +9,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { cleanName } from "@/lib/ai/voice/spends";
 
-export type Change =
+/** `display`: what the change touches, in words, for the card (filled by validateChangeSet). */
+export type Change = (
   | { type: "set_budget_total"; budgetId: string; amount: number; before?: number }
   | { type: "set_category_total"; categoryId: string; amount: number; before?: number }
   | { type: "add_item"; budgetId: string; categoryId: string; name: string; planned: number }
@@ -30,7 +31,8 @@ export type Change =
       offset: 0 | 1;
       total: number;
       categories: { name: string; total: number; items: { name: string; planned: number }[] }[];
-    };
+    }
+) & { display?: string };
 
 export interface ChangeCard {
   id: string;
@@ -256,6 +258,34 @@ function one(raw: Record<string, unknown>, owned: OwnedData): Change {
   }
 }
 
+function sideName(side: { categoryId?: string; itemId?: string }, owned: OwnedData): string {
+  return side.itemId ? owned.items[side.itemId].name : owned.categories[side.categoryId!].name;
+}
+
+function displayOf(c: Change, owned: OwnedData): string {
+  switch (c.type) {
+    case "set_budget_total":
+      return "Budget";
+    case "set_category_total":
+      return owned.categories[c.categoryId].name;
+    case "add_item":
+      return owned.categories[c.categoryId].name;
+    case "update_item":
+    case "delete_item":
+      return owned.items[c.itemId].name;
+    case "move_money":
+      return `${sideName(c.from, owned)} → ${sideName(c.to, owned)}`;
+    case "log_spend":
+      return owned.items[c.itemId].name;
+    case "add_goal":
+      return c.name;
+    case "update_goal":
+      return owned.goals[c.goalId].name;
+    case "plan_cycle":
+      return c.offset === 1 ? "Next cycle" : "This cycle";
+  }
+}
+
 export function validateChangeSet(
   raw: unknown,
   owned: OwnedData,
@@ -266,7 +296,10 @@ export function validateChangeSet(
     if (!title) throw new Invalid("title is missing");
     if (!Array.isArray(r.changes) || r.changes.length === 0) throw new Invalid("changes are missing");
     if (r.changes.length > PLANNER_LIMITS.changes) throw new Invalid(`at most ${PLANNER_LIMITS.changes} changes per card`);
-    const changes = r.changes.map((c) => one((c ?? {}) as Record<string, unknown>, owned));
+    const changes = r.changes.map((c) => {
+      const change = one((c ?? {}) as Record<string, unknown>, owned);
+      return { ...change, display: displayOf(change, owned) };
+    });
     if (changes.filter((c) => c.type === "delete_item").length > PLANNER_LIMITS.deletes) {
       throw new Invalid(`at most ${PLANNER_LIMITS.deletes} deletes per card`);
     }

@@ -7,7 +7,6 @@ import {
   serverBudgetIdForPeriod,
 } from "@/lib/server/budget-period";
 import { formatPeriodLabel, toISODate } from "@/lib/budget/period";
-import type { FinanceTopic } from "@/lib/ai-utils";
 import { fmt as fmtCurrency, getUserCurrency } from "@/lib/server/activity-logger";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
@@ -268,27 +267,4 @@ async function getReportsContextWith({ supabase, userId }: Ctx): Promise<string>
   });
 
   return ["=== PAST REPORTS (last 3 locked months) ===", ...lines].join("\n");
-}
-
-// ── Assemble only the requested sections ──────────────────────────────────────
-
-export async function buildFinancialContext(topics: FinanceTopic[]): Promise<string> {
-  const all = topics.includes("all");
-  const inc = (t: FinanceTopic) => all || topics.includes(t);
-
-  // Single context fetch shared across all parallel context builders.
-  const ctx = await makeCtx();
-  const header = `User currency: ${ctx.cur}`;
-
-  const [budget, goals, networth, debts, reports] = await Promise.all([
-    inc("budget")   ? getBudgetContextWith(ctx)   : Promise.resolve(null),
-    inc("goals")    ? getGoalsContextWith(ctx)    : Promise.resolve(null),
-    inc("networth") ? getNetWorthContextWith(ctx) : Promise.resolve(null),
-    inc("debts")    ? getDebtsContextWith(ctx)    : Promise.resolve(null),
-    all             ? getReportsContextWith(ctx)  : Promise.resolve(null),
-  ]);
-
-  return [header, budget, goals, networth, debts, reports]
-    .filter(Boolean)
-    .join("\n\n");
 }

@@ -8,8 +8,8 @@ import type { AppFlags } from "@/lib/config/flags";
 
 const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
   ai_enabled: {
-    label: "AI chat",
-    hint: "Off returns 503 from /api/ai/chat. Use if OpenRouter spend runs away.",
+    label: "AI",
+    hint: "Off refuses the AI Planner chat, Voice log and Bill log. Use if Claude spend runs away.",
   },
   sms_enabled: {
     label: "SMS tracking",

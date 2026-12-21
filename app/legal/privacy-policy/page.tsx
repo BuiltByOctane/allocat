@@ -210,15 +210,18 @@ export default function PrivacyPolicyPage() {
 
       <Section id="ai" title="AI features">
         <p>
-          Some AlloCat features use AI, including the in-app assistant, weekly
-          insights, and certain alert messages. To generate these, we send the
-          relevant derived financial context (such as budget totals, spending
-          amounts, and category names) to our AI provider,{" "}
-          <strong>OpenRouter</strong>, which processes the request and returns a
-          response. We do <strong>not</strong> send the raw content of your SMS
-          messages to any AI provider. This data is used only to produce the
-          feature you asked for; it is not used for advertising or marketing, and
-          we do not sell it.
+          Some AlloCat features use AI, including the AI chat, weekly insights,
+          and certain alert messages. To generate these, we send the relevant
+          financial data to our AI provider, <strong>Anthropic</strong> (Claude),
+          which processes the request and returns a response. In the AI chat,
+          your messages and the parts of your budget, spends, goals, debts and
+          net worth the AI looks up to answer are sent with each request; the
+          conversation itself is kept only on your device. Changes the AI
+          suggests are applied only when you tap Apply. We do{" "}
+          <strong>not</strong> send the raw content of your SMS messages to any
+          AI provider. This data is used only to produce the feature you asked
+          for; it is not used for advertising or marketing, and we do not sell
+          it.
         </p>
       </Section>
 

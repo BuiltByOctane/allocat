@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { getDashboardData } from "@/lib/actions/dashboard";
 import { updateBudgetTotal, getCategoryItems } from "@/lib/actions/budget";
 import { getDB } from "@/lib/db";
@@ -239,23 +239,26 @@ export function useQuickLogSpend() {
       /** Shared by ledger rows written together. */
       groupId?: string | null;
     }) => applyQuickSpend({ itemId, amount, label, occurredAt, groupId }, { enqueue }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
-      qc.invalidateQueries({ queryKey: ["budget"] });
-      qc.invalidateQueries({ queryKey: ["categoryItems"] });
-      // A logged spend bumps the item's actual on the category detail screen too.
-      qc.invalidateQueries({ queryKey: ["categoryData"] });
-      // Linked asset/debt targets moved via the cascade above (literals avoid an
-      // import cycle with useNetWorth/useGoals/useDebt).
-      qc.invalidateQueries({ queryKey: ["net-worth"] });
-      qc.invalidateQueries({ queryKey: ["goals"] });
-      qc.invalidateQueries({ queryKey: ["debt"] });
-      // The ledger row shows in the history + per-item list.
-      qc.invalidateQueries({ queryKey: ALL_TX_KEY });
-      qc.invalidateQueries({ queryKey: ITEM_TX_KEY });
-      qc.invalidateQueries({ queryKey: SMS_CATEGORIZED_KEY });
-      // "<amount> left" hints in the allocate / manual-spend pickers.
-      qc.invalidateQueries({ queryKey: ["sms-picker"] });
-    },
+    onSuccess: () => invalidateAfterSpend(qc),
   });
+}
+
+/** Every query a logged spend moves (also used by Bill log after a batch of spends). */
+export function invalidateAfterSpend(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
+  qc.invalidateQueries({ queryKey: ["budget"] });
+  qc.invalidateQueries({ queryKey: ["categoryItems"] });
+  // A logged spend bumps the item's actual on the category detail screen too.
+  qc.invalidateQueries({ queryKey: ["categoryData"] });
+  // Linked asset/debt targets moved via the cascade above (literals avoid an
+  // import cycle with useNetWorth/useGoals/useDebt).
+  qc.invalidateQueries({ queryKey: ["net-worth"] });
+  qc.invalidateQueries({ queryKey: ["goals"] });
+  qc.invalidateQueries({ queryKey: ["debt"] });
+  // The ledger row shows in the history + per-item list.
+  qc.invalidateQueries({ queryKey: ALL_TX_KEY });
+  qc.invalidateQueries({ queryKey: ITEM_TX_KEY });
+  qc.invalidateQueries({ queryKey: SMS_CATEGORIZED_KEY });
+  // "<amount> left" hints in the allocate / manual-spend pickers.
+  qc.invalidateQueries({ queryKey: ["sms-picker"] });
 }

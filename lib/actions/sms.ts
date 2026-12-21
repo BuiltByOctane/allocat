@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient, getAuthedUser } from "@/lib/supabase/server";
+import type { LedgerRow } from "@/lib/ai/bill/dedupe";
 import { quickLogSpend, reverseSpend } from "@/lib/actions/budget";
 import { notifyUser } from "@/lib/server/push-notify";
 import { logActivity, getUserCurrency, fmt } from "@/lib/server/activity-logger";
@@ -1065,3 +1066,34 @@ async function sendNearLimitPush(
 // Note: SMS parsing is 100% on-device (lib/ai/parseSmsTransaction.ts). The former
 // OpenRouter LLM fallback was removed so no SMS content is ever sent to a third
 // party - required for the Play "SMS-based money management" data-use policy.
+
+/**
+ * Bill log duplicate check: the signed-in user's ledger rows between two ISO
+ * timestamps. IDB keeps only the newest rows on a fresh device, so a statement
+ * for last month is checked against the server too.
+ */
+export async function getLedgerRange(fromISO: string, toISO: string): Promise<LedgerRow[]> {
+  const user = await getAuthedUser();
+  if (!user) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sms_transactions")
+    .select("id, amount, occurred_at, status, dedupe_key, original_amount, budget_item_id")
+    .eq("user_id", user.id)
+    .eq("direction", "debit")
+    .gte("occurred_at", fromISO)
+    .lte("occurred_at", toISO)
+    .limit(2000);
+  if (error || !data) return [];
+  return data
+    .filter((r) => typeof r.amount === "number" && r.occurred_at)
+    .map((r) => ({
+      id: r.id,
+      amount: Number(r.amount),
+      occurredAt: r.occurred_at as string,
+      status: r.status as LedgerRow["status"],
+      dedupeKey: r.dedupe_key,
+      originalAmount: r.original_amount == null ? null : Number(r.original_amount),
+      budgetItemId: r.budget_item_id,
+    }));
+}

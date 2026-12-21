@@ -136,6 +136,43 @@
   color: var(--muted);
 }
 
+/* Free-account badge on an AI mode card: tries left, or "Used · Upgrade". */
+.prompt-card {
+  position: relative;
+}
+
+.prompt-card-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 76px);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--link);
+  background: color-mix(in srgb, var(--link) 12%, transparent);
+}
+
+.prompt-card-badge .ic {
+  flex: none;
+  font-size: 12px;
+}
+
+.prompt-card.is-locked .prompt-card-badge {
+  color: var(--muted);
+  background: var(--fill-subtle);
+}
+
+.prompt-card.is-locked .prompt-card-icon {
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
 /* ---------- Conversation frame ----------
    Mobile: a fixed full-height column (header, scrolling messages, composer)
    inside the 480px app frame, so the document never scrolls under the pinned

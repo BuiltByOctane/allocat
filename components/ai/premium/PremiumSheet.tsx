@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Sheet } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { submitFeedback } from "@/lib/actions/feedback";
@@ -14,13 +14,12 @@ const REQUESTED_KEY = "allocat:premium-requested";
  * Spec: docs/superpowers/specs/2026-12-21-ai-premium-and-planner-design.md.
  */
 export function PremiumSheet({ open, onOpenChange }: { open: boolean; onOpenChange(open: boolean): void }) {
-  const [requested, setRequested] = useState(false);
+  // Sheet content renders only when open (client side), so reading storage here is safe.
+  const [requested, setRequested] = useState(
+    () => typeof window !== "undefined" && localStorage.getItem(REQUESTED_KEY) === "1",
+  );
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) setRequested(localStorage.getItem(REQUESTED_KEY) === "1");
-  }, [open]);
 
   const request = async () => {
     setSending(true);

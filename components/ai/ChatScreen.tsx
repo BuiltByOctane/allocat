@@ -12,6 +12,11 @@ import SuggestedPrompts from "./SuggestedPrompts";
 import VoiceScreen from "./voice/VoiceScreen";
 import BillScreen from "./bill/BillScreen";
 import { useChat } from "./useChat";
+import { PremiumSheet } from "./premium/PremiumSheet";
+import { useAiAccess, useRefreshAiAccess } from "./premium/useAiAccess";
+import { lockState } from "./premium/lockState";
+import { track } from "@/lib/analytics/client";
+import type { AiFeature } from "@/lib/ai/access";
 
 const BUDGET_PROMPT = "Help me plan my budget for this month.";
 
@@ -27,7 +32,13 @@ function formatTime(date: Date) {
  * and Bill log open their own screens (./voice/VoiceScreen, ./bill/BillScreen).
  */
 export default function ChatScreen() {
-  const { messages, isStreaming, startedAt, sendMessage, reset } = useChat();
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const access = useAiAccess();
+  const refreshAccess = useRefreshAiAccess();
+  const { messages, isStreaming, startedAt, sendMessage, reset } = useChat({
+    onPremiumRequired: () => setPremiumOpen(true),
+    onReplied: refreshAccess,
+  });
   const [open, setOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [billOpen, setBillOpen] = useState(false);
@@ -56,6 +67,23 @@ export default function ChatScreen() {
   if (voiceOpen) return <VoiceScreen onBack={() => setVoiceOpen(false)} />;
   if (billOpen) return <BillScreen onBack={() => setBillOpen(false)} />;
 
+  /** Free accounts: a used-up mode opens the Premium sheet instead. */
+  const gated = (feature: AiFeature, open: () => void) => {
+    const lock = lockState(access.data, feature);
+    if (lock.locked) {
+      haptic.light();
+      track("ai_locked_tapped", { feature });
+      setPremiumOpen(true);
+      return;
+    }
+    if (lock.label) track("ai_trial_used", { feature });
+    open();
+  };
+  const badge = (feature: AiFeature) => {
+    const lock = lockState(access.data, feature);
+    return { badge: lock.label, locked: lock.locked };
+  };
+
   if (!open && messages.length === 0) {
     return (
       <Page tabbed>
@@ -74,7 +102,8 @@ export default function ChatScreen() {
                   tone: "tone-blue",
                   title: "Chat",
                   text: "Ask about your money",
-                  onClick: () => openChat(),
+                  ...badge("chat"),
+                  onClick: () => gated("chat", () => openChat()),
                 },
                 {
                   id: "ai-mode-voice",
@@ -82,10 +111,12 @@ export default function ChatScreen() {
                   tone: "tone-pink",
                   title: "Voice log",
                   text: "Say what you spent",
-                  onClick: () => {
-                    haptic.light();
-                    setVoiceOpen(true);
-                  },
+                  ...badge("voice"),
+                  onClick: () =>
+                    gated("voice", () => {
+                      haptic.light();
+                      setVoiceOpen(true);
+                    }),
                 },
                 {
                   id: "ai-mode-bill",
@@ -93,10 +124,12 @@ export default function ChatScreen() {
                   tone: "tone-orange",
                   title: "Bill log",
                   text: "Snap or upload a bill",
-                  onClick: () => {
-                    haptic.light();
-                    setBillOpen(true);
-                  },
+                  ...badge("bill"),
+                  onClick: () =>
+                    gated("bill", () => {
+                      haptic.light();
+                      setBillOpen(true);
+                    }),
                 },
                 {
                   id: "ai-mode-budget",
@@ -104,12 +137,14 @@ export default function ChatScreen() {
                   tone: "tone-green",
                   title: "Budget planning",
                   text: "Plan your month",
-                  onClick: () => openChat(BUDGET_PROMPT),
+                  ...badge("chat"),
+                  onClick: () => gated("chat", () => openChat(BUDGET_PROMPT)),
                 },
               ]}
             />
           </div>
         </Section>
+        <PremiumSheet open={premiumOpen} onOpenChange={setPremiumOpen} />
       </Page>
     );
   }
@@ -175,6 +210,7 @@ export default function ChatScreen() {
           void sendMessage(text);
         }}
       />
+      <PremiumSheet open={premiumOpen} onOpenChange={setPremiumOpen} />
     </div>
   );
 }

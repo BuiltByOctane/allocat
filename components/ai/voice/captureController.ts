@@ -8,7 +8,7 @@
  * socket opens.
  */
 export type CaptureStatus = "idle" | "connecting" | "listening" | "stopped" | "error";
-export type CaptureError = "mic-denied" | "busy" | "offline" | "failed";
+export type CaptureError = "mic-denied" | "busy" | "offline" | "failed" | "premium";
 
 export interface CaptureState {
   status: CaptureStatus;
@@ -130,6 +130,7 @@ export class VoiceCaptureController {
     try {
       const res = await this.deps.fetchSession();
       if (!live()) return;
+      if (res.status === 402) return this.fail("premium");
       if (res.status === 429) return this.fail("busy");
       if (!res.ok) return this.fail("failed");
       const data = (await res.json()) as { token: string; sessionId: string; maxSeconds?: number };

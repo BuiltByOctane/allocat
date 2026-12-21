@@ -17,12 +17,15 @@ import { useVoiceRows } from "./useVoiceRows";
 import { voiceGate } from "./voiceGate";
 import { createCoalescer } from "./coalesce";
 import { VoiceRow } from "./VoiceRow";
+import { PremiumSheet } from "../premium/PremiumSheet";
+import { useRefreshAiAccess } from "../premium/useAiAccess";
 
 const ERROR_TEXT: Record<CaptureError, string> = {
   "mic-denied": "Allow the microphone to use Voice log.",
   busy: "Give it a minute and try again.",
   offline: "You're offline. Connect and try again.",
   failed: "Couldn't hear that. Try again.",
+  premium: "Voice log is part of AlloCat Premium. Your free try is used.",
 };
 
 /** Android build number (null on the web, undefined while loading). */
@@ -121,6 +124,14 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
 
   const capture = useVoiceCapture({ onCommitted });
   const listening = capture.status === "listening" || capture.status === "connecting";
+  const refreshAccess = useRefreshAiAccess();
+  const [premiumDismissed, setPremiumDismissed] = useState(false);
+  const premiumOpen = capture.error === "premium" && !premiumDismissed;
+
+  // A recording spends the free try (or is refused): refresh the card badges.
+  useEffect(() => {
+    if (capture.status === "listening" || capture.error === "premium") refreshAccess();
+  }, [capture.status, capture.error, refreshAccess]);
 
   const gate =
     build === undefined || (!picker.isSuccess && !picker.isError)
@@ -139,6 +150,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
     if (listening) capture.stop();
     else {
       setParseNotice(null);
+      setPremiumDismissed(false);
       void capture.start();
     }
   };
@@ -283,6 +295,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
           </div>
         </section>
       )}
+      <PremiumSheet open={premiumOpen} onOpenChange={(o) => setPremiumDismissed(!o)} />
     </div>
   );
 }

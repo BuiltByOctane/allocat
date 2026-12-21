@@ -55,6 +55,9 @@ export interface PromptCardItem {
   title?: string;
   text: string;
   disabled?: boolean;
+  /** Free-account badge ("1 free try", "Used · Upgrade"); `locked` dims the card. */
+  badge?: string | null;
+  locked?: boolean;
   onClick(): void;
 }
 
@@ -67,11 +70,17 @@ export function PromptCards({ items, label }: { items: PromptCardItem[]; label: 
           <button
             type="button"
             id={item.id}
-            className="card prompt-card"
+            className={`card prompt-card${item.locked ? " is-locked" : ""}`}
             disabled={item.disabled}
             onClick={item.onClick}
           >
             <span className={`prompt-card-icon ${item.tone}`}>{item.icon}</span>
+            {item.badge ? (
+              <span className="prompt-card-badge">
+                {item.locked ? <Icon name="solar:lock-keyhole-minimalistic-bold" /> : null}
+                {item.badge}
+              </span>
+            ) : null}
             <span className="prompt-card-body">
               {item.title ? <span className="prompt-card-title">{item.title}</span> : null}
               <span className="prompt-card-text">{item.text}</span>

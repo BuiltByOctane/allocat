@@ -21,6 +21,8 @@ import { billGate } from "./billGate";
 import { useBillRows } from "./useBillRows";
 import { BillCard } from "./BillCard";
 import { PasswordSheet } from "./PasswordSheet";
+import { PremiumSheet } from "../premium/PremiumSheet";
+import { useRefreshAiAccess } from "../premium/useAiAccess";
 
 type Entry =
   | {
@@ -36,7 +38,11 @@ type Entry =
   | { id: string; type: "card"; card: Card }
   | { id: string; type: "error"; text: string };
 
-class ReadFailure extends Error {}
+class ReadFailure extends Error {
+  constructor(message: string, public premium = false) {
+    super(message);
+  }
+}
 
 const ERROR = {
   type: "Use a photo, a PDF or a CSV file.",
@@ -50,6 +56,7 @@ const ERROR = {
   failed: "Couldn't read that. Try again.",
   locked: "That PDF stayed locked, so nothing was read.",
   too_long: "That statement has too many lines to read at once. Try a shorter date range.",
+  premium: "Bill log is part of AlloCat Premium. Your free try is used.",
 } as const;
 
 let seq = 0;
@@ -59,22 +66,26 @@ function formatTime(d: Date): string {
   return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-/** One read of the parse route; throws ReadFailure with user copy. */
-async function postParse(body: Record<string, unknown>): Promise<BillParse> {
+/**
+ * One read of the parse route; throws ReadFailure with user copy. A free
+ * try's first read returns a document token that the later chunks of the
+ * same document send back.
+ */
+async function postParse(body: Record<string, unknown>): Promise<{ parse: BillParse; docToken?: string }> {
   const res = await fetch("/api/ai/bill/parse", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   }).catch(() => null);
   if (!res) throw new ReadFailure(ERROR.offline);
+  if (res.status === 402) throw new ReadFailure(ERROR.premium, true);
   if (res.status === 429) throw new ReadFailure(ERROR.busy);
   if (res.status === 403) throw new ReadFailure(ERROR.off);
   if (res.status === 502 && (await res.clone().json().catch(() => null))?.error === "too_long") {
     throw new ReadFailure(ERROR.too_long);
   }
   if (!res.ok) throw new ReadFailure(ERROR.failed);
-  const json = (await res.json()) as { parse: BillParse };
-  return json.parse;
+  return (await res.json()) as { parse: BillParse; docToken?: string };
 }
 
 /**
@@ -97,6 +108,8 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const refreshAccess = useRefreshAiAccess();
 
   useEffect(() => {
     const el = bodyRef.current;
@@ -169,10 +182,15 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
 
         let parse: BillParse;
         if ("images" in read) {
-          parse = await postParse({ ...base, images: read.images });
+          parse = (await postParse({ ...base, images: read.images })).parse;
         } else {
           const parts: BillParse[] = [];
-          for (const text of read.chunks) parts.push(await postParse({ ...base, text }));
+          let docToken: string | undefined;
+          for (const text of read.chunks) {
+            const got = await postParse(docToken ? { ...base, text, docToken } : { ...base, text });
+            docToken ??= got.docToken;
+            parts.push(got.parse);
+          }
           parse = {
             docType: parts.find((p) => p.docType !== "other")?.docType ?? "other",
             merchant: parts.find((p) => p.merchant)?.merchant ?? null,
@@ -194,6 +212,7 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
         finish({ id: readingId, type: "card", card: buildCard(parse, resolved, matches) });
         haptic.success();
       } catch (error) {
+        if (error instanceof ReadFailure && error.premium) setPremiumOpen(true);
         const text =
           error instanceof ReadFailure
             ? error.message
@@ -205,9 +224,11 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
         }
         finish({ id: readingId, type: "error", text });
         haptic.error();
+      } finally {
+        refreshAccess();
       }
     },
-    [currency, haptic, readWithPassword],
+    [currency, haptic, readWithPassword, refreshAccess],
   );
 
   const onFiles = (list: FileList | null) => {
@@ -404,6 +425,7 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
           onCancel={() => password.resolve(null)}
         />
       ) : null}
+      <PremiumSheet open={premiumOpen} onOpenChange={setPremiumOpen} />
     </div>
   );
 }

@@ -130,6 +130,12 @@ describe("VoiceCaptureController", () => {
     expect(last().transcript).toBe("240 on coffee and 90 for the metro");
   });
 
+  it("maps a 402 from the session route to premium", async () => {
+    const { ctl, last } = setup({ fetchSession: vi.fn(async () => new Response("", { status: 402 })) });
+    await ctl.start();
+    expect(last()).toMatchObject({ status: "error", error: "premium" });
+  });
+
   it("maps a 429 from the session route to busy", async () => {
     const { ctl, last } = setup({ fetchSession: vi.fn(async () => new Response("", { status: 429 })) });
     await ctl.start();

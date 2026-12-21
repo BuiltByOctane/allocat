@@ -8,8 +8,8 @@ export interface ChatMessage {
   content: string;
 }
 
-const DAILY_LIMIT_TEXT =
-  "That's my chat limit for today! 😅 Running the AI costs real money, so every account gets a daily allowance, and mine resets at midnight UTC. Everything else in AlloCat keeps working as normal.";
+const PREMIUM_TEXT =
+  "That was the last of your free messages. AlloCat AI chat is part of Premium.";
 const RATE_LIMIT_TEXT = "Whoa, slow down a sec! 😅 Give me a minute and try again.";
 const ERROR_TEXT = "Oops, something went wrong. Try again in a sec! 🙈";
 
@@ -38,7 +38,11 @@ export function extractDeltas(chunk: string): string[] {
  * the SSE reply into the last assistant message. The conversation lives in
  * memory only; the in-flight request is aborted on `reset()` and on unmount.
  */
-export function useChat() {
+export function useChat(opts: { onPremiumRequired?(): void; onReplied?(): void } = {}) {
+  const optsRef = useRef(opts);
+  useEffect(() => {
+    optsRef.current = opts;
+  });
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [startedAt, setStartedAt] = useState<Date | null>(null);
@@ -76,11 +80,16 @@ export function useChat() {
           signal: controller.signal,
         });
 
-        // The daily allowance is the one "no" the chat can give. Say it plainly
-        // rather than letting it surface as a generic connection error.
+        // Premium and the burst limit are the "no"s the chat can give. Say them
+        // plainly rather than letting them surface as a connection error.
+        if (res.status === 402) {
+          setAssistant(PREMIUM_TEXT);
+          optsRef.current.onPremiumRequired?.();
+          return;
+        }
+
         if (res.status === 429) {
-          const body = await res.json().catch(() => null);
-          setAssistant(body?.error === "daily_limit" ? DAILY_LIMIT_TEXT : RATE_LIMIT_TEXT);
+          setAssistant(RATE_LIMIT_TEXT);
           return;
         }
 
@@ -104,6 +113,7 @@ export function useChat() {
         if (err instanceof Error && err.name === "AbortError") return;
         setAssistant(ERROR_TEXT);
       } finally {
+        optsRef.current.onReplied?.();
         if (abortRef.current === controller) {
           setIsStreaming(false);
           abortRef.current = null;

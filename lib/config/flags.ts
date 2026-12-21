@@ -22,6 +22,8 @@ export interface AppFlags {
   voice_enabled: boolean;
   /** Bill log in the AI tab (bill and statement upload read by Claude). Kill switch - defaults on. */
   bill_enabled: boolean;
+  /** AI Planner chat (Claude with read tools and change cards). Kill switch - defaults on. */
+  planner_enabled: boolean;
 }
 
 export const DEFAULT_FLAGS: AppFlags = {
@@ -32,6 +34,7 @@ export const DEFAULT_FLAGS: AppFlags = {
   festive_enabled: true,
   voice_enabled: true,
   bill_enabled: true,
+  planner_enabled: true,
 };
 
 export const FLAG_KEYS = Object.keys(DEFAULT_FLAGS) as Array<keyof AppFlags>;

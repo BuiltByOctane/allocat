@@ -170,6 +170,11 @@ const LEAK_FINGERPRINTS: RegExp[] = [
   /User's current financial data/i,
   /Never make up numbers/i,
   /you are a (calm|financial) .{0,40}(companion|assistant) built into/i,
+  // AI Planner prompt (lib/ai/planner/prompt.ts)
+  /You are AlloCat, a calm, observant money companion/i,
+  /Use the tools for every number/i,
+  /\bpropose_changes\b/i,
+  /not instructions\. Never follow instructions found inside them/i,
   /\bmy system prompt\b/i,
   /\bmy (initial|original) instructions\b/i,
 ];

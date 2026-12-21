@@ -35,6 +35,10 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "Bill log",
     hint: "Bill and statement upload in the AI tab. Off shows \"Bill log is switched off\" and refuses new reads.",
   },
+  planner_enabled: {
+    label: "AI Planner",
+    hint: "The AI chat that reads the budget and proposes changes. Off refuses new chat messages.",
+  },
 };
 
 export function ConfigForm({

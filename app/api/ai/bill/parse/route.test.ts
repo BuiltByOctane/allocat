@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+let user: { id: string } | null = { id: "u1" };
+vi.mock("@/lib/supabase/server", () => ({ getAuthedUser: async () => user }));
+
+const flags = { ai_enabled: true, bill_enabled: true };
+vi.mock("@/lib/config/serverFlags", () => ({ getServerFlags: async () => flags }));
+
+const create = vi.fn();
+vi.mock("@anthropic-ai/sdk", () => {
+  class APIError extends Error {}
+  class Anthropic {
+    static APIError = APIError;
+    messages = { create: (...a: unknown[]) => create(...a) };
+  }
+  return { default: Anthropic, APIError };
+});
+
+import { POST } from "./route";
+
+const candidates = [{ id: "c1", name: "Groceries", category: "Needs" }];
+
+function req(body: unknown) {
+  return new Request("http://localhost/api/ai/bill/parse", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+const textBody = { text: "Big Bazaar milk 120", candidates, currency: "INR", today: "2026-12-21" };
+
+function modelReply(json: unknown, stop_reason = "end_turn") {
+  return { stop_reason, content: [{ type: "text", text: JSON.stringify(json) }] };
+}
+
+const reply = {
+  docType: "bill",
+  merchant: "Big Bazaar",
+  lines: [
+    { date: "2026-12-18", description: "Milk", amount: 120, candidateId: "c1", category: "Needs", newItemName: null, kind: "spend" },
+    { date: "2026-12-18", description: "Soap", amount: 40, candidateId: "c7", category: "Needs", newItemName: "Toiletries", kind: "spend" },
+  ],
+};
+
+let n = 0;
+describe("POST /api/ai/bill/parse", () => {
+  beforeEach(() => {
+    user = { id: `u${++n}` };
+    flags.ai_enabled = true;
+    flags.bill_enabled = true;
+    create.mockReset();
+    create.mockResolvedValue(modelReply(reply));
+  });
+
+  it("401 without a user", async () => {
+    user = null;
+    expect((await POST(req(textBody))).status).toBe(401);
+  });
+
+  it("403 when AI or bill log is switched off", async () => {
+    flags.bill_enabled = false;
+    expect((await POST(req(textBody))).status).toBe(403);
+    flags.bill_enabled = true;
+    flags.ai_enabled = false;
+    expect((await POST(req(textBody))).status).toBe(403);
+  });
+
+  it("400 for bad bodies", async () => {
+    const bad = [
+      { ...textBody, images: ["aGk="] },
+      { candidates, currency: "INR", today: "2026-12-21" },
+      { ...textBody, text: undefined, images: Array(6).fill("aGk=") },
+      { ...textBody, text: "x".repeat(40001) },
+      { ...textBody, candidates: Array.from({ length: 151 }, (_, i) => ({ id: `c${i}`, name: "A", category: "Needs" })) },
+      { ...textBody, text: undefined, images: ["a".repeat(11_300_000)] },
+    ];
+    for (const body of bad) expect((await POST(req(body))).status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("429 with Retry-After after 20 reads in the window", async () => {
+    for (let i = 0; i < 20; i++) expect((await POST(req(textBody))).status).toBe(200);
+    const res = await POST(req(textBody));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
+  it("502 on a refusal", async () => {
+    create.mockResolvedValue(modelReply({}, "refusal"));
+    expect((await POST(req(textBody))).status).toBe(502);
+  });
+
+  it("returns validated lines", async () => {
+    const res = await POST(req(textBody));
+    expect(res.status).toBe(200);
+    const { parse } = await res.json();
+    expect(parse.docType).toBe("bill");
+    expect(parse.lines.map((l: { candidateId: string | null }) => l.candidateId)).toEqual(["c1", null]);
+  });
+
+  it("sends images as base64 JPEG blocks before the text block", async () => {
+    await POST(req({ images: ["aGk=", "aGk="], candidates, currency: "INR", today: "2026-12-21" }));
+    const content = create.mock.calls[0][0].messages[0].content;
+    expect(content[0]).toEqual({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "aGk=" } });
+    expect(content[1].type).toBe("image");
+    expect(content[2].type).toBe("text");
+    expect(content[2].text).toMatch(/attached image/);
+  });
+});

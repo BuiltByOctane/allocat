@@ -1,0 +1,115 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { getAuthedUser } from "@/lib/supabase/server";
+import { getServerFlags } from "@/lib/config/serverFlags";
+import { rateLimit } from "@/lib/server/rateLimit";
+import {
+  BILL_LIMITS,
+  BILL_SCHEMA,
+  buildBillSystemPrompt,
+  buildBillUserText,
+  validateParse,
+  type BillCandidate,
+} from "@/lib/ai/bill/lines";
+
+/**
+ * Bill log: a bill photo (JPEG) or the masked text of a bill or statement ->
+ * its lines (Claude, structured output). Reads no user data and writes
+ * nothing: it only matches against the candidate names the client sent; the
+ * client logs a line only when the user taps Allocate.
+ */
+export const runtime = "nodejs";
+
+const DEFAULT_MODEL = "claude-opus-5-5";
+/** Vercel caps a request body at 4.5 MB; downscaled JPEGs sit well under this. */
+const IMAGE_CHARS = 1_500_000;
+const IMAGES_TOTAL_CHARS = 4_000_000;
+const WINDOW_MS = 10 * 60 * 1000;
+const READS_PER_WINDOW = 20;
+
+interface ParseBody {
+  images: string[] | null;
+  text: string | null;
+  candidates: BillCandidate[];
+  currency: string;
+  today: string;
+}
+
+function readBody(raw: unknown): ParseBody | null {
+  if (!raw || typeof raw !== "object") return null;
+  const b = raw as Record<string, unknown>;
+  const hasImages = b.images !== undefined;
+  const hasText = b.text !== undefined;
+  if (hasImages === hasText) return null;
+
+  let images: string[] | null = null;
+  let text: string | null = null;
+  if (hasImages) {
+    if (!Array.isArray(b.images) || b.images.length === 0 || b.images.length > BILL_LIMITS.images) return null;
+    if (!b.images.every((i): i is string => typeof i === "string" && i.length > 0 && i.length <= IMAGE_CHARS)) return null;
+    if (b.images.reduce((s, i) => s + i.length, 0) > IMAGES_TOTAL_CHARS) return null;
+    images = b.images;
+  } else {
+    if (typeof b.text !== "string") return null;
+    text = b.text.trim();
+    if (!text || text.length > BILL_LIMITS.textChars) return null;
+  }
+
+  if (!Array.isArray(b.candidates) || b.candidates.length > BILL_LIMITS.candidates) return null;
+  const candidates: BillCandidate[] = [];
+  for (const c of b.candidates) {
+    if (!c || typeof c !== "object") return null;
+    const it = c as Record<string, unknown>;
+    if (typeof it.id !== "string" || typeof it.name !== "string" || typeof it.category !== "string") return null;
+    candidates.push({ id: it.id.slice(0, 10), name: it.name.slice(0, 80), category: it.category.slice(0, 40) });
+  }
+  const currency = typeof b.currency === "string" && /^[A-Z]{3}$/.test(b.currency) ? b.currency : "INR";
+  const today =
+    typeof b.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
+  return { images, text, candidates, currency, today };
+}
+
+export async function POST(request: Request) {
+  const user = await getAuthedUser();
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+
+  const flags = await getServerFlags();
+  if (!flags.ai_enabled || !flags.bill_enabled) return Response.json({ error: "off" }, { status: 403 });
+
+  const body = readBody(await request.json().catch(() => null));
+  if (!body) return Response.json({ error: "bad_request" }, { status: 400 });
+
+  const limit = rateLimit(`bill:${user.id}`, READS_PER_WINDOW, WINDOW_MS);
+  if (!limit.ok) {
+    return Response.json({ error: "busy" }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
+  }
+
+  const content: Anthropic.ContentBlockParam[] = [
+    ...(body.images ?? []).map(
+      (data): Anthropic.ImageBlockParam => ({
+        type: "image",
+        source: { type: "base64", media_type: "image/jpeg", data },
+      }),
+    ),
+    { type: "text", text: buildBillUserText(body.candidates, body.text) },
+  ];
+
+  try {
+    const client = new Anthropic();
+    const response = await client.messages.create({
+      model: process.env.ANTHROPIC_BILL_MODEL || DEFAULT_MODEL,
+      max_tokens: 16000,
+      system: buildBillSystemPrompt(body.currency, body.today),
+      messages: [{ role: "user", content }],
+      output_config: { effort: "low", format: { type: "json_schema", schema: BILL_SCHEMA } },
+    });
+    if (response.stop_reason === "refusal") return Response.json({ error: "model" }, { status: 502 });
+    const text = response.content.find((b) => b.type === "text");
+    if (!text || text.type !== "text") return Response.json({ error: "model" }, { status: 502 });
+    const parse = validateParse(JSON.parse(text.text), body.candidates);
+    return Response.json({ parse });
+  } catch (error) {
+    if (error instanceof Anthropic.APIError) console.error("[bill/parse] model error", error.status);
+    else console.error("[bill/parse] failed", error instanceof Error ? error.message : error);
+    return Response.json({ error: "model" }, { status: 502 });
+  }
+}

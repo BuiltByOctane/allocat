@@ -26,6 +26,7 @@ Sources: treasury.sh/learn/best-ai-budgeting-apps, candor.money/best-ai-personal
 
 ## Decisions so far (user)
 
+- All AI runs on the Claude API; OpenRouter is removed (project 1 moves the weekly insight and overspend texts to Claude).
 - Changes from the AI are shown as a card with Apply; nothing is written without a tap.
 - All AI is Premium. Free accounts see locked cards plus one small try per feature.
 - Premium is granted by an admin for now; billing is a later, separate project.
@@ -41,7 +42,7 @@ Sources: treasury.sh/learn/best-ai-budgeting-apps, candor.money/best-ai-personal
    - What-ifs: "Can I afford a ₹40k phone in March?" (projection over cycles and goals).
    - Debt payoff plan: avalanche or snowball, with a payment schedule as an Apply card.
    - Subscription finder: recurring merchants from the ledger, with yearly cost.
-   - Smart nudges: Claude-written overspend and pace alerts (replacing OpenRouter text).
+   - Smart nudges: Claude-written pace alerts beyond today's overspend text.
    - Search in plain language: "Swiggy spend last 3 months" (largely covered by Planner read tools).
    - Memory: the Planner remembers payday, goals and preferences across chats.
    - Native languages in chat (Hindi, Tamil and others; Claude handles them already).

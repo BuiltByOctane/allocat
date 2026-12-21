@@ -25,7 +25,6 @@ AlloCat becomes AI-native: the AI tab is where you ask about your money and chan
 - Billing (Play Billing, Razorpay): a later project. The Premium sheet says Premium is invite-only for now and offers "Request access".
 - Month-end review, what-ifs, debt plan, subscription finder (projects 3 and 4).
 - Debt and asset changes from the Planner (read-only in v1), account or settings changes, deleting a budget.
-- Moving the weekly insight and overspend texts to Claude (they stay on OpenRouter, now Premium-only; free accounts get the static templates).
 - Syncing chat history across devices.
 
 ## Anti-goals
@@ -78,7 +77,8 @@ Planner Apply cards are part of the chat try (no separate count). Month review a
 - `getAiAccess(userId): Promise<{ premium: boolean; trials: Record<AiFeature, { used: number; limit: number }> }>` (reads both tables with the user-scoped client).
 - `requireAi(feature, opts?: { ref?: string }): Promise<{ ok: true; premium: boolean; userId: string } | { ok: false; response: Response }>`: auth (401), then Premium passes; otherwise `take_ai_trial`; refused gives `402 { error: "premium_required", feature }`.
 - Used by `/api/ai/chat`, `/api/ai/voice/session` (ref = new session id), `/api/ai/voice/parse` (Premium or a valid voice session minted under the trial: parses of a trial session are allowed), `/api/ai/bill/parse` (Premium, or a valid document token, or a new trial read that mints one; `BillScreen` sends the token with every chunk).
-- `generateWeeklyInsight` and `generateOverspendMessage`: return null (static fallback) unless Premium. No trial spend.
+- `generateWeeklyInsight` and `generateOverspendMessage` move to Claude (user decision: Claude API for all AI, no OpenRouter): same prompts and parsers (`lib/ai/insightPrompt.ts`, `overspendPrompt.ts`), `claude-opus-5-5` at effort `low`, structured output, same timeouts and null-on-failure. They return null (static fallback) unless Premium; no trial spend.
+- OpenRouter is removed: `lib/server/openrouter.ts`, `OPENROUTER_API_KEY` (env example, CLAUDE.md) and every import go. `ANTHROPIC_API_KEY` covers all AI.
 - The `daily_ai_messages` cap is removed from chat (no daily cap); `increment_ai_usage` is still called as a counter. The flag stays in config but is unused; note it in the admin form hint.
 - Every Claude call records cost via `record_ai_cost` with the model actually used and all four token counts from `response.usage`; Voice log also records the recording's seconds (fire and forget).
 

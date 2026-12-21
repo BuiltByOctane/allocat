@@ -203,21 +203,6 @@ export function AllocateSheet({
                 />
               </div>
 
-              <label className="field allocate-name">
-                <span className="field-label">
-                  Name this transaction <span>Optional</span>
-                </span>
-                <input
-                  className="field-input"
-                  type="text"
-                  value={label}
-                  onChange={(e) => setLabel(e.target.value)}
-                  maxLength={80}
-                  autoComplete="off"
-                  placeholder={`e.g. ${merchantName}`}
-                />
-              </label>
-
               {canSplit && (
                 <ul className="list allocate-opts">
                   <li>
@@ -239,6 +224,21 @@ export function AllocateSheet({
                   </li>
                 </ul>
               )}
+
+              <label className="field allocate-name">
+                <span className="field-label">
+                  Name this transaction <span>Optional</span>
+                </span>
+                <input
+                  className="field-input"
+                  type="text"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  maxLength={80}
+                  autoComplete="off"
+                  placeholder={`e.g. ${merchantName}`}
+                />
+              </label>
 
               <div className="sheet-actions">
                 <button

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+
+const EM = String.fromCharCode(0x2014);
 import {
   LAST_QUESTION,
   QUESTIONS_SCHEMA,
@@ -37,10 +39,10 @@ describe("validateQuestions", () => {
 
   it("trims to 140 chars and removes em dashes", () => {
     const [q] = validateQuestions({
-      questions: [{ text: `Rent — same? ${"x".repeat(200)}`, kind: "text", options: [], allowOther: false }],
+      questions: [{ text: `Rent ${EM} same? ${"x".repeat(200)}`, kind: "text", options: [], allowOther: false }],
     });
     expect(q.text.length).toBeLessThanOrEqual(140);
-    expect(q.text).not.toContain("—");
+    expect(q.text).not.toContain(EM);
   });
 
   it("returns [] for junk", () => {
@@ -86,7 +88,7 @@ describe("prompts", () => {
     expect(p).toMatch(/4 to 6 questions/);
     expect(p).toMatch(/Needs, Wants, Savings/);
     expect(p).toMatch(/em dash/);
-    expect(p).not.toContain("—");
+    expect(p).not.toContain(EM);
   });
 
   it("puts the data in its own block with the target and currency", () => {

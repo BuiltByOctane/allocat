@@ -1,3 +1,4 @@
+import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
 import Dexie, { type Table } from "dexie";
 import type { Database } from "@/lib/types/database";
 
@@ -137,6 +138,17 @@ export interface SyncMetaEntry {
 }
 
 // ─── Dexie class ─────────────────────────────────────────────────────────────
+/** One AI Planner message or change card, kept only on this device. */
+export interface AiChatRow {
+  id: string;
+  conversationId: string;
+  role: "user" | "assistant";
+  text: string;
+  card: ChangeCard | null;
+  cardState: CardState | null;
+  createdAt: string;
+}
+
 export class AllocatDB extends Dexie {
   profiles!: Table<ProfileRow, string>;
   budgets!: Table<BudgetRow, string>;
@@ -161,6 +173,7 @@ export class AllocatDB extends Dexie {
 
   // Local-only, never synced (like the infra tables above).
   notifications!: Table<NotificationRow, string>;
+  ai_chat!: Table<AiChatRow, string>;
 
   constructor() {
     super("AllocatDB");
@@ -357,6 +370,13 @@ export class AllocatDB extends Dexie {
     this.version(20).upgrade(async (tx) => {
       await tx.table("sync_meta").delete("budgets");
       await tx.table("sync_meta").delete("profiles");
+    });
+
+    // v21: local-only AI Planner conversation (components/ai/planner/chatStore.ts).
+    // Device-only like `notifications`: never synced, never hydrated, cleared
+    // on sign-out.
+    this.version(21).stores({
+      ai_chat: "id, conversationId, createdAt",
     });
   }
 }

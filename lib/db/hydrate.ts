@@ -712,5 +712,6 @@ export async function clearDB(): Promise<void> {
     db.sync_meta.clear(),
     db.sync_queue.clear(),
     db.notifications.clear(),
+    db.ai_chat.clear(),
   ]);
 }

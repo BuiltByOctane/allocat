@@ -36,4 +36,5 @@ export type {
   FeedbackRow,
   NotificationRow,
   NotifKind,
+  AiChatRow,
 } from "./AllocatDB";

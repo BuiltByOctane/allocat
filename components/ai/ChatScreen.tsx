@@ -10,13 +10,12 @@ import { ChatGreeting, PromptCards, useFirstName } from "./ChatChrome";
 import VoiceScreen from "./voice/VoiceScreen";
 import BillScreen from "./bill/BillScreen";
 import PlannerScreen from "./planner/PlannerScreen";
+import PlanInterview from "./plan/PlanInterview";
 import { PremiumSheet } from "./premium/PremiumSheet";
 import { useAiAccess } from "./premium/useAiAccess";
 import { lockState } from "./premium/lockState";
 import { track } from "@/lib/analytics/client";
 import type { AiFeature } from "@/lib/ai/access";
-
-const BUDGET_PROMPT = "Help me plan my budget for this month.";
 
 /**
  * AlloCat AI tab (allocat-design chat-modes.html → chat.html). With no
@@ -28,27 +27,41 @@ const BUDGET_PROMPT = "Help me plan my budget for this month.";
 export default function ChatScreen() {
   const [premiumOpen, setPremiumOpen] = useState(false);
   const access = useAiAccess();
-  const [planner, setPlanner] = useState<{ seed?: string } | null>(null);
+  const [planner, setPlanner] = useState<{ seed?: string; planToken?: string } | null>(null);
+  const [planning, setPlanning] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [billOpen, setBillOpen] = useState(false);
   const haptic = useHaptic();
   const firstName = useFirstName();
 
-  const openChat = (seed?: string) => {
+  const openChat = () => {
     haptic.light();
-    setPlanner({ seed });
+    setPlanner({});
   };
 
   // Back (in-app chevron, Android button, browser) closes the mode, not the tab.
-  const back = useModeBack(voiceOpen || billOpen || !!planner, () => {
+  const back = useModeBack(voiceOpen || billOpen || planning || !!planner, () => {
     setVoiceOpen(false);
     setBillOpen(false);
+    setPlanning(false);
     setPlanner(null);
   });
 
   if (voiceOpen) return <VoiceScreen onBack={back} />;
   if (billOpen) return <BillScreen onBack={back} />;
-  if (planner) return <PlannerScreen seed={planner.seed} onBack={back} />;
+  if (planning) {
+    return (
+      <PlanInterview
+        onBack={back}
+        onDone={(seed, planToken) => {
+          // Same history entry: back from the plan still lands on the hub.
+          setPlanning(false);
+          setPlanner({ seed, planToken });
+        }}
+      />
+    );
+  }
+  if (planner) return <PlannerScreen seed={planner.seed} planToken={planner.planToken} onBack={back} />;
 
   /** Free accounts: a used-up mode opens the Premium sheet instead. */
   const gated = (feature: AiFeature, open: () => void) => {
@@ -118,9 +131,13 @@ export default function ChatScreen() {
                 icon: <Icon name="solar:pie-chart-2-bold" />,
                 tone: "tone-green",
                 title: "Budget planning",
-                text: "Plan your month",
+                text: "Answer a few questions, get a plan",
                 ...badge("chat"),
-                onClick: () => gated("chat", () => openChat(BUDGET_PROMPT)),
+                onClick: () =>
+                  gated("chat", () => {
+                    haptic.light();
+                    setPlanning(true);
+                  }),
               },
             ]}
           />

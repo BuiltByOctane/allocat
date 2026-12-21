@@ -49,7 +49,10 @@ export type AnalyticsEvent =
   | "premium_requested"
   | "planner_card_applied"
   | "planner_card_applied_edited"
-  | "planner_card_undone";
+  | "planner_card_undone"
+  | "plan_interview_started"
+  | "plan_interview_finished"
+  | "plan_interview_abandoned";
 
 export function platform(): "android" | "pwa" | "web" {
   if (Capacitor.isNativePlatform()) return "android";

@@ -193,7 +193,7 @@ A bill paid by UPI of ₹500 or more was probably already logged from its SMS, a
 - Flag `bill_enabled` (default true, admin label in `ConfigForm`).
 - Needs a budget plan for the current cycle (same gate as Voice log: "no-plan" state with "Go to Budget").
 - Offline: the composer explains it needs a connection; nothing is queued.
-- Android camera: verify `<input capture>` opens the camera in the Capacitor 8 WebView on build 16. If it needs the `CAMERA` permission declared, add it and bump to build 17, and gate the camera button on the build like Voice log (`VOICE_MIN_BUILD` pattern). The paperclip works on any build.
+- Android camera: checked in Capacitor 8.4 `BridgeWebChromeClient.isMediaCaptureSupported()`: when `CAMERA` is not declared in the manifest, `<input capture>` opens the camera app with no permission. So no manifest change and no build bump; do not declare `CAMERA`.
 
 ### Privacy and analytics
 

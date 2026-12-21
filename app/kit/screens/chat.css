@@ -1,68 +1,136 @@
-/* AlloCat AI tab - modes screen (allocat-design chat-modes.css) and the
-   iMessage-style conversation (chat.css). Voice log / bill upload from the
-   design are not ported: the app has no backend for them. */
+/* AlloCat AI tab - modes hub and the iMessage-style conversation
+   (allocat-design chat-modes.css / chat.css). Hub and empty screens use a
+   large greeting over 2-up prompt cards; every AI screen shares the
+   centred-avatar header. */
 @layer components {
-/* ---------- Modes: 2-up grid of mode cards ---------- */
+/* ---------- Greeting + prompt cards (hub and empty screens) ---------- */
 
-.mode-cards {
+.ai-hub {
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+}
+
+.ai-hub-avatar {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 20px;
+}
+
+.ai-hub-avatar svg {
+  width: 28px;
+  height: 30px;
+}
+
+.ai-hub-avatar::after {
+  display: none;
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.chat-greeting {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 28px;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.chat-greeting-hello {
+  width: fit-content;
+  padding-bottom: 2px;
+  color: var(--brand);
+  background: linear-gradient(100deg, var(--brand) 0%, #5e5ce6 55%, #bf5af2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .chat-greeting-hello {
+  background-image: linear-gradient(100deg, #64b5ff 0%, #a5a3ff 55%, #e0a6ff 100%);
+}
+
+.chat-greeting-ask {
+  color: var(--muted);
+}
+
+.prompt-cards {
   list-style: none;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-top: 8px;
 }
 
-.mode-card {
+.prompt-card {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
   width: 100%;
   height: 100%;
-  min-height: 148px;
+  min-height: 156px;
   padding: 16px;
+  border-radius: var(--r-card);
   text-align: left;
   cursor: pointer;
+  transition: transform 0.2s var(--ease-out);
 }
 
-.mode-card .row-icon {
-  width: 44px;
-  height: 44px;
-  margin-bottom: auto;
-  border-radius: 13px;
-  font-size: 24px;
+.prompt-card:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
-.mode-card .card-title {
-  margin-top: 20px;
-}
-
-/* A mode that is not built yet: visible, not tappable. */
-.mode-card.is-soon {
-  position: relative;
+.prompt-card:disabled {
   cursor: default;
-}
-
-.mode-card.is-soon .row-icon,
-.mode-card.is-soon .card-title,
-.mode-card.is-soon .mode-card-text {
   opacity: 0.55;
 }
 
-.mode-card-soon {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  padding: 3px 9px;
-  border-radius: 100px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-  color: var(--muted);
-  background: var(--fill-subtle);
+.prompt-card-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 22px;
+  color: var(--row-color);
+  background: color-mix(in srgb, var(--row-color) 14%, transparent);
 }
 
-.mode-card-text {
-  margin-top: 2px;
+[data-theme="dark"] .prompt-card-icon {
+  background: color-mix(in srgb, var(--row-color) 22%, transparent);
+}
+
+.prompt-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prompt-card-title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.prompt-card-text {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text-soft);
+}
+
+.prompt-card-title + .prompt-card-text {
   font-size: 13px;
   line-height: 18px;
   color: var(--muted);
@@ -76,7 +144,7 @@
    (--keyboard-inset, components/pwa/KeyboardInset.tsx) while typing. */
 
 .chat-screen {
-  --chat-top: calc(env(safe-area-inset-top, 0px) + 56px);
+  --chat-top: calc(env(safe-area-inset-top, 0px) + 94px);
   --chat-tab-clear: max(12px, calc(var(--safe-bottom) + 8px));
   position: fixed;
   top: 0;
@@ -95,7 +163,7 @@
   }
 }
 
-/* ---------- Glass nav bar (floats over the conversation) ---------- */
+/* ---------- Glass nav bar: centred avatar, mode badge, name below ---------- */
 
 .chat-header {
   position: absolute;
@@ -103,46 +171,70 @@
   left: 0;
   right: 0;
   z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) var(--gutter) 8px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: start;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) var(--gutter) 10px;
   background: var(--bar-bg);
   -webkit-backdrop-filter: var(--glass-thick-blur);
   backdrop-filter: var(--glass-thick-blur);
   box-shadow: inset 0 -0.5px 0 var(--separator);
 }
 
-/* Back is a plain blue chevron, like the sub-page nav bar. */
-.chat-header .icon-btn {
-  width: 40px;
+.chat-header-back,
+.chat-header-action {
+  display: grid;
+  place-items: center;
+  width: 44px;
   height: 44px;
+  margin-top: 4px;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Back is a plain blue chevron, like the sub-page nav bar. */
+.chat-header-back {
   margin-left: -10px;
   font-size: 28px;
   color: var(--link);
-  background: none;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
-.chat-header .icon-btn:active {
+.chat-header-back:active {
   opacity: 0.45;
-  transform: none;
+}
+
+/* Right action: a thin outlined circle. */
+.chat-header-side {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.chat-header-action {
+  width: 36px;
+  height: 36px;
+  margin-top: 8px;
+  font-size: 19px;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--fill-strong);
+  transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
+}
+
+.chat-header-action:active {
+  transform: scale(0.92);
+}
+
+.chat-header-action:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .chat-peer {
-  flex: 1;
   min-width: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.chat-header-spacer {
-  width: 30px;
-  flex-shrink: 0;
+  gap: 5px;
 }
 
 .chat-avatar {
@@ -150,47 +242,58 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   color: #fff;
   background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 65%, #fff), var(--brand));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 16px -8px color-mix(in srgb, var(--brand) 70%, transparent);
 }
 
 .chat-avatar svg {
-  width: 20px;
-  height: 21px;
+  width: 26px;
+  height: 28px;
 }
 
-.chat-avatar::after {
-  content: "";
+/* Mode as a small pill on the avatar's top-right, like a plan badge. */
+.chat-avatar-badge {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--positive);
-  box-shadow: 0 0 0 2px var(--phone-bg);
+  top: -4px;
+  left: calc(100% - 14px);
+  padding: 2px 8px;
+  border-radius: 100px;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--raised);
+  box-shadow:
+    0 0 0 0.5px var(--separator),
+    0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
-.chat-peer-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+[data-theme="dark"] .chat-avatar-badge {
+  background: var(--fill-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .chat-peer-name {
-  font-size: 17px;
-  line-height: 22px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 600;
 }
 
-.chat-peer-status {
-  font-size: 13px;
-  line-height: 16px;
-  color: var(--positive-text);
+.chat-peer-name.is-status {
+  font-weight: 500;
+  color: var(--muted);
 }
 
 /* ---------- Conversation ---------- */
@@ -422,27 +525,6 @@
   color: var(--muted);
 }
 
-/* Empty conversation: brand mark, greeting, suggestion chips. */
-.chat-suggestions {
-  justify-content: flex-start;
-  margin-top: 14px;
-}
-
-.chat-suggestions .chip-filter {
-  height: auto;
-  min-height: 34px;
-  padding: 7px 14px;
-  flex-shrink: 1;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  color: var(--link);
-  background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--link) 55%, transparent);
-}
-
 /* ---------- Composer: glass capsule + circular send ---------- */
 
 .composer {
@@ -534,7 +616,7 @@
 
 @media (min-width: 768px) {
   .chat-screen {
-    --chat-top: 72px;
+    --chat-top: 100px;
     position: relative;
     top: auto;
     bottom: auto;

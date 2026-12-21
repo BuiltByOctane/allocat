@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { BrandMark } from "@/components/brand/Brand";
 import { Icon } from "@/components/ui/Icon";
+import { ChatHeader } from "../ChatChrome";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
 import { useAllocatePicker } from "@/lib/hooks/useAllocatePicker";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
@@ -161,21 +161,7 @@ export default function VoiceScreen({ onBack }: { onBack(): void }) {
 
   return (
     <div className="chat-screen is-voice" data-no-ptr>
-      <header className="chat-header">
-        <button type="button" className="icon-btn" aria-label="Back to modes" onClick={onBack}>
-          <Icon name="solar:alt-arrow-left-linear" />
-        </button>
-        <div className="chat-peer">
-          <span className="chat-avatar">
-            <BrandMark title="" />
-          </span>
-          <div className="chat-peer-text">
-            <h1 className="chat-peer-name">AlloCat</h1>
-            <span className="chat-peer-status">Voice log</span>
-          </div>
-        </div>
-        <span className="chat-header-spacer" aria-hidden="true" />
-      </header>
+      <ChatHeader mode="Voice log" onBack={onBack} />
 
       {gate && gate !== "ok" ? (
         <div className="voice-gate">

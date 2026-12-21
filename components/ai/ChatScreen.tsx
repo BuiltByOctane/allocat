@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/brand/Brand";
-import { Page, PageHead, Section } from "@/components/kit";
+import { Page, Section } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import ChatInput from "./ChatInput";
+import { ChatGreeting, ChatHeader, PromptCards, useFirstName } from "./ChatChrome";
 import ChatMessage from "./ChatMessage";
 import SuggestedPrompts from "./SuggestedPrompts";
 import VoiceScreen from "./voice/VoiceScreen";
@@ -33,6 +34,7 @@ export default function ChatScreen() {
   const [input, setInput] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
   const haptic = useHaptic();
+  const firstName = useFirstName();
 
   useEffect(() => {
     const body = bodyRef.current;
@@ -57,67 +59,56 @@ export default function ChatScreen() {
   if (!open && messages.length === 0) {
     return (
       <Page tabbed>
-        <PageHead title="AlloCat" />
         <Section>
-          <ul className="mode-cards">
-            <li>
-              <button type="button" className="card mode-card" id="ai-mode-chat" onClick={() => openChat()}>
-                <span className="row-icon tone-blue">
-                  <Icon name="solar:chat-round-dots-bold" />
-                </span>
-                <span className="card-title">Chat</span>
-                <span className="mode-card-text">Ask about your money</span>
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="card mode-card"
-                id="ai-mode-voice"
-                onClick={() => {
-                  haptic.light();
-                  setVoiceOpen(true);
-                }}
-              >
-                <span className="row-icon tone-pink">
-                  <Icon name="solar:microphone-bold" />
-                </span>
-                <span className="card-title">Voice log</span>
-                <span className="mode-card-text">Say what you spent</span>
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="card mode-card"
-                id="ai-mode-bill"
-                onClick={() => {
-                  haptic.light();
-                  setBillOpen(true);
-                }}
-              >
-                <span className="row-icon tone-orange">
-                  <Icon name="solar:bill-list-bold" />
-                </span>
-                <span className="card-title">Bill log</span>
-                <span className="mode-card-text">Snap or upload a bill</span>
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="card mode-card"
-                id="ai-mode-budget"
-                onClick={() => openChat(BUDGET_PROMPT)}
-              >
-                <span className="row-icon tone-green">
-                  <Icon name="solar:pie-chart-2-bold" />
-                </span>
-                <span className="card-title">Budget planning</span>
-                <span className="mode-card-text">Plan your month</span>
-              </button>
-            </li>
-          </ul>
+          <div className="ai-hub">
+            <span className="chat-avatar ai-hub-avatar">
+              <BrandMark title="" />
+            </span>
+            <ChatGreeting name={firstName}>How can I help you today?</ChatGreeting>
+            <PromptCards
+              label="AI modes"
+              items={[
+                {
+                  id: "ai-mode-chat",
+                  icon: <Icon name="solar:chat-round-dots-bold" />,
+                  tone: "tone-blue",
+                  title: "Chat",
+                  text: "Ask about your money",
+                  onClick: () => openChat(),
+                },
+                {
+                  id: "ai-mode-voice",
+                  icon: <Icon name="solar:microphone-bold" />,
+                  tone: "tone-pink",
+                  title: "Voice log",
+                  text: "Say what you spent",
+                  onClick: () => {
+                    haptic.light();
+                    setVoiceOpen(true);
+                  },
+                },
+                {
+                  id: "ai-mode-bill",
+                  icon: <Icon name="solar:bill-list-bold" />,
+                  tone: "tone-orange",
+                  title: "Bill log",
+                  text: "Snap or upload a bill",
+                  onClick: () => {
+                    haptic.light();
+                    setBillOpen(true);
+                  },
+                },
+                {
+                  id: "ai-mode-budget",
+                  icon: <Icon name="solar:pie-chart-2-bold" />,
+                  tone: "tone-green",
+                  title: "Budget planning",
+                  text: "Plan your month",
+                  onClick: () => openChat(BUDGET_PROMPT),
+                },
+              ]}
+            />
+          </div>
         </Section>
       </Page>
     );
@@ -127,33 +118,36 @@ export default function ChatScreen() {
 
   return (
     <div className="chat-screen" data-no-ptr>
-      <header className="chat-header">
-        <button type="button" className="icon-btn" id="ai-chat-close" aria-label="Back to modes" onClick={backToModes}>
-          <Icon name="solar:alt-arrow-left-linear" />
-        </button>
-        <div className="chat-peer">
-          <span className="chat-avatar">
-            <BrandMark title="" />
-          </span>
-          <div className="chat-peer-text">
-            <h1 className="chat-peer-name">AlloCat</h1>
-            <span className="chat-peer-status">{isStreaming ? "Typing…" : "Active now"}</span>
-          </div>
-        </div>
-        <span className="chat-header-spacer" aria-hidden="true" />
-      </header>
+      <ChatHeader
+        mode="Chat"
+        status={isStreaming ? "Typing…" : null}
+        onBack={backToModes}
+        action={
+          messages.length > 0 ? (
+            <button
+              type="button"
+              className="chat-header-action"
+              id="ai-chat-new"
+              aria-label="New chat"
+              disabled={isStreaming}
+              onClick={() => {
+                haptic.light();
+                reset();
+                setInput("");
+              }}
+            >
+              <Icon name="solar:pen-new-square-linear" />
+            </button>
+          ) : null
+        }
+      />
 
       <div className="chat-body" ref={bodyRef} role="log" aria-live="polite" aria-label="Conversation">
         {messages.length === 0 ? (
-          <>
-            <div className="msg-group msg-group--in">
-              <div className="bubble">Hi! I&apos;m AlloCat.</div>
-              <div className="bubble">
-                Ask me anything about your money: your budget, spending, goals, net worth or debts.
-              </div>
-            </div>
+          <div className="chat-empty">
+            <ChatGreeting name={firstName}>Ask me anything about your money.</ChatGreeting>
             <SuggestedPrompts onSelect={(p) => void sendMessage(p)} />
-          </>
+          </div>
         ) : (
           <>
             {startedAt ? (

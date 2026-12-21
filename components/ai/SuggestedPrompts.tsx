@@ -1,23 +1,36 @@
 "use client";
 
-const SUGGESTED_PROMPTS = [
-  "How is my budget looking this month?",
-  "Which category am I overspending in?",
-  "How close am I to my savings goals?",
-  "What's my current net worth?",
-  "Summarise my debts and suggest a payoff priority.",
-  "Where can I cut spending this month?",
-];
+import { Icon } from "@/components/ui/Icon";
+import { PromptCards } from "./ChatChrome";
 
-/** Quick-reply chips under AlloCat's greeting in an empty chat. */
+/** Starter questions shown as cards in an empty chat. */
 export default function SuggestedPrompts({ onSelect }: { onSelect: (prompt: string) => void }) {
+  const items = [
+    {
+      icon: <Icon name="solar:pie-chart-2-bold" />,
+      tone: "tone-blue",
+      text: "How is my budget looking this month?",
+    },
+    {
+      icon: <Icon name="solar:fire-bold" />,
+      tone: "tone-orange",
+      text: "Which category am I overspending in?",
+    },
+    {
+      icon: <Icon name="solar:target-bold" />,
+      tone: "tone-green",
+      text: "How close am I to my savings goals?",
+    },
+    {
+      icon: <Icon name="solar:scissors-bold" />,
+      tone: "tone-pink",
+      text: "Where can I cut spending this month?",
+    },
+  ];
   return (
-    <div className="chip-wrap chat-suggestions" aria-label="Suggested questions">
-      {SUGGESTED_PROMPTS.map((text) => (
-        <button key={text} type="button" className="chip-filter" onClick={() => onSelect(text)}>
-          {text}
-        </button>
-      ))}
-    </div>
+    <PromptCards
+      label="Suggested questions"
+      items={items.map((item) => ({ ...item, onClick: () => onSelect(item.text) }))}
+    />
   );
 }

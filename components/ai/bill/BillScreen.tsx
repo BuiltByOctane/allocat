@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BrandMark } from "@/components/brand/Brand";
 import { Icon } from "@/components/ui/Icon";
+import { ChatGreeting, ChatHeader, PromptCards, useFirstName } from "../ChatChrome";
 import { useAppFlags } from "@/lib/hooks/useAppFlags";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
@@ -78,6 +78,7 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
   const { code: currency } = useCurrency();
   const fmt = useFormatCurrency();
   const haptic = useHaptic();
+  const firstName = useFirstName();
   const rows = useBillRows();
   const context = useQuery({ queryKey: ["bill-candidates"], queryFn: loadCandidates, staleTime: 0 });
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -194,21 +195,7 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
 
   return (
     <div className="chat-screen is-bill" data-no-ptr>
-      <header className="chat-header">
-        <button type="button" className="icon-btn" aria-label="Back to modes" onClick={onBack}>
-          <Icon name="solar:alt-arrow-left-linear" />
-        </button>
-        <div className="chat-peer">
-          <span className="chat-avatar">
-            <BrandMark title="" />
-          </span>
-          <div className="chat-peer-text">
-            <h1 className="chat-peer-name">AlloCat</h1>
-            <span className="chat-peer-status">Bill log</span>
-          </div>
-        </div>
-        <span className="chat-header-spacer" aria-hidden="true" />
-      </header>
+      <ChatHeader mode="Bill log" onBack={onBack} />
 
       {gate && gate !== "ok" ? (
         <div className="voice-gate">
@@ -238,13 +225,44 @@ export default function BillScreen({ onBack }: { onBack(): void }) {
       ) : (
         <>
           <div className="chat-body" ref={bodyRef} role="log" aria-live="polite" aria-label="Bill log">
-            <p className="msg-time">
-              <b>Today</b> {formatTime(startedAt)}
-            </p>
-            <div className="msg-group msg-group--in">
-              <div className="bubble">Send me a bill or a bank statement and I&apos;ll log it.</div>
-              <div className="bubble">You can upload a photo, PDF or CSV, or take a photo.</div>
-            </div>
+            {entries.length === 0 ? (
+              <div className="chat-empty">
+                <ChatGreeting name={firstName}>Send me a bill or a bank statement.</ChatGreeting>
+                <PromptCards
+                  label="Add a bill"
+                  items={[
+                    {
+                      id: "bill-camera",
+                      icon: <Icon name="solar:camera-bold" />,
+                      tone: "tone-orange",
+                      title: "Take a photo",
+                      text: "Snap a paper bill or receipt",
+                      disabled: !gate,
+                      onClick: () => {
+                        haptic.light();
+                        cameraRef.current?.click();
+                      },
+                    },
+                    {
+                      id: "bill-upload",
+                      icon: <Icon name="solar:document-text-bold" />,
+                      tone: "tone-blue",
+                      title: "Upload a file",
+                      text: "A photo, PDF or CSV statement",
+                      disabled: !gate,
+                      onClick: () => {
+                        haptic.light();
+                        uploadRef.current?.click();
+                      },
+                    },
+                  ]}
+                />
+              </div>
+            ) : (
+              <p className="msg-time">
+                <b>Today</b> {formatTime(startedAt)}
+              </p>
+            )}
             {entries.map((entry) =>
               entry.type === "file" ? (
                 <div key={entry.id} className="msg-group msg-group--out">

@@ -3,13 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-
-const SEGMENTS = [
-  { id: "all", label: "Everyone", hint: "Every subscribed device" },
-  { id: "android", label: "Android", hint: "Last opened the native shell" },
-  { id: "web", label: "Web / PWA", hint: "Never opened the native shell" },
-  { id: "inactive_7d", label: "Inactive 7d", hint: "Not seen in the last week" },
-];
+import { SEGMENTS, type Segment } from "@/lib/admin/segments";
 
 /**
  * Compose + send a push campaign.
@@ -18,9 +12,9 @@ const SEGMENTS = [
  * user at once: a test send to yourself is required first, and the real send
  * needs the segment name typed out.
  */
-export function BroadcastForm() {
+export function BroadcastForm({ initialSegment = "all" }: { initialSegment?: Segment }) {
   const router = useRouter();
-  const [segment, setSegment] = useState("all");
+  const [segment, setSegment] = useState<Segment>(initialSegment);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("/dashboard");

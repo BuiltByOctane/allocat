@@ -3,6 +3,7 @@ import webpush, { WebPushError } from "web-push";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { PushPayload } from "@/lib/server/push-notify";
 import { sendToTokens, isFcmConfigured } from "@/lib/server/fcm";
+import type { Segment } from "@/lib/admin/segments";
 
 /**
  * Fan-out push for the admin portal.
@@ -25,14 +26,7 @@ import { sendToTokens, isFcmConfigured } from "@/lib/server/fcm";
  * would double-notify every native user. Broadcasts have no such on-device twin.
  */
 
-export type Segment = "all" | "android" | "web" | "inactive_7d";
-
-export const SEGMENTS: Array<{ id: Segment; label: string; hint: string }> = [
-  { id: "all", label: "Everyone", hint: "Every subscribed device" },
-  { id: "android", label: "Android", hint: "Last opened the native shell" },
-  { id: "web", label: "Web / PWA", hint: "Never opened the native shell" },
-  { id: "inactive_7d", label: "Inactive 7d", hint: "Not seen in the last week" },
-];
+export { SEGMENTS, type Segment } from "@/lib/admin/segments";
 
 const ID_CHUNK = 150; // keeps the PostgREST `in.(…)` URL well under any limit
 const SEND_CHUNK = 50; // concurrent web-push requests in flight
@@ -54,6 +48,7 @@ type Service = ReturnType<typeof createServiceClient>;
 /** `null` means "no user filter" - every subscription qualifies. */
 async function resolveUserIds(service: Service, segment: Segment): Promise<string[] | null> {
   if (segment === "all") return null;
+  if (segment === "founders" || segment === "founders_unbought") return founderIds(service, segment);
 
   let q = service.from("profiles").select("id");
   if (segment === "android") q = q.eq("last_app_mode", "android");
@@ -70,6 +65,23 @@ async function resolveUserIds(service: Service, segment: Segment): Promise<strin
   const { data, error } = await q;
   if (error) throw new Error(`resolveUserIds: ${error.message}`);
   return (data ?? []).map((r) => r.id);
+}
+
+/**
+ * Founding members, optionally only those with no real (non-sandbox) Premium
+ * subscription. Matches the "Bought" column on the admin Support page.
+ */
+async function founderIds(service: Service, segment: "founders" | "founders_unbought"): Promise<string[]> {
+  const [members, subs] = await Promise.all([
+    service.from("founding_members").select("user_id"),
+    segment === "founders_unbought"
+      ? service.from("premium_subscriptions").select("user_id").eq("sandbox", false)
+      : Promise.resolve({ data: [] as { user_id: string }[], error: null }),
+  ]);
+  const error = members.error ?? subs.error;
+  if (error) throw new Error(`founderIds: ${error.message}`);
+  const bought = new Set((subs.data ?? []).map((r) => r.user_id));
+  return (members.data ?? []).map((r) => r.user_id).filter((id) => !bought.has(id));
 }
 
 interface Sub {

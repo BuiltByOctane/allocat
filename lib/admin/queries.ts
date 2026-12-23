@@ -396,3 +396,88 @@ export async function getAiSummary(): Promise<{ premiumAccounts: number; cost30d
   ]);
   return { premiumAccounts: premium.count ?? 0, cost30d: (cost.data ?? []) as AiCostDay[] };
 }
+
+export interface FoundingMemberRow {
+  user_id: string;
+  email: string;
+  /** "app": claimed the spot in the app. "kofi": back-filled Ko-fi donor. */
+  source: "app" | "kofi";
+  platform: string | null;
+  claimed_at: string;
+  /**
+   * The Premium subscription, or null when never bought. A founding member is
+   * only ever shown the founder placement, so a subscription here was bought
+   * through the founder offer (the offer id itself is not stored).
+   */
+  subscription: {
+    plan: string;
+    started_at: string;
+    expires_at: string;
+    will_renew: boolean;
+    sandbox: boolean;
+    active: boolean;
+  } | null;
+  /** Credit packs bought (refunded ones left out). */
+  packs: number;
+}
+
+export interface FoundingMembersSummary {
+  total: number;
+  claimed_in_app: number;
+  bought: number;
+  active: number;
+  rows: FoundingMemberRow[];
+}
+
+/**
+ * The founding-member ledger joined with what each member bought. Both billing
+ * tables are read whole (they only hold paying accounts) and matched here, so
+ * a long member list never turns into an oversized `in (...)` filter.
+ */
+export async function listFoundingMembers(): Promise<FoundingMembersSummary> {
+  await requireAdmin();
+  const client = createServiceClient();
+  const [members, subs, packs] = await Promise.all([
+    client
+      .from("founding_members")
+      .select("user_id, email, source, platform, claimed_at")
+      .order("claimed_at", { ascending: false }),
+    client.from("premium_subscriptions").select("user_id, plan, started_at, expires_at, will_renew, sandbox"),
+    (client as any).from("credit_packs").select("user_id").is("refunded_at", null),
+  ]);
+  const error = members.error ?? subs.error ?? packs.error;
+  if (error) throw new Error(`listFoundingMembers: ${error.message}`);
+
+  const now = Date.now();
+  const subBy = new Map((subs.data ?? []).map((s) => [s.user_id, s]));
+  const packsBy = new Map<string, number>();
+  for (const p of (packs.data ?? []) as { user_id: string }[]) {
+    packsBy.set(p.user_id, (packsBy.get(p.user_id) ?? 0) + 1);
+  }
+
+  const rows: FoundingMemberRow[] = (members.data ?? []).map((m) => {
+    const s = subBy.get(m.user_id);
+    return {
+      ...m,
+      subscription: s
+        ? {
+            plan: s.plan,
+            started_at: s.started_at,
+            expires_at: s.expires_at,
+            will_renew: s.will_renew,
+            sandbox: s.sandbox,
+            active: Date.parse(s.expires_at) > now,
+          }
+        : null,
+      packs: packsBy.get(m.user_id) ?? 0,
+    };
+  });
+
+  return {
+    total: rows.length,
+    claimed_in_app: rows.filter((r) => r.source === "app").length,
+    bought: rows.filter((r) => r.subscription && !r.subscription.sandbox).length,
+    active: rows.filter((r) => r.subscription?.active && !r.subscription.sandbox).length,
+    rows,
+  };
+}

@@ -2,14 +2,20 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { listCampaigns } from "@/lib/admin/queries";
 import { BroadcastForm } from "@/components/admin/BroadcastForm";
 import { ago, num } from "@/lib/admin/format";
+import { isSegment } from "@/lib/admin/segments";
 
-export default async function AdminBroadcastPage() {
+export default async function AdminBroadcastPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ segment?: string }>;
+}) {
   await requireAdmin();
+  const { segment } = await searchParams;
   const campaigns = await listCampaigns();
 
   return (
     <div className="flex flex-col gap-5">
-      <BroadcastForm />
+      <BroadcastForm initialSegment={isSegment(segment) ? segment : "all"} />
 
       <section>
         <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Past campaigns</h2>

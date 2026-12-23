@@ -1,12 +1,12 @@
 /**
- * Turns the text an iPhone shortcut POSTs into the extracted fields we store —
+ * Turns the text an iPhone shortcut POSTs into the extracted fields we store -
  * the same rules `ingestSmsClient` applies on Android, minus the IDB parts.
  *
  * The shortcut sends only the message body (iOS does not reliably expose the
  * sender to Shortcuts), so `sender` is always empty here. The dedupe and
  * template hashes are still stable per message, which is all they need to be.
  *
- * Pure: no network, no Supabase. The raw text never leaves this function —
+ * Pure: no network, no Supabase. The raw text never leaves this function -
  * callers get the extracted fields and one-way hashes only.
  */
 import { parseTransactionSms, isOtpOrVerification } from "@/lib/ai/parseSmsTransaction";
@@ -50,7 +50,7 @@ export function prepareShortcutSms(text: unknown): PrepareResult {
   if (parsed.amount === null || parsed.amount <= 0) {
     return { ok: false, reason: "no-amount" };
   }
-  // Only confirmed debits — an amount with no debit cue is not assumed a spend.
+  // Only confirmed debits - an amount with no debit cue is not assumed a spend.
   if (parsed.direction !== "debit") {
     return { ok: false, reason: parsed.direction === "credit" ? "credit" : "no-debit" };
   }

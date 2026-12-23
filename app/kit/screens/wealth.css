@@ -1,0 +1,410 @@
+/* Wealth tab (Net worth / Debt / Goals) and its detail pages (asset, debt,
+   goal, lent). Ported from allocat-design/insights.css, insights-lists.css,
+   figures.css, lent.css, wealth-sheet.css and detail-screen.css; everything
+   else is ui.css. */
+@layer components {
+/* ---------- Panels under the top segmented control ---------- */
+
+.wealth-panel {
+  margin-top: 20px;
+}
+
+.wealth-panel .stat-tiles {
+  margin-top: 12px;
+}
+
+/* Active/Closed (Achieved) filter heading a list; the wrapper carries a tour id. */
+.wealth-seg > .segmented {
+  margin-top: 0;
+}
+
+.wealth-seg + .list {
+  margin-top: 12px;
+}
+
+/* ---------- Hero figure cards (figures.css) ---------- */
+
+:is(.wealth, .wealth-detail) .card--hero {
+  padding: 20px;
+}
+
+:is(.wealth, .wealth-detail) .card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+}
+
+:is(.wealth, .wealth-detail) .card-head .card-label {
+  flex-shrink: 0;
+}
+
+:is(.wealth, .wealth-detail) .card-head .chip {
+  min-width: 0;
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.wealth, .wealth-detail) .card--hero .figure {
+  margin-top: 4px;
+}
+
+.wealth-figure {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.wealth, .wealth-detail) .card--hero .meter {
+  margin-top: 16px;
+}
+
+:is(.wealth, .wealth-detail) .card-foot {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.wealth-detail-title {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Net-worth trend line (insights.css) ---------- */
+
+.trend {
+  display: block;
+  width: calc(100% + 40px);
+  height: auto;
+  margin: 14px -20px -20px;
+  overflow: visible;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--positive);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-fill-top {
+  stop-color: var(--positive);
+  stop-opacity: 0.28;
+}
+
+.trend-fill-bottom {
+  stop-color: var(--positive);
+  stop-opacity: 0;
+}
+
+.trend-dot {
+  fill: var(--positive);
+  stroke: var(--raised);
+  stroke-width: 2.5;
+}
+
+[data-theme="dark"] .trend-dot {
+  stroke: #fff;
+}
+
+/* ---------- Stat tiles with a status chip ---------- */
+
+.wealth .stat-tile {
+  min-width: 0;
+}
+
+.wealth .stat-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Content rows (insights-lists.css) ---------- */
+
+/* Row with a title + amount line, a meter, then a footnote. */
+.row--progress {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.row-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.row-line .row-title {
+  min-width: 0;
+}
+
+.row-line .row-amount {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row--progress .meter {
+  display: block;
+  height: 5px;
+  margin: 8px 0 6px;
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+}
+
+.row-amount-unit {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Closed debts / achieved goals. */
+.row-icon--done {
+  --row-color: var(--positive);
+}
+
+.wealth .row-value {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Emoji in a tinted tile (no glyph tint on emoji). */
+.wealth-emoji {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.wealth-empty-row {
+  padding: 18px 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.wealth-entry-amount {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wealth-entry-amount.is-muted {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---------- Money lent (lent.css) ---------- */
+
+.lent-foot {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.lend-row {
+  align-items: flex-start;
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+.lend-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--brand) 80%, var(--text));
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+.lend-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lend-row-top .row-title {
+  min-width: 0;
+}
+
+.lend-left {
+  flex-shrink: 0;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.lend-bar {
+  display: block;
+  height: 5px;
+  margin: 8px 0 6px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+}
+
+.lend-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--brand);
+}
+
+.lend-row.is-overdue .lend-due {
+  font-weight: 600;
+  color: var(--warning);
+}
+
+.lend-row .row-chevron {
+  align-self: center;
+}
+
+.return-chips {
+  margin-top: 12px;
+}
+
+/* Pinned "Friends owe you" card on Wealth → Debt. */
+.lent-card-section {
+  margin-top: 12px;
+}
+
+.lent-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.lent-card .row-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 22px;
+}
+
+.lent-card .row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.lent-card-title {
+  display: block;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.lent-card-note {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.lent-card-amount {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* ---------- Sheets (wealth-sheet.css) ---------- */
+
+/* Single-choice chips in sheets (add asset, asset edit). */
+.choice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-chips .chip-filter:not([aria-pressed="true"]) {
+  background-color: var(--fill-subtle);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.choice-chips .chip-filter--add {
+  color: var(--link);
+}
+
+.wealth-new-category {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.wealth-new-category .field {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+/* ---------- Detail pages (detail-screen.css) ---------- */
+
+.wealth-detail .nav {
+  position: relative;
+  z-index: 5;
+}
+
+.wealth-detail .action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin: 24px calc(var(--gutter) * -1) 0;
+}
+
+.wealth-detail .action-bar .btn {
+  width: 100%;
+}
+
+/* ---------- Skeleton ---------- */
+
+.wealth-skeleton .skel {
+  display: block;
+  border-radius: 8px;
+  background: var(--fill-subtle);
+  animation: wealth-skel 1.4s ease-in-out infinite;
+}
+
+@keyframes wealth-skel {
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wealth-skeleton .skel {
+    animation: none;
+  }
+}
+
+}

@@ -1,11 +1,11 @@
 /**
- * Privacy backstop for product analytics. Pure — no PostHog import — so it is
+ * Privacy backstop for product analytics. Pure - no PostHog import - so it is
  * unit-testable and safe to reason about in isolation.
  *
  * The rule: analytics properties are CATEGORICAL ONLY. A finance app must never
  * ship an amount, a merchant, a category name, a note or any SMS text to a third
  * party, so anything that is not a boolean or a short lowercase token is dropped
- * — even if a caller passes it by mistake.
+ * - even if a caller passes it by mistake.
  */
 
 export type AnalyticsProps = Record<string, string | boolean>;
@@ -19,7 +19,7 @@ export function sanitizeProps(props: Record<string, unknown> | undefined): Analy
   for (const [key, value] of Object.entries(props)) {
     if (typeof value === "boolean") out[key] = value;
     else if (typeof value === "string" && TOKEN.test(value)) out[key] = value;
-    // numbers, free text, objects, null — dropped
+    // numbers, free text, objects, null - dropped
   }
   return out;
 }

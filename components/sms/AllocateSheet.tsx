@@ -2,13 +2,21 @@
 
 import { useState } from "react";
 import { Drawer } from "vaul";
-import { hasNumericText, formatCurrency } from "@/lib/number-format";
+import { hasNumericText, formatCurrency, formatCurrencyParts } from "@/lib/number-format";
+import { sanitizeAmountInput } from "@/lib/utils/amountInput";
+import { fitFontSize } from "@/lib/utils/fitText";
+import { describeMerchant } from "@/lib/sms/display";
+import { Switch } from "@/components/kit";
 import type { SmsTransactionRow } from "@/lib/db";
 import type { SplitPartDraft } from "@/lib/sms/split";
 import { SplitParts } from "@/components/sms/SplitParts";
+import { Icon } from "@/components/ui/Icon";
+import { categoryIcon } from "@/lib/icons/categoryIcon";
 
 export interface AllocatePickerItem {
   id: string;
+  /** Owning category (lets a sheet limit the choice to one category). */
+  categoryId?: string;
   itemName: string;
   categoryName: string;
   /** Category icon (fallback glyph). */
@@ -45,8 +53,8 @@ interface AllocateSheetProps {
   onClose: () => void;
   isPending: boolean;
   /**
-   * "allocate" (default): first-time allocate of a pending txn — offers
-   * remember-rule + create-new. "reallocate": move an already-categorized txn —
+   * "allocate" (default): first-time allocate of a pending txn - offers
+   * remember-rule + create-new. "reallocate": move an already-categorized txn -
    * existing items only.
    */
   mode?: "allocate" | "reallocate";
@@ -69,6 +77,17 @@ interface AllocateSheetProps {
 
 type View = "items" | "pick-category" | "split";
 
+/** The currency's own symbol ("₹", "$", "€") for the amount field. */
+function currencySymbol(code: string): string {
+  return formatCurrencyParts(0, { code }).find((p) => p.type === "currency")?.value ?? code;
+}
+
+/**
+ * v2 allocate sheet (transactions.html "Allocate to"): editable amount over
+ * the merchant, the item list (search + create new), an optional name,
+ * remember-merchant and split. Splitting and the create-new category pick are
+ * sub-views of the same sheet.
+ */
 export function AllocateSheet({
   txn,
   amountLabel,
@@ -95,7 +114,7 @@ export function AllocateSheet({
   const [amountText, setAmountText] = useState("");
 
   // Reset to a clean state every time a new transaction opens the sheet.
-  // Idiomatic "adjust state during render on prop change" — no effect needed.
+  // Idiomatic "adjust state during render on prop change" - no effect needed.
   const [prevId, setPrevId] = useState<string | null>(null);
   const txnId = txn?.id ?? null;
   if (txnId !== prevId) {
@@ -110,6 +129,7 @@ export function AllocateSheet({
   }
 
   const merchant = txn?.merchant_raw ?? "Unknown merchant";
+  const merchantName = describeMerchant(txn?.merchant_raw).name;
   const labelTrimmed = label.trim();
   const currency = txn?.currency ?? "INR";
   const parsedAmount = parseFloat(amountText);
@@ -117,135 +137,124 @@ export function AllocateSheet({
   const editedAmount =
     amountValid && parsedAmount !== amount ? parsedAmount : undefined;
   const canSplit = !isReallocate && !!onSplit;
+  const amountFont = fitFontSize(amountText || amountLabel || "0", 28, 18, 10);
+
+  const closeBtn = (
+    <Drawer.Close className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
+      <Icon name="solar:close-linear" />
+    </Drawer.Close>
+  );
 
   return (
-    <Drawer.Root repositionInputs={false}
+    <Drawer.Root
+      repositionInputs={false}
       open={!!txn}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Drawer.Content
-          aria-describedby={undefined}
-          className="fixed bottom-0 left-0 right-0 z-50 flex flex-col rounded-t-sheet bg-card sheet-3q focus:outline-none"
-        >
-          {/* Drag handle */}
-          <div className="flex justify-center pt-3 pb-1 shrink-0">
-            <div className="mx-auto w-9 h-1 bg-border rounded-full" />
-          </div>
+        <Drawer.Overlay className="sheet-backdrop" />
+        <Drawer.Content aria-describedby={undefined} className="sheet allocate-sheet">
+          <div className="sheet-handle" aria-hidden />
 
           {view === "items" ? (
             <>
-              {/* Header — editable amount + merchant */}
-              <div className="px-5 pt-2 pb-4 border-b border-border shrink-0">
-                <div className="flex items-center justify-between gap-3">
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={amountText}
-                    onChange={(e) => setAmountText(e.target.value)}
-                    aria-label="Amount"
-                    placeholder={amountLabel}
-                    className="figure min-w-0 flex-1 bg-transparent text-[26px] font-bold text-foreground focus:outline-none"
-                  />
-                  <span className="shrink-0 truncate text-[13px] font-bold text-foreground">
-                    {merchant}
-                  </span>
+              <header className="sheet-header">
+                <Drawer.Title className="sheet-title">{isReallocate ? "Move to" : "Allocate to"}</Drawer.Title>
+                {closeBtn}
+              </header>
+
+              <div className="allocate-summary">
+                <div className="allocate-summary-main">
+                  <label className="allocate-amount">
+                    <span className="visually-hidden">Amount</span>
+                    <span className="allocate-amount-symbol">{currencySymbol(currency)}</span>
+                    <input
+                      className="allocate-amount-input"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={amountText}
+                      onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value))}
+                      placeholder="0"
+                      style={{ fontSize: amountFont, lineHeight: `${Math.round(amountFont * 1.2)}px` }}
+                    />
+                  </label>
+                  <p className="allocate-merchant">{merchantName}</p>
+                  {!amountValid && <p className="sheet-error">Enter an amount greater than 0.</p>}
                 </div>
-                {!amountValid && (
-                  <p className="mt-1 text-[11px] font-medium text-neg">
-                    Enter an amount greater than 0.
-                  </p>
-                )}
-                <Drawer.Title className="mt-3 t-label text-muted-foreground m-0">
-                  {isReallocate ? "Move to" : "Allocate to"}
-                </Drawer.Title>
-                {canSplit && (
-                  <button
-                    type="button"
-                    disabled={!amountValid}
-                    onClick={() => setView("split")}
-                    className="mt-2 flex items-center gap-1 text-xs font-semibold text-accent-strong disabled:opacity-40"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">call_split</span>
-                    Split this
-                  </button>
+                {(!isReallocate || txn?.merchant_normalized) && (
+                  <label className="allocate-remember">
+                    <span className="allocate-remember-label">Remember</span>
+                    <Switch checked={remember} onChange={setRemember} label="Remember this merchant for its future spends" />
+                  </label>
                 )}
               </div>
 
-              {/* Scrollable list */}
-              <div className="overflow-y-auto overscroll-contain flex-1">
+              <div className="allocate-items">
                 <AllocateItemList
                   items={items}
                   chosenId={chosenItem}
                   onChoose={setChosenItem}
                   onCreateNew={isReallocate ? undefined : () => setView("pick-category")}
                   currency={currency}
+                  searchable={items.length > 6}
                 />
               </div>
 
-              {/* Footer — name + remember + actions */}
-              <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
+              {canSplit && (
+                <ul className="list allocate-opts">
+                  <li>
+                    <button
+                      type="button"
+                      className="row"
+                      disabled={!amountValid}
+                      onClick={() => setView("split")}
+                    >
+                      <span className="row-icon tone-indigo">
+                        <Icon name="solar:routing-2-bold" />
+                      </span>
+                      <span className="row-body">
+                        <span className="row-title">Split this</span>
+                        <span className="row-subtitle">Spread one payment across items</span>
+                      </span>
+                      <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
+                    </button>
+                  </li>
+                </ul>
+              )}
+
+              <label className="field allocate-name">
+                <span className="field-label">
+                  Name this transaction <span>Optional</span>
+                </span>
                 <input
+                  className="field-input"
                   type="text"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   maxLength={80}
-                  placeholder={`Name this transaction (e.g. ${merchant})`}
-                  className="w-full h-[42px] rounded-tile border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-strong"
+                  autoComplete="off"
+                  placeholder={`e.g. ${merchantName}`}
                 />
-                {(!isReallocate || txn?.merchant_normalized) && (
-                  <button
-                    type="button"
-                    onClick={() => setRemember((v) => !v)}
-                    className="flex items-center gap-2 w-full py-2 text-left"
-                  >
-                    <span
-                      className={`material-symbols-outlined text-[20px] ${
-                        remember ? "text-accent-strong" : "text-muted-foreground"
-                      }`}
-                      style={{
-                        fontVariationSettings: remember ? "'FILL' 1" : "'FILL' 0",
-                      }}
-                    >
-                      {remember ? "check_box" : "check_box_outline_blank"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Remember this merchant for future transactions
-                    </span>
-                  </button>
-                )}
-                <div className="flex gap-2 pt-2 pb-3">
-                  <button
-                    type="button"
-                    disabled={!chosenItem || !amountValid || isPending}
-                    onClick={() =>
-                      onAllocate(
-                        chosenItem,
-                        remember,
-                        labelTrimmed || null,
-                        editedAmount,
-                      )
-                    }
-                    className="flex-1 h-[48px] rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] text-sm font-bold disabled:opacity-40 active:scale-[0.98] transition-all"
-                  >
-                    {isPending ? (isReallocate ? "Saving…" : "Allocating…") : isReallocate ? "Save" : "Allocate"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="h-[48px] rounded-pill bg-muted px-5 text-sm font-semibold text-foreground active:scale-[0.98] transition-all"
-                  >
-                    Cancel
-                  </button>
-                </div>
+              </label>
+
+              <div className="sheet-actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  disabled={!chosenItem || !amountValid || isPending}
+                  aria-busy={isPending || undefined}
+                  onClick={() => onAllocate(chosenItem, remember, labelTrimmed || null, editedAmount)}
+                >
+                  {isPending ? (isReallocate ? "Saving…" : "Allocating…") : isReallocate ? "Save" : "Allocate"}
+                </button>
               </div>
             </>
           ) : view === "split" && canSplit ? (
             <>
-              <Drawer.Title className="sr-only">Split transaction</Drawer.Title>
+              <Drawer.Title className="visually-hidden">Split transaction</Drawer.Title>
               <SplitParts
                 total={parsedAmount}
                 currency={currency}
@@ -263,31 +272,24 @@ export function AllocateSheet({
             </>
           ) : (
             <>
-              {/* Pick-category header */}
-              <div className="px-3 pt-2 pb-3 border-b border-border shrink-0 flex items-center gap-1">
+              <header className="sheet-header picker-head">
                 <button
                   type="button"
-                  onClick={() => setView("items")}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted/50 active:bg-muted transition-colors shrink-0"
+                  className="icon-btn icon-btn--sm icon-btn--plain"
                   aria-label="Back"
+                  onClick={() => setView("items")}
                 >
-                  <span className="material-symbols-outlined text-[20px]">
-                    arrow_back
-                  </span>
+                  <Icon name="solar:alt-arrow-left-linear" />
                 </button>
-                <Drawer.Title className="t-label text-muted-foreground m-0">
-                  Add to which category?
-                </Drawer.Title>
-              </div>
-
-              {/* Category list */}
-              <div className="overflow-y-auto overscroll-contain flex-1 pb-safe">
+                <Drawer.Title className="sheet-title">Add to which category?</Drawer.Title>
+                {closeBtn}
+              </header>
+              <div className="mt-3">
                 <CategoryPickList
                   categories={categories}
                   onPick={onCreateNew}
                   emptyText="No categories yet. Create a budget first, then come back to add this transaction."
                 />
-                <div className="h-6" />
               </div>
             </>
           )}
@@ -304,6 +306,60 @@ interface AllocateItemListProps {
   /** Shows the "Create new item" row when set. */
   onCreateNew?: () => void;
   currency: string;
+  /** Shows an iOS search field above the list. */
+  searchable?: boolean;
+  /** Text when there are no items at all. */
+  emptyText?: string;
+  /** The picker fills its sheet: search and create stay put, only the items scroll. */
+  fill?: boolean;
+}
+
+/** Item tile: the item's emoji, else a Solar glyph for its category. */
+export function ItemTile({
+  item,
+  className = "",
+}: {
+  item: Pick<AllocatePickerItem, "emoji" | "icon" | "categoryName">;
+  className?: string;
+}) {
+  if (item.emoji) {
+    return (
+      <span className={`row-icon row-icon--tint item-emoji ${className}`.trim()} aria-hidden>
+        {item.emoji}
+      </span>
+    );
+  }
+  return (
+    <span className={`row-icon row-icon--tint ${className}`.trim()} aria-hidden>
+      <Icon name={categoryIcon(item.icon, item.categoryName)} />
+    </span>
+  );
+}
+
+/** A "choose item" button styled like a field: tile + name + chevron. */
+export function ItemField({
+  item,
+  onClick,
+  label,
+  className = "",
+}: {
+  item: AllocatePickerItem | undefined;
+  onClick: () => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={`item-field ${item ? "" : "is-empty"} ${className}`.trim()}
+      aria-label={label}
+      onClick={onClick}
+    >
+      {item && <ItemTile item={item} />}
+      <span className="item-field-name">{item ? item.itemName : "Choose item"}</span>
+      <Icon name="solar:alt-arrow-right-linear" />
+    </button>
+  );
 }
 
 /** Existing budget items (+ optional create-new row) for an allocate picker. */
@@ -313,92 +369,85 @@ export function AllocateItemList({
   onChoose,
   onCreateNew,
   currency,
+  searchable = false,
+  emptyText,
+  fill = false,
 }: AllocateItemListProps) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shown = needle ? items.filter((it) => it.itemName.toLowerCase().includes(needle)) : items;
+
   return (
-    <ul className="px-2 py-2 space-y-0.5">
-      {/* Create-new — for spends not in the budget yet */}
-      {onCreateNew && (
-        <li>
-          <button
-            type="button"
-            onClick={onCreateNew}
-            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-tile text-left border border-dashed border-border text-foreground hover:bg-muted/50 active:bg-muted transition-colors"
-          >
-            <span className="material-symbols-outlined text-[20px] shrink-0">
-              add
-            </span>
-            <div>
-              <span className="text-sm font-medium block">
-                Create new item
-              </span>
-              <span className="text-[11px] text-muted-foreground block mt-0.5">
-                Not in your budget? Add it here.
-              </span>
-            </div>
-          </button>
-        </li>
+    <>
+      {searchable && (
+        <label className="picker-search">
+          <Icon name="solar:magnifier-linear" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search items"
+            autoComplete="off"
+            aria-label="Search items"
+          />
+        </label>
       )}
 
-      {items.length === 0 ? (
-        <li className="px-4 py-6 text-center text-xs text-muted-foreground">
-          No budget items this month yet.{onCreateNew ? " Create one above." : ""}
-        </li>
-      ) : (
-        items.map((it) => {
-          const isSelected = it.id === chosenId;
-          // No hint for an item with nothing planned — "₹0 left" reads as spent out.
-          const left =
-            it.planned != null && it.actual != null && it.planned > 0
-              ? Math.max(0, it.planned - it.actual)
-              : null;
-          return (
-            <li key={it.id}>
-              <button
-                type="button"
-                onClick={() => onChoose(it.id)}
-                className={`w-full flex items-center justify-between gap-2 px-4 py-3.5 rounded-tile text-left transition-colors ${
-                  isSelected
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:bg-muted/50 active:bg-muted"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  {(it.emoji || it.icon) && (
-                    <span className="text-lg leading-none shrink-0">
-                      {it.emoji || it.icon}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <span className="text-sm font-medium block truncate">
-                      {it.itemName}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground block mt-0.5 truncate">
-                      {it.categoryName}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {left != null && (
-                    <span className="figure text-[11px] text-muted-foreground">
-                      {formatCurrency(left, {
-                        code: currency,
-                        maximumFractionDigits: 0,
-                      })}{" "}
-                      left
-                    </span>
-                  )}
-                  {isSelected && (
-                    <span className="material-symbols-outlined text-foreground text-[18px]">
-                      check
-                    </span>
-                  )}
-                </div>
-              </button>
-            </li>
-          );
-        })
+      {/* Create-new - for spends not in the budget yet */}
+      {onCreateNew && (
+        <ul className="list">
+          <li>
+            <button type="button" className="row picker-create" onClick={onCreateNew}>
+              <span className="row-icon tone-blue">
+                <Icon name="solar:add-circle-bold" />
+              </span>
+              <span className="row-body">
+                <span className="row-title">Create new item</span>
+                <span className="row-subtitle">Not in your budget? Add it here.</span>
+              </span>
+            </button>
+          </li>
+        </ul>
       )}
-    </ul>
+
+      <ul className={`list picker-items${fill ? " sheet-fill" : ""}`}>
+        {shown.length === 0 ? (
+          <li className="picker-empty">
+            {needle
+              ? "No items match your search."
+              : (emptyText ?? `No budget items this month yet.${onCreateNew ? " Create one above." : ""}`)}
+          </li>
+        ) : (
+          shown.map((it) => {
+            const isSelected = it.id === chosenId;
+            // No hint for an item with nothing planned - "0 left" reads as spent out.
+            const left =
+              it.planned != null && it.actual != null && it.planned > 0 ? it.planned - it.actual : null;
+            const fmt = (n: number) => formatCurrency(n, { code: currency, maximumFractionDigits: 0, minimumFractionDigits: 0 });
+            return (
+              <li key={it.id}>
+                <button
+                  type="button"
+                  className="row"
+                  aria-pressed={isSelected}
+                  onClick={() => onChoose(it.id)}
+                >
+                  <ItemTile item={it} />
+                  <span className="row-body">
+                    <span className="row-title">{it.itemName}</span>
+                    <span className={`row-subtitle ${left != null && left < 0 ? "is-over" : ""}`}>
+                      {it.categoryName}
+                      {left != null && (left < 0 ? ` · ${fmt(-left)} over` : ` · ${fmt(left)} left`)}
+                    </span>
+                  </span>
+                  {isSelected && <Icon name="solar:check-circle-bold" className="picker-check" />}
+                </button>
+              </li>
+            );
+          })
+        )}
+      </ul>
+    </>
   );
 }
 
@@ -411,29 +460,20 @@ interface CategoryPickListProps {
 /** Category list for the create-new-item branch of an allocate picker. */
 export function CategoryPickList({ categories, onPick, emptyText }: CategoryPickListProps) {
   if (categories.length === 0) {
-    return (
-      <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-        {emptyText}
-      </p>
-    );
+    return <p className="picker-empty">{emptyText}</p>;
   }
   return (
-    <ul className="px-2 py-2 space-y-0.5">
+    <ul className="list">
       {categories.map((cat) => (
         <li key={cat.id}>
-          <button
-            type="button"
-            onClick={() => onPick(cat.id)}
-            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-tile text-left text-muted-foreground hover:bg-muted/50 active:bg-muted transition-colors"
-          >
-            {cat.icon && (
-              <span className="text-lg leading-none shrink-0">
-                {cat.icon}
-              </span>
-            )}
-            <span className="text-sm font-medium text-foreground">
-              {cat.name}
+          <button type="button" className="row" onClick={() => onPick(cat.id)}>
+            <span className="row-icon row-icon--tint" aria-hidden>
+              <Icon name={categoryIcon(cat.icon, cat.name)} />
             </span>
+            <span className="row-body">
+              <span className="row-title">{cat.name}</span>
+            </span>
+            <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
           </button>
         </li>
       ))}

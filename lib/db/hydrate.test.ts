@@ -4,7 +4,7 @@ import { selectRowsToDelete, unionProtected } from "./hydrate";
 /**
  * Delete-propagation + protected-id race fixes for the offline-first hydrate.
  *
- * `hydrateAllTables`/`forceRefreshTable` used to only `bulkPut` — a row deleted
+ * `hydrateAllTables`/`forceRefreshTable` used to only `bulkPut` - a row deleted
  * on another device became a permanent ghost. `selectRowsToDelete` now drives
  * delete-reconciliation, and `unionProtected` closes the snapshot race where an
  * item drains between the fetch and the write. These pure helpers hold the
@@ -58,7 +58,7 @@ describe("unionProtected", () => {
 
   it("an id protected only pre-fetch survives (covers the drain-during-fetch race)", () => {
     // Item was pending when the fetch was issued, drained to done before the
-    // post-fetch snapshot — union keeps it protected so the stale server row
+    // post-fetch snapshot - union keeps it protected so the stale server row
     // isn't written over the optimistic value.
     const pre = new Map([["budget_items", new Set(["draining"])]]);
     const post = new Map<string, Set<string>>();

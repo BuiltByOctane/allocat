@@ -19,7 +19,7 @@ import {
 /** The cycle containing today. Invalidate this prefix after a start-day switch. */
 export const CURRENT_PERIOD_KEY = ["currentPeriod"] as const;
 /**
- * The profile's CHOSEN start day (number | null — null = never chosen). Under
+ * The profile's CHOSEN start day (number | null - null = never chosen). Under
  * CURRENT_PERIOD_KEY so one invalidation covers both. Its queryFn must stay
  * `getStartDayChoiceIDB` (prefetch warms the same key).
  */
@@ -27,7 +27,7 @@ export const START_DAY_KEY = [...CURRENT_PERIOD_KEY, "startDay"] as const;
 
 /**
  * The current budget cycle + the user's start day. Before IDB answers it is the
- * calendar month of today with start day 1 — never undefined. Refetches on
+ * calendar month of today with start day 1 - never undefined. Refetches on
  * window focus so a cycle rollover is picked up while the app stays open.
  *
  * `startDay` is the EFFECTIVE day (unchosen ⇒ 1). `startDayChosen` is false

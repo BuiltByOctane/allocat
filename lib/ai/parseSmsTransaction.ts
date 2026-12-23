@@ -1,7 +1,7 @@
 /**
  * Regex parser for bank / UPI transaction SMS → structured fields.
  * Runs entirely on-device (no network, no third party). SMS that don't parse to
- * a usable amount simply become "pending" for manual allocation on /sms — there
+ * a usable amount simply become "pending" for manual allocation on /sms - there
  * is no server/LLM fallback (removed for Play SMS-data-use compliance).
  */
 
@@ -15,7 +15,7 @@ export interface ParsedTxn {
   direction: TxnDirection | null;
   /** ISO date (yyyy-mm-dd) if a date was present in the SMS, else null. */
   occurredAt: string | null;
-  /** 0..1 — how confident the regex parse is (lower → more likely manual). */
+  /** 0..1 - how confident the regex parse is (lower → more likely manual). */
   confidence: number;
   raw: string;
 }
@@ -23,11 +23,11 @@ export interface ParsedTxn {
 const CURRENCY_MAP: Array<[RegExp, string]> = [[/₹|\bRs\.?\b|\bINR\b/i, "INR"]];
 
 // OTP / payment-verification / pre-authorization SMS are NOT completed
-// transactions — they often carry an amount (the pending debit being
+// transactions - they often carry an amount (the pending debit being
 // authorized) and trip the parser, then duplicate the real debit SMS that
 // follows. High-precision markers only: tokens that virtually never appear in a
 // completed-debit alert. Excludes bare "do not share"/"confirm"/"verify" (too
-// broad — some real debit footers say "never share your details").
+// broad - some real debit footers say "never share your details").
 const OTP_RE =
   /\b(otp|one[\s-]?time[\s-]?(?:password|passcode|pin)|verification\s+code|security\s+code|secure\s+code|passcode)\b/i;
 
@@ -49,8 +49,8 @@ const CREDIT_RE = /\b(credited|credit|received|deposited|refund(?:ed)?)\b/i;
 // made using your HDFC ... Credit Card at <merchant>". Treat as a debit.
 const CARD_SPEND_RE = /\busing\s+your\b[\s\S]*?\bcard\b/i;
 // The account itself is the subject of a credit verb: "Account XXXX693 is
-// credited with INR 71", "A/c XX12 has been credited". This is unambiguous —
-// money came IN — so it outranks every debit cue, which protects the direction
+// credited with INR 71", "A/c XX12 has been credited". This is unambiguous -
+// money came IN - so it outranks every debit cue, which protects the direction
 // from a stray debit token elsewhere in the message (a concatenated multi-part
 // delivery, a "not you? report unauthorised debit" footer, a mini-statement
 // tail). Deliberately high precision: it needs the linking verb, so a real debit
@@ -80,19 +80,19 @@ function extractDirection(text: string): TxnDirection | null {
   // 0. The user's own account is the subject of a credit verb → credit, full
   //    stop. Nothing downstream can override it.
   if (ACCOUNT_CREDIT_RE.test(text)) return "credit";
-  // 0b. Ledger abbreviation against the amount ("Cr. INR 500") — as unambiguous
+  // 0b. Ledger abbreviation against the amount ("Cr. INR 500") - as unambiguous
   //     as the clause above and the only direction cue those banks send.
   if (CREDIT_ABBR_RE.test(text)) return "credit";
   // 1. Strong debit word wins outright: "A/C debited ... payee credited" → debit
   //    (the account is the subject; a payee being credited doesn't change that).
   if (STRONG_DEBIT_RE.test(text)) return "debit";
-  // 1b. "Dr. INR 1.00" — same abbreviation, debit side.
+  // 1b. "Dr. INR 1.00" - same abbreviation, debit side.
   if (DEBIT_ABBR_RE.test(text)) return "debit";
   // 2. Card spends ("...made using your ... Card at X") have no debit keyword and
-  //    the phrasing contains "Credit Card" — match before CREDIT_RE so that word
+  //    the phrasing contains "Credit Card" - match before CREDIT_RE so that word
   //    doesn't mis-read a spend as a credit.
   if (CARD_SPEND_RE.test(text)) return "debit";
-  // 3. Credit beats the weak/ambiguous debit tokens — a credit SMS often carries
+  // 3. Credit beats the weak/ambiguous debit tokens - a credit SMS often carries
   //    "UPI txn ref" or "transferred to your a/c", which must NOT read as debit.
   if (CREDIT_RE.test(text)) return "credit";
   // 4. Fall back to the weak debit tokens (txn/transferred/sent) only now.
@@ -105,7 +105,7 @@ function toNumber(s: string): number | null {
   return isNaN(n) || n <= 0 ? null : n;
 }
 
-/** Pull the transaction amount — keyword-adjacent first, then currency-adjacent. */
+/** Pull the transaction amount - keyword-adjacent first, then currency-adjacent. */
 function extractAmount(text: string): number | null {
   // Drop balance clauses so an available-balance figure can't be mistaken for
   // the spend (the single biggest source of wrong amounts).
@@ -153,7 +153,7 @@ function extractDate(text: string): string | null {
 }
 
 // Stop the greedy merchant capture at the next clause boundary keyword, or at a
-// ';'/':' punctuation boundary — "to Ashwin K V; UPI: 130…" has no whitespace
+// ';'/':' punctuation boundary - "to Ashwin K V; UPI: 130…" has no whitespace
 // before the ';', so a keyword-only lookahead failed the whole pattern there and
 // the leftmost match fell through to the footer ("…BLOCKUPI to 99017-CanaraBank").
 const STOP = "(?=\\s*[;:]|\\s+(?:on|ref|refno|ref no|upi|avl|a\\/c|info|not|via|dt|your|bal|txn|using|cr|dr|\\.|,)|$)";

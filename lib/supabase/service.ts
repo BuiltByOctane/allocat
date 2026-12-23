@@ -3,7 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../types/database";
 
 /**
- * Service-role Supabase client. Bypasses RLS — use only inside server actions
+ * Service-role Supabase client. Bypasses RLS - use only inside server actions
  * for cross-user operations (e.g., dispatching push notifications).
  * Do NOT export this from any module reachable by client code.
  */

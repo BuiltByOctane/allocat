@@ -1,13 +1,12 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Empty, Page } from "@/components/kit";
+import { useSearchParams } from "next/navigation";
 import BudgetPage, { type BudgetCreateIntent } from "@/components/budget/BudgetPage";
 import { useStartDayGate } from "@/components/budget/useStartDayGate";
+import { budgetCycleHref, showBudgetUrl } from "@/components/budget/budgetUrl";
 import { useBudgetData } from "@/lib/hooks/useBudget";
-import { useTour } from "@/lib/tour/useTour";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
-import { mockBudgetData } from "@/lib/tour/mockData";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
 import { useSync } from "@/lib/hooks/useSync";
 import { getStartDayIDB, getStoredPeriodsIDB } from "@/lib/budget/periodIDB";
@@ -15,54 +14,41 @@ import { findCoveringBudget, rangeForLabel } from "@/lib/budget/period";
 
 function BudgetSkeleton() {
   return (
-    <div className="animate-pulse px-4 py-8 space-y-6">
-      <div className="flex items-center justify-between px-2 mb-6">
-        <div className="space-y-1">
-          <div className="h-6 bg-muted rounded w-20" />
-          <div className="h-3 bg-muted rounded w-32" />
-        </div>
-        <div className="size-10 bg-muted rounded-full" />
+    <Page tabbed className="budget budget-skeleton">
+      <div className="budget-topbar" aria-hidden>
+        <span className="skel" style={{ width: 150, height: 36, borderRadius: 18 }} />
+        <span className="skel" style={{ width: 44, height: 24 }} />
       </div>
-      <div className="h-14 bg-card rounded-xl border border-border w-full" />
-      <div className="grid grid-cols-3 border border-border rounded-xl overflow-hidden">
-        <div className="p-4 border-r border-border space-y-2">
-          <div className="h-2 bg-muted rounded w-3/4" />
-          <div className="h-4 bg-muted rounded w-full" />
-        </div>
-        <div className="p-4 border-r border-border space-y-2">
-          <div className="h-2 bg-muted rounded w-3/4" />
-          <div className="h-4 bg-muted rounded w-full" />
-        </div>
-        <div className="p-4 space-y-2">
-          <div className="h-2 bg-muted rounded w-3/4" />
-          <div className="h-4 bg-muted rounded w-full" />
-        </div>
-      </div>
-      <div className="space-y-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="space-y-2">
-            <div className="flex justify-between">
-              <div className="h-4 bg-muted rounded w-20" />
-              <div className="h-4 bg-muted rounded w-16" />
-            </div>
-            <div className="h-1.5 bg-muted rounded-full w-full" />
+      <section className="section budget-plan-section" aria-busy="true" aria-label="Loading">
+        <div className="card budget-plan-card">
+          <div className="flex justify-between">
+            <span className="skel" style={{ width: 120, height: 48 }} />
+            <span className="skel" style={{ width: 90, height: 48 }} />
           </div>
-        ))}
-      </div>
-    </div>
+          <span className="skel" style={{ height: 6, marginTop: 14 }} />
+          <span className="skel" style={{ width: 180, height: 16, marginTop: 10 }} />
+        </div>
+      </section>
+      <section className="section">
+        <div className="cat-cards">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="skel" style={{ flex: "0 0 150px", height: 168, borderRadius: 24 }} />
+          ))}
+        </div>
+      </section>
+      <section className="section">
+        <span className="skel" style={{ height: 220, borderRadius: 20 }} />
+      </section>
+    </Page>
   );
 }
 
 function BudgetContent() {
   const searchParams = useSearchParams();
-  const tour = useTour();
-  const tourActive = tour.isPageTourActive("budget");
-  useTourDriver("budget");
 
-  const router = useRouter();
   const { isHydrated } = useSync();
   // Held here, not in BudgetPage: picking a start day can change the current
-  // label, which shows the skeleton and re-mounts BudgetPage — the picker and
+  // label, which shows the skeleton and re-mounts BudgetPage - the picker and
   // the gated action must survive that.
   const startDayGate = useStartDayGate<BudgetCreateIntent>();
   // Default = the budget cycle containing today (the same label prefetch
@@ -78,7 +64,7 @@ function BudgetContent() {
 
   // An absorbed label (its computed range sits inside a stored budget with
   // another label, e.g. November after October was stretched to Nov 30) has
-  // no cycle of its own — show the budget that covers it instead.
+  // no cycle of its own - show the budget that covers it instead.
   useEffect(() => {
     if (!hasParams || !isHydrated) return;
     let cancelled = false;
@@ -87,35 +73,40 @@ function BudgetContent() {
       if (cancelled) return;
       const range = rangeForLabel({ month: selectedMonth, year: selectedYear }, budgets, startDay);
       const cover = findCoveringBudget(range, budgets);
-      if (cover) router.replace(`/budget?month=${cover.month}&year=${cover.year}`);
+      if (cover) showBudgetUrl(budgetCycleHref(cover.month, cover.year), "replace");
     })();
     return () => {
       cancelled = true;
     };
-  }, [hasParams, isHydrated, selectedMonth, selectedYear, router]);
+  }, [hasParams, isHydrated, selectedMonth, selectedYear]);
 
   const waitForPeriod = !hasParams && periodLoading;
-  const { data, isLoading, isError } = useBudgetData(selectedMonth, selectedYear, {
+  const { data, isLoading, isError, refetch } = useBudgetData(selectedMonth, selectedYear, {
     enabled: !waitForPeriod,
   });
 
   // Without a URL label, wait for the resolved cycle so the calendar-month
   // fallback never fetches (and flashes) the wrong budget.
-  if (waitForPeriod && !tourActive) return <><BudgetSkeleton />{startDayGate.sheet}</>;
-  if (isLoading && !tourActive) return <><BudgetSkeleton />{startDayGate.sheet}</>;
+  if (waitForPeriod) return <><BudgetSkeleton />{startDayGate.sheet}</>;
+  if (isLoading) return <><BudgetSkeleton />{startDayGate.sheet}</>;
 
-  if (isError || (!data && !tourActive)) {
+  if (isError || (!data)) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-4 px-6">
-        <p className="text-sm text-muted-foreground">Failed to load budget</p>
+      <Page tabbed className="budget">
+        <section className="section">
+          <Empty
+            icon="solar:wallet-bold"
+            title="Couldn't load your budget"
+            text="Check your connection and try again."
+            action={{ label: "Try again", onClick: () => void refetch() }}
+          />
+        </section>
         {startDayGate.sheet}
-      </div>
+      </Page>
     );
   }
 
-  const displayData = tourActive
-    ? { ...mockBudgetData, month: selectedMonth, year: selectedYear }
-    : data!;
+  const displayData = data!;
 
   return (
     <>

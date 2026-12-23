@@ -13,7 +13,7 @@ import type { LinkTarget } from "@/components/budget/ItemDetailSheet";
 
 /**
  * Shared by the SMS allocate sheet and the manual spend sheet. The literal is
- * also invalidated from useSmsTransactions — keep them in step.
+ * also invalidated from useSmsTransactions - keep them in step.
  */
 export const ALLOCATE_PICKER_KEY = ["sms-picker"] as const;
 
@@ -58,6 +58,7 @@ export async function loadPickerData(): Promise<PickerData> {
     for (const item of catItems) {
       items.push({
         id: item.id,
+        categoryId: cat.id,
         itemName: item.name,
         categoryName: cat.name,
         icon: cat.icon,

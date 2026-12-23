@@ -1,14 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import GoalsPage from "@/components/goals/GoalsPage";
-import { useTour } from "@/lib/tour/useTour";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
-import { mockGoalsData } from "@/lib/tour/mockData";
-
-export default function Goals() {
-  const tour = useTour();
-  const tourActive = tour.isPageTourActive("goals");
-  useTourDriver("goals");
-
-  return <GoalsPage overrideGoals={tourActive ? mockGoalsData : undefined} />;
+// Folded into the Wealth tab (v2). Kept so old links, push payloads and
+// installed-app shortcuts still land on the right panel.
+export default function Page() {
+  redirect("/wealth?tab=goals");
 }

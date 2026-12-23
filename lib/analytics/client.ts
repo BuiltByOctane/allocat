@@ -7,20 +7,20 @@ import { isUntrackedPath, normalizePath, sanitizeProps } from "./sanitize";
 /**
  * Anonymous product analytics (PostHog).
  *
- * Runs in the web app only — the Android shell is a remote-URL WebView of the
+ * Runs in the web app only - the Android shell is a remote-URL WebView of the
  * same app, so this one integration covers web, installed PWA and Android
  * (told apart by the `platform` super property). No native SDK.
  *
- * Privacy contract (mirrored in /legal/privacy-policy — keep them in sync):
+ * Privacy contract (mirrored in /legal/privacy-policy - keep them in sync):
  * - Anonymous: never `identify()`, no user id, no email. `person_profiles:
  *   "never"`. `reset()` on sign-out so a shared device does not link accounts.
- * - Event properties are categorical only — see `sanitizeProps`.
+ * - Event properties are categorical only - see `sanitizeProps`.
  * - Autocapture and session replay mask ALL text, inputs and attributes, and
  *   block images, so no amount, name or avatar leaves the device.
  * - Nothing on /admin is captured.
  *
  * Every export is a no-op until `initAnalytics()` succeeds, which needs
- * `NEXT_PUBLIC_POSTHOG_KEY` — so dev, preview and tests stay silent.
+ * `NEXT_PUBLIC_POSTHOG_KEY` - so dev, preview and tests stay silent.
  */
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -31,25 +31,28 @@ let started = false;
 /** Feature events beyond pageviews and sync writes (see `trackWrite`). */
 export type AnalyticsEvent =
   | "ai_chat_sent"
+  | "onboarding_step_viewed"
+  | "onboarding_sms"
   | "onboarding_completed"
   | "tour_page_seen"
   | "accent_changed"
   | "theme_changed"
   | "currency_changed"
   | "budget_cycle_changed"
-  | "founding_banner_dismissed"
-  | "founding_claimed"
   | "shortcut_setup_opened"
   | "shortcut_key_created"
-  | "wrapped_banner_viewed"
-  | "wrapped_banner_dismissed"
-  | "wrapped_entry_clicked"
-  | "wrapped_opened"
-  | "wrapped_slide_viewed"
-  | "wrapped_completed"
-  | "wrapped_shared"
-  | "wrapped_load_failed"
-  | "festive_toggled";
+  | "voice_session_started"
+  | "bill_upload_started"
+  | "ai_locked_tapped"
+  | "ai_trial_used"
+  | "premium_requested"
+  | "premium_purchase"
+  | "planner_card_applied"
+  | "planner_card_applied_edited"
+  | "planner_card_undone"
+  | "plan_interview_started"
+  | "plan_interview_finished"
+  | "plan_interview_abandoned";
 
 export function platform(): "android" | "pwa" | "web" {
   if (Capacitor.isNativePlatform()) return "android";
@@ -64,7 +67,7 @@ export function initAnalytics(): void {
   started = true;
 
   posthog.init(KEY, {
-    // First-party proxy (next.config.ts rewrites) — survives ad-blockers.
+    // First-party proxy (next.config.ts rewrites) - survives ad-blockers.
     api_host: "/ingest",
     ui_host: UI_HOST,
     person_profiles: "never",
@@ -75,7 +78,7 @@ export function initAnalytics(): void {
     autocapture: true,
     mask_all_text: true,
     mask_all_element_attributes: true,
-    // Click/scroll heatmaps are coordinates only — no element text is needed,
+    // Click/scroll heatmaps are coordinates only - no element text is needed,
     // so they keep working under the masking above.
     capture_heatmaps: true,
     capture_dead_clicks: true,
@@ -140,7 +143,7 @@ export function trackWrite(table: string, operation: string): void {
   posthog.capture(`${table}_${operation.toLowerCase()}`, { table, op: operation.toLowerCase() });
 }
 
-/** New anonymous id — call on sign-out / account switch. */
+/** New anonymous id - call on sign-out / account switch. */
 export function resetAnalytics(): void {
   if (!started) return;
   posthog.reset();

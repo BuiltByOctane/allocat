@@ -4,6 +4,7 @@
  */
 import { formatCurrency } from "@/lib/number-format";
 import type { InsightStats } from "@/lib/sms/insightStats";
+import { noEmDash } from "@/lib/text/noEmDash";
 
 const TITLE_MAX = 60;
 const BODY_MAX = 160;
@@ -19,6 +20,7 @@ export const INSIGHT_SYSTEM = [
   "If nothing is concerning, give a brief, encouraging recap.",
   "",
   "RULES:",
+  "- Never use the em dash character. Use periods or commas instead.",
   "- Never invent numbers. Only use figures from the data.",
   "- Be specific: include the relevant amount or percentage.",
   "- Calm, lightly witty, never preachy or guilt-inducing.",
@@ -86,21 +88,27 @@ export function buildInsightPrompt(s: InsightStats): string {
 }
 
 /**
- * Parse an OpenRouter chat-completion response into a notification.
+ * Parse a chat-completion envelope ({ choices: [{ message: { content } }] }) into a notification.
  * Returns null on any malformed/empty result so callers can fall back.
  */
 export function parseInsightResponse(
   json: unknown,
 ): { title: string; body: string } | null {
+  const content = (json as {
+    choices?: { message?: { content?: unknown } }[];
+  })?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? parseInsightContent(content) : null;
+}
+
+/** The model's JSON text ({"title","body"}) as a notification, or null. */
+export function parseInsightContent(
+  content: string,
+): { title: string; body: string } | null {
   try {
-    const content = (json as {
-      choices?: { message?: { content?: unknown } }[];
-    })?.choices?.[0]?.message?.content;
-    if (typeof content !== "string") return null;
 
     const parsed = JSON.parse(content) as { title?: unknown; body?: unknown };
-    const title = String(parsed.title ?? "").trim();
-    const body = String(parsed.body ?? "").trim();
+    const title = noEmDash(String(parsed.title ?? "")).trim();
+    const body = noEmDash(String(parsed.body ?? "")).trim();
     if (!title || !body) return null;
 
     return {
@@ -111,3 +119,11 @@ export function parseInsightResponse(
     return null;
   }
 }
+
+/** Structured-output schema for the insight text: { title, body }. */
+export const INSIGHT_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "body"],
+  properties: { title: { type: "string" }, body: { type: "string" } },
+};

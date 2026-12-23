@@ -24,7 +24,7 @@ export interface PushPayload {
 /**
  * Outcome of a send. Callers in product code ignore it, but anything that
  * reports back to a human (the admin portal) must not treat "didn't throw" as
- * "delivered" — every failure path here is deliberately silent so a missing
+ * "delivered" - every failure path here is deliberately silent so a missing
  * VAPID key or a stale subscription can't break a budget save.
  */
 export interface PushResult {

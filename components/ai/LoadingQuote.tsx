@@ -45,10 +45,10 @@ function getRandom(exclude?: string): string {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+/** Typing indicator + a money quote that shuffles while AlloCat thinks. */
 export default function LoadingQuote() {
   const [quote, setQuote] = useState(() => getRandom());
 
-  // Shuffle every 4 seconds while waiting
   useEffect(() => {
     const id = setInterval(() => {
       setQuote((prev) => getRandom(prev));
@@ -57,32 +57,13 @@ export default function LoadingQuote() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-2">
-      {/* Spinner */}
-      <div className="flex items-center gap-2 opacity-60">
-        <svg
-          className="animate-spin h-3.5 w-3.5 shrink-0 text-current"
-          viewBox="0 0 24 24"
-          fill="none"
-        >
-          <circle
-            className="opacity-25"
-            cx="12" cy="12" r="10"
-            stroke="currentColor" strokeWidth="4"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-          />
-        </svg>
-        <span className="text-xs opacity-70">AlloCat is thinking…</span>
-      </div>
-
-      {/* Shuffling quote */}
-      <p className="text-xs italic leading-relaxed opacity-45 select-none transition-opacity duration-500">
-        {quote}
-      </p>
+    <div className="chat-loading">
+      <span className="chat-typing" aria-label="AlloCat is thinking">
+        <span />
+        <span />
+        <span />
+      </span>
+      <p className="chat-loading-quote">{quote}</p>
     </div>
   );
 }

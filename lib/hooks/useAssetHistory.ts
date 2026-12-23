@@ -144,7 +144,7 @@ export async function computeMonthlyGrowth(currentTotal: number): Promise<{ amou
       entries.sort((a, b) => b.entry_date.localeCompare(a.entry_date) || b.created_at.localeCompare(a.created_at));
       previousTotal += Number(entries[0].running_total);
     }
-    // If no entry before cutoff, this asset didn't exist 30 days ago — contributes 0 to previous
+    // If no entry before cutoff, this asset didn't exist 30 days ago - contributes 0 to previous
   }
 
   if (previousTotal === 0) return null;

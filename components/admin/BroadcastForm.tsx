@@ -3,14 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-
-const SEGMENTS = [
-  { id: "all", label: "Everyone", hint: "Every subscribed device" },
-  { id: "android", label: "Android", hint: "Last opened the native shell" },
-  { id: "web", label: "Web / PWA", hint: "Never opened the native shell" },
-  { id: "founding", label: "Founding members", hint: "Claimed founding-member pricing" },
-  { id: "inactive_7d", label: "Inactive 7d", hint: "Not seen in the last week" },
-];
+import { SEGMENTS, type Segment } from "@/lib/admin/segments";
 
 /**
  * Compose + send a push campaign.
@@ -19,9 +12,9 @@ const SEGMENTS = [
  * user at once: a test send to yourself is required first, and the real send
  * needs the segment name typed out.
  */
-export function BroadcastForm() {
+export function BroadcastForm({ initialSegment = "all" }: { initialSegment?: Segment }) {
   const router = useRouter();
-  const [segment, setSegment] = useState("all");
+  const [segment, setSegment] = useState<Segment>(initialSegment);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("/dashboard");
@@ -46,7 +39,7 @@ export function BroadcastForm() {
     };
   }, [segment]);
 
-  // Any edit invalidates the test — you must preview what you're actually sending.
+  // Any edit invalidates the test - you must preview what you're actually sending.
   useEffect(() => {
     setTested(false);
     setConfirm("");
@@ -67,8 +60,8 @@ export function BroadcastForm() {
         return;
       }
       if (test) {
-        // Unlock either way — an admin with no subscription of their own must
-        // still be able to broadcast — but never claim delivery that did not
+        // Unlock either way - an admin with no subscription of their own must
+        // still be able to broadcast - but never claim delivery that did not
         // happen. notifyUser reports 0 rather than throwing.
         setTested(true);
         if (data.sent > 0) {
@@ -81,7 +74,7 @@ export function BroadcastForm() {
             "⚠ None of your own devices are registered, so there was nothing to deliver to. Open the Android app, or enable notifications in a browser, to preview. Sending is still unlocked.",
           );
         } else if (data.skipped === "vapid_unconfigured") {
-          setMsg("✕ Push is not configured on this deploy — no VAPID keys and no FCM.");
+          setMsg("✕ Push is not configured on this deploy: no VAPID keys and no FCM.");
           setTested(false);
         } else {
           setMsg(`⚠ Delivered to 0 of ${data.subscriptions} device(s). Sending is still unlocked.`);
@@ -104,12 +97,12 @@ export function BroadcastForm() {
 
   const canSend = tested && confirm.trim() === segment && !busy && title && body;
   const field =
-    "w-full rounded-tile bg-background px-3.5 py-2.5 t-body-sm border border-border outline-none focus:border-foreground/40";
+    "field-input";
 
   return (
-    <div className="rounded-card bg-card p-5 flex flex-col gap-4">
+    <div className="card p-5 flex flex-col gap-4">
       <div>
-        <div className="t-label-sm text-muted-foreground mb-2">Segment</div>
+        <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2">Segment</div>
         <div className="flex flex-wrap gap-2">
           {SEGMENTS.map((s) => (
             <button
@@ -117,24 +110,20 @@ export function BroadcastForm() {
               type="button"
               title={s.hint}
               onClick={() => setSegment(s.id)}
-              className={[
-                "rounded-pill px-3.5 py-2 t-body-sm font-bold",
-                segment === s.id
-                  ? "bg-[var(--pill)] text-[var(--pill-foreground)]"
-                  : "bg-tile text-muted-foreground hover:text-foreground",
-              ].join(" ")}
+              aria-pressed={segment === s.id}
+              className="chip-filter"
             >
               {s.label}
             </button>
           ))}
         </div>
-        <p className="t-body-sm text-muted-foreground mt-2">
+        <p className="text-[13px] leading-[18px] text-muted-foreground mt-2">
           {reach === null
             ? "Counting devices…"
-            : `${reach.total} device${reach.total === 1 ? "" : "s"} will receive this — ` +
+            : `${reach.total} device${reach.total === 1 ? "" : "s"} will receive this. ` +
               `${reach.android} Android app, ${reach.web} browser/PWA.`}
         </p>
-        <p className="t-body-sm text-muted-foreground mt-1">
+        <p className="text-[13px] leading-[18px] text-muted-foreground mt-1">
           Counts devices, not people: someone with the app and a laptop browser is reached twice.
           Only devices that granted notification permission appear here.
         </p>
@@ -179,7 +168,7 @@ export function BroadcastForm() {
         </Button>
       </div>
 
-      {msg && <p className="t-body-sm font-semibold">{msg}</p>}
+      {msg && <p className="text-[13px] leading-[18px] font-semibold">{msg}</p>}
     </div>
   );
 }

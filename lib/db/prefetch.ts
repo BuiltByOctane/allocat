@@ -17,7 +17,7 @@ import { DEBT_KEY } from "@/lib/hooks/useDebt";
 /**
  * Populates the React Query in-memory cache from IDB after hydration.
  * Uses fetchQuery (not prefetchQuery) so it ALWAYS re-runs after each
- * hydrateAllTables call — staleTime:Infinity would cause prefetchQuery
+ * hydrateAllTables call - staleTime:Infinity would cause prefetchQuery
  * to skip already-cached entries, serving stale data across page loads.
  */
 export async function prefetchAllQueries(qc: QueryClient): Promise<void> {
@@ -39,7 +39,7 @@ export async function prefetchAllQueries(qc: QueryClient): Promise<void> {
       },
     }),
 
-    // Budget (current month) — read-only: a passive prefetch must never create
+    // Budget (current month) - read-only: a passive prefetch must never create
     // a phantom zero-value budget row (mirrors useBudgetData's virtual-empty).
     qc.fetchQuery({
       queryKey: budgetKey(month, year),
@@ -48,7 +48,7 @@ export async function prefetchAllQueries(qc: QueryClient): Promise<void> {
         if (local) return local;
         const view = (await isHydrated("budgets")) ? null : await getBudgetView(month, year);
         if (view) return view;
-        return { id: "", month, year, totalBudget: 0, templateId: null, categories: [] };
+        return { id: "", month, year, totalBudget: 0, categories: [] };
       },
     }),
 

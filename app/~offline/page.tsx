@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BrandMark } from "@/components/brand/Brand";
+import { Icon } from "@/components/ui/Icon";
 
 export const dynamic = "force-static";
 
+/* Styles: .offline in app/kit/screens/doc.css (allocat-design/offline.html). */
 export default function OfflinePage() {
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
+    // Back online: reload automatically.
     const onOnline = () => {
       window.location.reload();
     };
@@ -21,43 +25,46 @@ export default function OfflinePage() {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-background text-foreground px-6">
-      <div className="max-w-sm w-full flex flex-col items-center text-center gap-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/paw.png"
-          alt="AlloCat"
-          width={72}
-          height={72}
-          className="opacity-90"
-        />
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-2xl font-semibold">You&apos;re offline</h1>
-          <p className="text-sm text-foreground/60 leading-relaxed">
-            AlloCat works offline once your data is loaded. This page wasn&apos;t cached
-            yet - try opening it again when you&apos;re back online, or head to a page
-            you&apos;ve already visited.
-          </p>
+    <main className="page doc offline">
+      <span className="chip chip--danger offline-status" role="status">
+        <span className="offline-status-dot" aria-hidden="true" />
+        No connection
+      </span>
+
+      <div className="offline-body">
+        <div className="offline-art" aria-hidden="true">
+          <BrandMark className="offline-mark" title="" />
+          <span className="offline-badge">
+            <Icon name="solar:cloud-cross-linear" />
+          </span>
         </div>
-        <div className="flex flex-col gap-3 w-full">
-          <button
-            onClick={handleRetry}
-            disabled={retrying}
-            className="w-full h-11 rounded-lg bg-foreground text-background font-medium text-sm disabled:opacity-50 transition-opacity"
-          >
-            {retrying ? "Retrying…" : "Retry"}
-          </button>
-          <button
-            onClick={() => (window.location.href = "/dashboard")}
-            className="w-full h-11 rounded-lg border border-foreground/15 text-sm font-medium hover:bg-foreground/5 transition-colors"
-          >
-            Go to dashboard
-          </button>
-        </div>
-        <p className="text-xs text-foreground/40 mt-2">
-          Your changes are saved locally and will sync automatically.
+        <h1 className="offline-title">You&apos;re offline</h1>
+        <p className="offline-text">
+          AlloCat works offline once your data is loaded. This page wasn&apos;t cached yet - try opening it again when
+          you&apos;re back online, or head to a page you&apos;ve already visited.
         </p>
       </div>
-    </div>
+
+      <div className="btn-stack">
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={handleRetry}
+          disabled={retrying}
+          aria-busy={retrying || undefined}
+        >
+          <Icon name="solar:refresh-linear" />
+          <span>{retrying ? "Retrying…" : "Retry"}</span>
+        </button>
+        <button type="button" className="btn btn--glass" onClick={() => (window.location.href = "/dashboard")}>
+          <Icon name="solar:home-2-linear" />
+          Go to dashboard
+        </button>
+      </div>
+      <p className="offline-sync">
+        <Icon name="solar:cloud-check-linear" />
+        <span>Your changes are saved locally and will sync automatically.</span>
+      </p>
+    </main>
   );
 }

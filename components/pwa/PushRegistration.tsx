@@ -4,8 +4,6 @@ import { useEffect, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { useRouter } from "next/navigation";
 import { recordNotification } from "@/lib/notify/history";
-import { inboxId, whatsNewIdFromUrl } from "@/lib/whats-new/format";
-import { addInboxed } from "@/lib/whats-new/local";
 
 /**
  * Registers the native Android shell with FCM.
@@ -54,7 +52,7 @@ type RemoteNotification = {
   data?: Record<string, unknown>;
 };
 
-/** Store a received admin broadcast in the same local inbox as app alerts. */
+/** Store a received admin broadcast in the local inbox (the Notifications section). */
 async function recordBroadcast(notification: RemoteNotification): Promise<void> {
   const data = notification.data ?? {};
   if (data.inbox !== "broadcast") return;
@@ -76,18 +74,9 @@ async function recordBroadcast(notification: RemoteNotification): Promise<void> 
       ? String(notification.id)
       : undefined;
 
-  // A "What's new" push shares the in-app inbox id so the reconciler dedupes it,
-  // and is remembered so a user-deleted entry isn't re-seeded on next open.
-  const entryId = whatsNewIdFromUrl(url);
-  if (entryId) {
-    await recordNotification({ id: inboxId(entryId), kind: "whats-new", title, body, url });
-    addInboxed([entryId]);
-    return;
-  }
-
   await recordNotification({
     ...(messageId ? { id: `fcm:${messageId}` } : {}),
-    kind: "other",
+    kind: "broadcast",
     title,
     body,
     url,
@@ -165,7 +154,7 @@ export function PushRegistration() {
               try {
                 stamp = localStorage.getItem(FCM_REGISTERED_KEY);
               } catch {
-                /* storage blocked — fall through and register */
+                /* storage blocked - fall through and register */
               }
               if (!shouldRegisterToken(stamp, t.value, version, day)) return;
 
@@ -177,7 +166,7 @@ export function PushRegistration() {
                   `${t.value}|${version}|${day}`,
                 );
               } catch {
-                /* storage blocked — we just re-register next launch */
+                /* storage blocked - we just re-register next launch */
               }
             } catch (err) {
               console.warn("[push] token registration failed:", err);

@@ -59,7 +59,7 @@ describe("reconcileInsertReplacement", () => {
 
   it("keeps the device-only SMS fields the server row cannot carry", () => {
     // raw_text / sender are never uploaded, so the INSERT response has them as
-    // null. Letting that null win erased the only copy on the device — and with
+    // null. Letting that null win erased the only copy on the device - and with
     // it the row's template signature, which "Not a transaction" needs.
     const local = {
       id: "temp_1",

@@ -168,7 +168,7 @@ describe("buildCarryPayload", () => {
     ]);
     return {
       budget: { id: "b-src", total_budget: 50000, template_id: "50-30-20", ...overrides },
-      categories: [c2, c1], // intentionally unordered — builder must sort by created_at
+      categories: [c2, c1], // intentionally unordered - builder must sort by created_at
       itemsByCategoryId: items,
     };
   }

@@ -8,6 +8,13 @@ type EnqueueFn = (
   item: Omit<SyncQueueItem, "id" | "retries" | "status" | "createdAt">,
 ) => Promise<void>;
 
+/** What logging a spend produced: the item's new numbers (null when the item
+ * was not in IDB) and the ledger row's id, which Undo deletes. */
+export interface QuickSpendOutcome {
+  result: QuickSpendResult | null;
+  txnId: string;
+}
+
 export interface QuickSpendResult {
   itemName: string;
   remaining: number;
@@ -32,13 +39,21 @@ async function resolveItemId(itemId: string): Promise<string> {
  * only in `id_map`. Both the read and the write therefore go through
  * `resolveItemId`, and a write that hit no row (swapped in between) re-reads.
  *
- * When the item is not in IDB at all the spend is only queued — never also
+ * When the item is not in IDB at all the spend is only queued - never also
  * sent directly, which used to apply it twice on the server.
  */
 export async function applyQuickSpend(
-  input: { itemId: string; amount: number; label?: string | null },
+  input: {
+    itemId: string;
+    amount: number;
+    label?: string | null;
+    /** Bill or statement date for the ledger row (default now). */
+    occurredAt?: string | null;
+    /** Shared by ledger rows written together (see manualLedger). */
+    groupId?: string | null;
+  },
   deps: { enqueue: EnqueueFn },
-): Promise<QuickSpendResult | null> {
+): Promise<QuickSpendOutcome> {
   const { amount, label } = input;
   const { enqueue } = deps;
   const db = getDB();
@@ -65,7 +80,7 @@ export async function applyQuickSpend(
       updated_at: new Date().toISOString(),
     });
     if (updated === 0) {
-      // Row swapped temp→real between the read and the write — re-read.
+      // Row swapped temp→real between the read and the write - re-read.
       itemId = await resolveItemId(input.itemId);
       continue;
     }
@@ -82,11 +97,18 @@ export async function applyQuickSpend(
     recordId: itemId,
     payload: { itemId, amount },
   });
-  // Ledger record only — the PAYMENT above already bumps actual_amount, so the
+  // Ledger record only - the PAYMENT above already bumps actual_amount, so the
   // manual transaction's server insert must NOT re-apply the spend.
-  await writeManualTransaction(
-    { budgetItemId: itemId, amount, currency, label: label ?? null },
+  const { txnId } = await writeManualTransaction(
+    {
+      budgetItemId: itemId,
+      amount,
+      currency,
+      label: label ?? null,
+      occurredAt: input.occurredAt ?? null,
+      groupId: input.groupId ?? null,
+    },
     { enqueue },
   );
-  return result;
+  return { result, txnId };
 }

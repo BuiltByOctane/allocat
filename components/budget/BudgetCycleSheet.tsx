@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { liveQuery } from "dexie";
 import { Drawer as DrawerPrimitive } from "vaul";
@@ -8,7 +9,6 @@ import {
   Drawer,
   DrawerContent,
   DrawerDescription,
-  DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,7 @@ import { forceRefreshTable } from "@/lib/db/hydrate";
 import { getStartDayChoiceIDB, getStoredPeriodsIDB } from "@/lib/budget/periodIDB";
 import {
   clampStartDay,
+  LAST_DAY,
   planStartDaySwitch,
   toISODate,
   type StoredBudgetPeriod,
@@ -32,7 +33,8 @@ import { pushSmsMirrorToNative } from "@/lib/sms/nativeMirror";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { track } from "@/lib/analytics/client";
 
-const DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
+// 1–28 plus 31 = "last day of the month" (lib/budget/period.ts LAST_DAY).
+const DAYS = [...Array.from({ length: 28 }, (_, i) => i + 1), LAST_DAY];
 /**
  * Best-effort pull of the rows the preview depends on, then read them from IDB.
  * Another device may have created budgets this one hasn't seen; the server's
@@ -56,7 +58,7 @@ function countQueued(): Promise<number> {
   return getDB().sync_queue.where("status").anyOf("pending", "processing").count();
 }
 
-const SYNC_BLOCK_COPY = "Syncing your changes — try again in a moment.";
+const SYNC_BLOCK_COPY = "Syncing your changes. Try again in a moment.";
 const OFFLINE_COPY = "You're offline. Connect to the internet to change your budget cycle.";
 
 interface BudgetCycleSheetProps {
@@ -73,7 +75,7 @@ interface BudgetCycleSheetProps {
   firstTime?: boolean;
   /**
    * Called once the day is stored and the current-period query has re-read
-   * IDB, right before `onClose` — the caller resumes what the pick gated.
+   * IDB, right before `onClose` - the caller resumes what the pick gated.
    */
   onSaved?: () => void;
 }
@@ -94,7 +96,7 @@ export function BudgetCycleSheet({
     if (!o) onClose();
   };
   const content = (
-    <DrawerContent className="max-h-[90dvh]">
+    <DrawerContent>
       <CycleSheetBody onClose={onClose} firstTime={firstTime} onSaved={onSaved} />
     </DrawerContent>
   );
@@ -155,7 +157,7 @@ function CycleSheetBody({
     };
   }, [firstTime, qc]);
 
-  // A queued op could target a budget the switch deletes — wait for the drain.
+  // A queued op could target a budget the switch deletes - wait for the drain.
   useEffect(() => {
     const sub = liveQuery(countQueued).subscribe({
       next: (n) => setSyncBusy(n > 0),
@@ -207,7 +209,7 @@ function CycleSheetBody({
         return;
       }
       // Deleted budgets cascade server-side; the id sweep removes them locally.
-      // The switch already succeeded — a failed pull is retried by the next
+      // The switch already succeeded - a failed pull is retried by the next
       // reconcile, so it must not surface as a failed save.
       await Promise.all([
         forceRefreshTable("profiles"),
@@ -223,8 +225,6 @@ function CycleSheetBody({
         PROFILE_KEY,
         DASHBOARD_KEY,
         ["budget"],
-        ["report-range"],
-        ["report-summary"],
         SMS_CATEGORIZED_KEY,
         ALLOCATE_PICKER_KEY,
       ]) {
@@ -244,14 +244,14 @@ function CycleSheetBody({
   let preview: ReactNode = null;
   if (!loaded) {
     preview = (
-      <div className="rounded-2xl bg-tile px-4 py-3 text-[12.5px] font-medium text-muted-foreground animate-pulse">
+      <div className="cycle-note is-loading">
         Checking your budgets…
       </div>
     );
   } else if (!plan && unchosen && selected !== null) {
     preview = (
-      <div className="rounded-2xl bg-tile px-4 py-3">
-        <p className="text-[12.5px] font-medium leading-snug text-foreground">
+      <div className="cycle-note">
+        <p>
           Your budgets will run {cycleRangeText(selected)}.
         </p>
       </div>
@@ -259,15 +259,15 @@ function CycleSheetBody({
   } else if (plan) {
     const cur = plan.current;
     preview = (
-      <div className="rounded-2xl bg-tile px-4 py-3 space-y-1.5">
-        <p className="text-[12.5px] font-medium leading-snug text-foreground">{switchPreviewText(plan)}</p>
+      <div className="cycle-note">
+        <p>{switchPreviewText(plan)}</p>
         {cur &&
           plan.deleteLabels.map((l) => (
             <p
               key={`${l.year}-${l.month}`}
-              className="flex items-start gap-1.5 text-[12px] font-semibold leading-snug text-neg"
+              className="cycle-warn"
             >
-              <span className="material-symbols-outlined text-[16px] leading-[18px]">warning</span>
+              <Icon name="solar:danger-triangle-linear" />
               {absorbedWarning(l, cur)}
             </p>
           ))}
@@ -276,18 +276,18 @@ function CycleSheetBody({
   }
 
   return (
-    <div className="flex flex-col overflow-y-auto overscroll-contain">
-      <DrawerHeader className="text-left">
+    <div className="cycle-sheet">
+      <div className="cycle-head">
         <DrawerTitle>{firstTime ? "When does your salary arrive?" : "Budget cycle"}</DrawerTitle>
         <DrawerDescription>
           {firstTime
             ? "Your budget will start on this day. You can change it later in Profile."
-            : "Pick the day each budget starts — usually your payday."}
+            : "Pick the day each budget starts, usually your payday."}
         </DrawerDescription>
-      </DrawerHeader>
+      </div>
 
-      <div className="px-4 pb-6 space-y-4">
-        <div className="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label="Budget start day">
+      <div className="cycle-body">
+        <div className="cycle-days" role="radiogroup" aria-label="Budget start day">
           {DAYS.map((d) => {
             const isSelected = d === selected;
             const isCurrent = d === current;
@@ -303,23 +303,10 @@ function CycleSheetBody({
                   setError(null);
                   setPicked(d);
                 }}
-                className={`relative flex aspect-square items-center justify-center rounded-[11px] text-[13px] font-bold transition-all active:scale-95 disabled:opacity-50 ${
-                  isSelected
-                    ? "bg-accent text-[var(--accent-ink)]"
-                    : isCurrent
-                      ? "bg-tile text-foreground ring-1 ring-foreground/40"
-                      : "bg-tile text-muted-foreground"
-                }`}
+                className={`cycle-day${isCurrent ? " is-current" : ""}${d === LAST_DAY ? " cycle-day--last" : ""}`}
+                aria-label={d === LAST_DAY ? "Last day of the month" : undefined}
               >
-                <span className="figure">{d}</span>
-                {isCurrent && (
-                  <span
-                    aria-hidden
-                    className={`absolute bottom-1 size-1 rounded-full ${
-                      isSelected ? "bg-[var(--accent-ink)]" : "bg-foreground"
-                    }`}
-                  />
-                )}
+                {d === LAST_DAY ? "Last day of month" : d}
               </button>
             );
           })}
@@ -327,13 +314,15 @@ function CycleSheetBody({
 
         {preview}
 
-        {syncBusy && canSave && (
-          <p className="text-[12px] font-medium text-muted-foreground">{SYNC_BLOCK_COPY}</p>
+        {syncBusy && canSave && <p className="section-footer">{SYNC_BLOCK_COPY}</p>}
+        {error && (
+          <p className="sheet-error" role="alert">
+            {error}
+          </p>
         )}
-        {error && <p className="text-[12px] font-semibold text-neg">{error}</p>}
 
         <Button
-          variant="lime"
+          variant="primary"
           block
           loading={saving}
           disabled={!canSave || syncBusy || saving}

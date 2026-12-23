@@ -1,0 +1,414 @@
+/* Voice log screen (allocat-design chat.html?mode=voice, voice-items.css):
+   orb, live transcript and the "picked up" items card / sheet. */
+@layer components {
+.voice-panel {
+  --voice-sheet-height: 340px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.voice-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--chat-top) 32px 16px;
+  text-align: center;
+  transition: padding-bottom 0.5s var(--ease-out);
+}
+
+.voice-panel.has-single-item .voice-stage {
+  padding-bottom: 112px;
+}
+
+.voice-panel.has-item-sheet .voice-stage {
+  padding-bottom: calc(var(--voice-sheet-height) + 16px);
+}
+
+.voice-status {
+  margin-top: 36px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.voice-transcript {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-width: 290px;
+  height: 66px;
+  overflow: hidden;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+/* Spoken-language picker under the orb. */
+.voice-lang-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-top: 16px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 100px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--fill-subtle);
+  cursor: pointer;
+}
+
+.voice-lang-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.voice-lang-check {
+  font-size: 22px;
+  color: var(--brand);
+}
+
+.voice-panel.has-speech .voice-transcript {
+  font-size: 17px;
+  color: var(--text);
+}
+
+/* ---------- Orb ---------- */
+
+.voice-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 190px;
+  height: 190px;
+  animation: orb-float 5s ease-in-out infinite;
+  transition: scale 0.4s var(--ease-out);
+}
+
+.voice-orb::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: var(--brand);
+  filter: blur(42px);
+  opacity: 0.45;
+  transform: translateY(20px);
+  animation: orb-glow 3s ease-in-out infinite;
+}
+
+.voice-orb-core {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    #fff 0%,
+    color-mix(in srgb, var(--brand) 35%, #fff) 22%,
+    var(--brand) 58%,
+    color-mix(in srgb, var(--brand) 60%, #0b1220) 100%
+  );
+  animation: orb-morph 9s ease-in-out infinite;
+}
+
+.voice-orb-core span {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+}
+
+.voice-orb-core span:first-child {
+  background: conic-gradient(
+    from 0deg,
+    transparent,
+    color-mix(in srgb, var(--brand) 40%, #7dd3fc) 20%,
+    transparent 42%,
+    color-mix(in srgb, var(--brand) 55%, #a78bfa) 70%,
+    transparent
+  );
+  filter: blur(16px);
+  opacity: 0.85;
+  animation: orb-spin 7s linear infinite;
+}
+
+.voice-orb-core span:last-child {
+  background: radial-gradient(circle at 68% 72%, rgba(255, 255, 255, 0.75), transparent 42%);
+  filter: blur(10px);
+  animation: orb-spin 11s linear infinite reverse;
+}
+
+.voice-panel.is-listening .voice-orb { scale: 1.08; }
+.voice-panel.is-listening .voice-orb::before { animation-duration: 1.2s; }
+.voice-panel.is-listening .voice-orb-core { animation-duration: 3s; }
+.voice-panel.is-listening .voice-orb-core span:first-child { animation-duration: 2.4s; }
+.voice-panel.is-listening .voice-orb-core span:last-child { animation-duration: 3.6s; }
+
+@keyframes orb-float {
+  0%, 100% { transform: translateY(-6px); }
+  50% { transform: translateY(8px); }
+}
+
+@keyframes orb-glow {
+  0%, 100% { opacity: 0.35; scale: 0.92; }
+  50% { opacity: 0.6; scale: 1.08; }
+}
+
+@keyframes orb-morph {
+  0%, 100% { border-radius: 50%; transform: scale(1); }
+  25% { border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%; transform: scale(1.04); }
+  50% { border-radius: 54% 46% 47% 53% / 46% 54% 48% 52%; transform: scale(0.97); }
+  75% { border-radius: 48% 52% 55% 45% / 54% 47% 53% 46%; transform: scale(1.03); }
+}
+
+@keyframes orb-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Picked-up items: single card, then a floating sheet ---------- */
+
+.voice-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  background: var(--backdrop);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.voice-panel.is-items-expanded .voice-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.voice-items {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: max(24px, var(--safe-bottom));
+  z-index: 22;
+}
+
+.voice-items[hidden],
+.voice-items:not(.is-sheet) .sheet-handle,
+.voice-items:not(.is-sheet) .voice-items-header {
+  display: none;
+}
+
+.voice-items.is-sheet {
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  height: var(--voice-sheet-height);
+  padding: 8px 18px max(22px, var(--safe-bottom));
+  border-radius: 38px;
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: var(--glass-thick-blur);
+  backdrop-filter: var(--glass-thick-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    0 -10px 40px -10px rgba(0, 0, 0, 0.3);
+  animation: sheet-in 0.42s var(--ease-out) both;
+  transition: height 0.45s var(--ease-out);
+}
+
+.voice-items.is-sheet.is-expanded {
+  height: calc(100% - var(--status-height) - 12px);
+}
+
+.voice-items-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  margin-bottom: 8px;
+}
+
+.voice-items-label {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.voice-item-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.voice-item-list::-webkit-scrollbar {
+  display: none;
+}
+
+.voice-row {
+  animation: voice-item-in 0.4s var(--ease-out) both;
+}
+
+@keyframes voice-item-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+.voice-row .row-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.voice-row.is-allocated .row-subtitle {
+  color: var(--positive-text);
+}
+
+.voice-row .row-subtitle .ic {
+  font-size: 14px;
+}
+
+.voice-row .btn--sm {
+  padding: 0 14px;
+}
+
+.voice-row .type-selector {
+  margin: -4px 16px 12px 68px;
+}
+
+.voice-row.is-allocated .type-selector {
+  display: none;
+}
+
+/* ---------- Need / Want / Saving / Other ---------- */
+
+.type-selector {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 100px;
+  background: var(--fill-subtle);
+}
+
+.type-option {
+  height: 30px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.type-option[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--raised);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+}
+
+.sheet .type-selector {
+  padding: 3px;
+}
+
+.sheet .type-option {
+  height: 34px;
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb,
+  .voice-orb::before,
+  .voice-orb-core,
+  .voice-orb-core span,
+  .voice-items,
+  .voice-row {
+    animation: none;
+  }
+
+  .voice-items.is-sheet {
+    transition: none;
+  }
+}
+
+/* ---------- App additions (not in the mockup) ---------- */
+
+/* The voice screen shares the chat shell; its header floats with no bar. */
+.chat-screen.is-voice .chat-header {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.voice-orb {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.voice-orb:disabled {
+  cursor: default;
+}
+
+.voice-orb:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 6px;
+  border-radius: 50%;
+}
+
+.voice-error {
+  max-width: 290px;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.voice-settings-btn {
+  margin-top: 12px;
+}
+
+/* "Make a budget first" / "Update the app" in place of the orb. */
+.voice-gate {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: var(--chat-top) 32px 32px;
+  text-align: center;
+}
+
+.voice-gate-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  font-size: 32px;
+  color: #fff;
+  background: var(--row-color);
+}
+
+.voice-gate-text {
+  max-width: 30ch;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--muted);
+}
+}

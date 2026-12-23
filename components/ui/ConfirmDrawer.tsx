@@ -27,45 +27,38 @@ export function ConfirmDrawer({
   return (
     <Drawer.Root repositionInputs={false} open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60 z-40" />
+        <Drawer.Overlay className="sheet-backdrop" />
         <Drawer.Content
           aria-describedby={description ? "confirm-description" : undefined}
-          className="fixed bottom-0 left-0 right-0 z-50 flex flex-col rounded-t-sheet bg-card px-5 pt-3 pb-safe focus:outline-none"
+          className="sheet"
         >
-          {/* Drag handle */}
-          <div className="flex justify-center pb-4 shrink-0">
-            <div className="w-9 h-1 bg-border rounded-full" />
-          </div>
-
-          {/* Title and Description */}
-          <div className="text-center mb-6">
-            <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground mb-2">
-              {title}
-            </Drawer.Title>
+          <div className="sheet-handle" aria-hidden />
+          <div className="text-center pt-1 pb-5">
+            <Drawer.Title className="sheet-title">{title}</Drawer.Title>
             {description && (
-              <p id="confirm-description" className="text-sm text-muted-foreground">
+              <p id="confirm-description" className="sheet-text mt-2">
                 {description}
               </p>
             )}
           </div>
-
-          {/* Actions */}
-          <div className="flex flex-col gap-3 pb-6">
+          <div className="btn-stack">
             <button
+              type="button"
               onClick={() => {
                 haptic.heavy();
                 onConfirm();
               }}
-              className="w-full py-3.5 bg-[var(--neg-dim)] text-neg font-bold rounded-pill active:scale-[0.98] transition-all hover:brightness-95"
+              className="btn btn--danger"
             >
               {confirmText}
             </button>
             <button
+              type="button"
               onClick={() => {
                 haptic.light();
                 onClose();
               }}
-              className="w-full py-3.5 bg-muted text-foreground font-semibold rounded-pill active:scale-[0.98] transition-all"
+              className="btn btn--gray"
             >
               {cancelText}
             </button>

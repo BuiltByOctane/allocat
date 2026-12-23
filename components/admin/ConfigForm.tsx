@@ -8,36 +8,36 @@ import type { AppFlags } from "@/lib/config/flags";
 
 const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
   ai_enabled: {
-    label: "AI chat",
-    hint: "Off returns 503 from /api/ai/chat. Use if OpenRouter spend runs away.",
+    label: "AI",
+    hint: "Off refuses the AI Planner chat, Voice log and Bill log. Use if Claude spend runs away.",
   },
   sms_enabled: {
     label: "SMS tracking",
     hint: "Off unmounts the SMS bridge: no live ingest, no queue drain, no rule mirror.",
   },
-  founding_offer_open: {
-    label: "Founding offer open",
-    hint: "Off stops new founding-member claims; Support page shows \"spots closed\". Existing members keep their crown.",
-  },
-  founding_banner_visible: {
-    label: "Founding banner on dashboard",
-    hint: "Off hides the slim dashboard banner. The offer stays claimable on the Support page while open.",
-  },
   daily_ai_messages: {
     label: "Daily AI messages",
-    hint: "Per-account ceiling, counted in Postgres.",
+    hint: "Unused: AI has no daily cap since AI became Premium (burst limits only). Kept so old configs still parse.",
   },
   analytics_enabled: {
     label: "Product analytics",
     hint: "Off stops PostHog capture + session replay on every client after its next flag fetch.",
   },
-  wrapped_open: {
-    label: "Wrapped 2026 open",
-    hint: "On shows the Wrapped card/row (Dec 4 – Jan 15 only) and opens /wrapped to everyone. Admins can always preview.",
+  voice_enabled: {
+    label: "Voice log",
+    hint: "Off shows \"Voice log is switched off\" in the AI tab and refuses new ElevenLabs sessions. Use if speech-to-text spend runs away.",
   },
-  festive_enabled: {
-    label: "Festive decorations",
-    hint: "Christmas theme: gold accent, emerald card + wreath, emerald dock with snow-capped red pill, card snow, Santa hat, drifting app backdrop. No date window — turn off here when the season ends. Users can also turn them off in Profile.",
+  bill_enabled: {
+    label: "Bill log",
+    hint: "Bill and statement upload in the AI tab. Off shows \"Bill log is switched off\" and refuses new reads.",
+  },
+  billing_enabled: {
+    label: "Premium sales",
+    hint: "On sells Premium and credit packs through Google Play in the Android app. Off shows Request access. Existing subscribers keep Premium either way.",
+  },
+  planner_enabled: {
+    label: "AI Planner",
+    hint: "The AI chat that reads the budget and proposes changes. Off refuses new chat messages.",
   },
 };
 
@@ -61,35 +61,33 @@ export function ConfigForm({
         updateMessage: message,
         flags,
       });
-      setMsg("error" in res ? `✕ ${res.error}` : "✓ Saved — live within 60s");
+      setMsg("error" in res ? `✕ ${res.error}` : "✓ Saved. Live within 60s");
       if (!("error" in res)) router.refresh();
     });
   };
 
   const field =
-    "rounded-tile bg-background px-3.5 py-2.5 t-body-sm border border-border outline-none focus:border-foreground/40";
+    "field-input";
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-card bg-card p-5 flex flex-col gap-3">
-        <h2 className="t-label text-muted-foreground">Kill switches</h2>
+      <section className="card p-5 flex flex-col gap-3">
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Kill switches</h2>
         {(Object.keys(FLAG_COPY) as Array<keyof AppFlags>).map((key) => {
           const copy = FLAG_COPY[key];
           const value = flags[key];
           return (
             <div key={key} className="flex items-start justify-between gap-4 border-t border-border pt-3 first:border-0 first:pt-0">
               <div className="min-w-0">
-                <div className="t-body-sm font-semibold">{copy.label}</div>
-                <p className="t-body-sm text-muted-foreground">{copy.hint}</p>
+                <div className="text-[13px] leading-[18px] font-semibold">{copy.label}</div>
+                <p className="text-[13px] leading-[18px] text-muted-foreground">{copy.hint}</p>
               </div>
               {typeof value === "boolean" ? (
                 <button
                   type="button"
                   onClick={() => setFlags((f) => ({ ...f, [key]: !value }))}
-                  className={[
-                    "shrink-0 rounded-pill px-3.5 py-2 t-body-sm font-bold",
-                    value ? "bg-accent text-[var(--accent-ink)]" : "bg-[var(--neg-dim)] text-neg",
-                  ].join(" ")}
+                  aria-pressed={value}
+                  className={`shrink-0 btn btn--sm ${value ? "btn--tinted" : "btn--danger-tinted"}`}
                 >
                   {value ? "On" : "Off"}
                 </button>
@@ -109,9 +107,9 @@ export function ConfigForm({
         })}
       </section>
 
-      <section className="rounded-card bg-card p-5 flex flex-col gap-3">
-        <h2 className="t-label text-muted-foreground">Android force-update</h2>
-        <p className="t-body-sm text-muted-foreground">
+      <section className="card p-5 flex flex-col gap-3">
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Android force-update</h2>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           Builds with a lower <span className="font-mono">versionCode</span> are hard-blocked by
           ForceUpdateGate. Set to 0 to disable.
         </p>
@@ -135,7 +133,7 @@ export function ConfigForm({
         <Button variant="lime" disabled={pending} loading={pending} onClick={save}>
           Save config
         </Button>
-        {msg && <span className="t-body-sm font-semibold">{msg}</span>}
+        {msg && <span className="text-[13px] leading-[18px] font-semibold">{msg}</span>}
       </div>
     </div>
   );

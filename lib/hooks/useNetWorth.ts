@@ -21,7 +21,7 @@ export async function getNetWorthFromIDB() {
     if (debtCount === 0 && !(await isHydrated("assets", "debts"))) return null;
   }
 
-  // Independent reads — batch in parallel.
+  // Independent reads - batch in parallel.
   const [categories, debts, history] = await Promise.all([
     db.asset_categories.toArray(),
     db.debts.toArray(),
@@ -194,7 +194,7 @@ export function useUpdateAsset() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: NET_WORTH_KEY });
-      // is_goal/target_amount changes surface on Dashboard + Goals — refresh both.
+      // is_goal/target_amount changes surface on Dashboard + Goals - refresh both.
       // ["goals"] used as a literal to avoid a useGoals↔useNetWorth import cycle.
       qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
       qc.invalidateQueries({ queryKey: ["goals"] });

@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
  *   Authorization: Bearer alc_…        (the user's shortcut key)
  *   { "text": "<the SMS>", "v": 1 }
  *
- * The key is the ONLY identity — no cookie, and a user id in the body is never
+ * The key is the ONLY identity - no cookie, and a user id in the body is never
  * read. The text is parsed in memory with the same parser as Android and
  * discarded; only the extracted fields and one-way hashes are stored.
  *
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     ]);
     return reply(pendingReply(result, reachedIosDevice(push.deliveredUserAgents)));
   } catch (err) {
-    // Never log the request body — it is the user's bank SMS.
+    // Never log the request body - it is the user's bank SMS.
     console.warn("[shortcut/sms] ingest failed:", err instanceof Error ? err.message : err);
     return reply({ status: "error" });
   }

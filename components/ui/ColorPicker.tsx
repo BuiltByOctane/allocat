@@ -20,36 +20,27 @@ export function ColorPicker({ value, onChange, className = "" }: ColorPickerProp
   };
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <div className={`color-picker ${className}`} role="group" aria-label="Colour">
       <button
         type="button"
         onClick={() => select(null)}
         aria-label="Automatic color"
         aria-pressed={value === null}
-        className={`h-7 px-2 rounded-full t-label-sm border transition-colors ${
-          value === null
-            ? "border-foreground text-foreground"
-            : "border-border text-muted-foreground hover:border-foreground/40"
-        }`}
+        className="chip-filter"
       >
         Auto
       </button>
-      {CAT_KEYS.map((key) => {
-        const active = value === key;
-        return (
-          <button
-            key={key}
-            type="button"
-            onClick={() => select(key)}
-            aria-label={`Color ${key}`}
-            aria-pressed={active}
-            className={`size-7 rounded-full transition-transform active:scale-90 ${
-              active ? "ring-2 ring-offset-2 ring-offset-card ring-foreground" : ""
-            }`}
-            style={{ background: catVar(key) }}
-          />
-        );
-      })}
+      {CAT_KEYS.map((key) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => select(key)}
+          aria-label={`Color ${key}`}
+          aria-pressed={value === key}
+          className="color-swatch"
+          style={{ background: catVar(key) }}
+        />
+      ))}
     </div>
   );
 }

@@ -4,7 +4,7 @@
  * `crypto.getRandomValues` (allowed on insecure origins), then Math.random.
  */
 
-/** Always generates locally — never touches crypto.randomUUID (avoids recursion). */
+/** Always generates locally - never touches crypto.randomUUID (avoids recursion). */
 function generateUUID(): string {
   const c = globalThis.crypto;
   if (c?.getRandomValues) {
@@ -31,7 +31,7 @@ export function randomUUID(): string {
 /**
  * Polyfill `crypto.randomUUID` when missing (insecure-origin WebView) so the
  * rest of the app's hooks, which call it directly, work over an http LAN URL.
- * Points at the local generator — NOT randomUUID() — to avoid self-recursion.
+ * Points at the local generator - NOT randomUUID() - to avoid self-recursion.
  */
 export function installRandomUUIDPolyfill(): void {
   try {
@@ -40,6 +40,6 @@ export function installRandomUUIDPolyfill(): void {
       c.randomUUID = generateUUID as () => `${string}-${string}-${string}-${string}-${string}`;
     }
   } catch {
-    /* crypto frozen — our own code uses randomUUID() directly anyway */
+    /* crypto frozen - our own code uses randomUUID() directly anyway */
   }
 }

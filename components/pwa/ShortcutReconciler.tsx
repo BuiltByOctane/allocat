@@ -36,7 +36,7 @@ function shortcutEnabled(): boolean {
  * has no cookie session, so it cannot run the spend cascade). When the app
  * opens or returns to the foreground this pulls them into IDB and runs
  * `reapplyRulesToPending`, which allocates every row matching a learned
- * merchant rule and enqueues the CATEGORIZE — the same outcome Android gets for
+ * merchant rule and enqueues the CATEGORIZE - the same outcome Android gets for
  * SMS that arrived while the app was closed.
  *
  * The SyncProvider's own foreground refresh is skipped within 5 minutes of the

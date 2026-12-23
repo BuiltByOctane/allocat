@@ -25,7 +25,7 @@ export default async function AdminGrowthPage({
 
   // Landing views → Play clicks → installs → signups → onboarded → still active.
   // Each stage is measured independently, so the ratios are directional rather
-  // than a true cohort funnel — worth remembering before reading too much in.
+  // than a true cohort funnel - worth remembering before reading too much in.
   const windowInstalls = series.reduce((a, d) => a + d.installs, 0);
   const funnel = [
     { label: "Landing views", value: series.length ? o.landing.views_7d : 0, note: "last 7d" },
@@ -37,19 +37,14 @@ export default async function AdminGrowthPage({
   ];
   const funnelMax = Math.max(1, ...funnel.map((f) => f.value));
 
-  const tab = (d: number) =>
-    [
-      "rounded-pill px-3.5 py-2 t-body-sm font-bold",
-      days === d ? "bg-[var(--pill)] text-[var(--pill-foreground)]" : "bg-card text-muted-foreground",
-    ].join(" ");
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/admin/growth?days=30" className={tab(30)}>
+        <Link href="/admin/growth?days=30" className="chip-filter" aria-current={days === 30 ? "page" : undefined}>
           30 days
         </Link>
-        <Link href="/admin/growth?days=90" className={tab(90)}>
+        <Link href="/admin/growth?days=90" className="chip-filter" aria-current={days === 90 ? "page" : undefined}>
           90 days
         </Link>
         <div className="ml-auto">
@@ -58,35 +53,35 @@ export default async function AdminGrowthPage({
       </div>
 
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">Funnel</h2>
-        <div className="rounded-card bg-card p-5 flex flex-col gap-3">
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Funnel</h2>
+        <div className="card p-5 flex flex-col gap-3">
           {funnel.map((f) => (
             <div key={f.label} className="flex items-center gap-3">
-              <div className="w-[110px] shrink-0 t-body-sm text-muted-foreground">{f.label}</div>
-              <div className="flex-1 h-6 rounded-tile bg-tile overflow-hidden">
+              <div className="w-[110px] shrink-0 text-[13px] leading-[18px] text-muted-foreground">{f.label}</div>
+              <div className="flex-1 h-6 rounded-[var(--r-tile)] bg-[var(--fill-subtle)] overflow-hidden">
                 <div
-                  className="h-full bg-accent"
+                  className="h-full bg-[var(--brand)]"
                   style={{ width: `${Math.max(2, (f.value / funnelMax) * 100)}%` }}
                 />
               </div>
               <div className="w-[110px] shrink-0 text-right">
-                <span className="font-mono t-body-sm font-bold">{num(f.value)}</span>{" "}
-                <span className="t-body-sm text-muted-foreground">{f.note}</span>
+                <span className="font-mono text-[13px] leading-[18px] font-bold">{num(f.value)}</span>{" "}
+                <span className="text-[13px] leading-[18px] text-muted-foreground">{f.note}</span>
               </div>
             </div>
           ))}
-          <p className="t-body-sm text-muted-foreground">
-            Stages are measured independently over different windows — read them as directional,
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
+            Stages are measured independently over different windows, so read them as directional,
             not as one cohort walking through.
           </p>
         </div>
       </section>
 
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">Play installs</h2>
-        <div className="rounded-card bg-card p-5">
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Play installs</h2>
+        <div className="card p-5">
           {installs.length === 0 ? (
-            <p className="t-body-sm text-muted-foreground">
+            <p className="text-[13px] leading-[18px] text-muted-foreground">
               Nothing synced yet. Set <span className="font-mono">PLAY_SA_JSON_B64</span> and{" "}
               <span className="font-mono">PLAY_BUCKET</span>, then hit Sync now.
             </p>
@@ -94,20 +89,20 @@ export default async function AdminGrowthPage({
             <>
               <div className="flex flex-wrap gap-6 mb-3">
                 <div>
-                  <div className="t-label-sm text-muted-foreground">Active devices</div>
+                  <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Active devices</div>
                   <div className="figure text-[22px] font-mono">
                     {num(o.installs.active_devices ?? null)}
                   </div>
                 </div>
                 <div>
-                  <div className="t-label-sm text-muted-foreground">Total user installs</div>
+                  <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Total user installs</div>
                   <div className="figure text-[22px] font-mono">
                     {num(o.installs.total_users ?? null)}
                   </div>
                 </div>
                 <div>
-                  <div className="t-label-sm text-muted-foreground">Last sync</div>
-                  <div className="t-body-sm">{ago(o.installs.synced_at)}</div>
+                  <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Last sync</div>
+                  <div className="text-[13px] leading-[18px]">{ago(o.installs.synced_at)}</div>
                 </div>
               </div>
               <BarSeries
@@ -117,7 +112,7 @@ export default async function AdminGrowthPage({
                   down: i.daily_device_uninstalls ?? 0,
                 }))}
               />
-              <p className="t-body-sm text-muted-foreground mt-2">
+              <p className="text-[13px] leading-[18px] text-muted-foreground mt-2">
                 Green installs, red uninstalls. Play lags ~1 day and the current month&apos;s report
                 is partial.
               </p>
@@ -127,22 +122,22 @@ export default async function AdminGrowthPage({
       </section>
 
       <section className="grid md:grid-cols-3 gap-2.5">
-        <div className="rounded-stat bg-card p-4">
-          <div className="t-label-sm text-muted-foreground mb-1">Signups</div>
+        <div className="card p-4">
+          <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Signups</div>
           <Sparkline values={series.map((d) => d.signups)} height={48} />
         </div>
-        <div className="rounded-stat bg-card p-4">
-          <div className="t-label-sm text-muted-foreground mb-1">Active</div>
-          <Sparkline values={series.map((d) => d.active_users)} height={48} stroke="var(--info)" />
+        <div className="card p-4">
+          <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Active</div>
+          <Sparkline values={series.map((d) => d.active_users)} height={48} stroke="var(--brand)" />
         </div>
-        <div className="rounded-stat bg-card p-4">
-          <div className="t-label-sm text-muted-foreground mb-1">AI messages</div>
+        <div className="card p-4">
+          <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">AI messages</div>
           <Sparkline values={series.map((d) => d.ai_messages)} height={48} stroke="var(--cat-4)" />
         </div>
       </section>
 
       <section>
-        <h2 className="t-label text-muted-foreground mb-2.5">Feature adoption</h2>
+        <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Feature adoption</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Tile
             label="SMS users"
@@ -161,11 +156,11 @@ export default async function AdminGrowthPage({
           />
           <Tile label="Push opt-in" value={`${usage.push_optin_pct}%`} sub={`${num(usage.debts)} debts tracked`} />
         </div>
-        <div className="rounded-stat bg-card p-4 mt-2.5">
-          <div className="t-label-sm text-muted-foreground mb-2">By currency</div>
+        <div className="card p-4 mt-2.5">
+          <div className="text-[11px] leading-[14px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2">By currency</div>
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(usage.by_currency).map(([k, v]) => (
-              <span key={k} className="rounded-pill bg-tile px-2.5 py-1 t-body-sm font-mono">
+              <span key={k} className="chip chip--neutral font-mono">
                 {k} {v}
               </span>
             ))}

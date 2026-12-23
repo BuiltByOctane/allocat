@@ -11,7 +11,7 @@ const SOURCES = new Set(["cta", "home_section"]);
 const PLATFORMS = new Set(["ios", "android", "desktop"]);
 
 // Deliberately loose: one @, a dot in the domain, no spaces. Real validation is
-// the launch email bouncing — a strict regex only rejects valid addresses.
+// the launch email bouncing - a strict regex only rejects valid addresses.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type WaitlistInput =

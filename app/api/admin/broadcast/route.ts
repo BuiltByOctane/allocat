@@ -22,7 +22,7 @@ export async function GET(req: Request) {
 }
 
 /**
- * POST — send a campaign.
+ * POST - send a campaign.
  *
  * `test: true` sends only to the calling admin's own devices and records
  * nothing; the UI requires a test before it enables the real send.
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     // here would tell the admin "sent" when nothing left the building.
     const web = await notifyUser(admin.id, notification);
 
-    // The admin's own phone is reached over FCM, not web push — testing only
+    // The admin's own phone is reached over FCM, not web push - testing only
     // the web leg would keep saying "0 devices" for someone holding the app.
     let android = { tokens: 0, sent: 0, failed: 0, pruned: 0 };
     if (isFcmConfigured()) {

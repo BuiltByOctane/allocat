@@ -50,7 +50,7 @@ export function resolveRuleItemId(
   ctx: RuleResolutionContext,
 ): string | null {
   // Legacy rule (no durable key): only safe when its cached item is in THIS
-  // budget — preserves today's same-month behaviour without ever charging a
+  // budget - preserves today's same-month behaviour without ever charging a
   // stale item from another month.
   if (!rule.template_id || !rule.template_item_id) {
     if (!rule.budget_item_id) return null;

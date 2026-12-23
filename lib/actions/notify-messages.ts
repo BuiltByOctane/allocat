@@ -3,7 +3,7 @@
 /**
  * AI overspend message with static fallback.
  *
- * `generateOverspendMessage(d)` calls OpenRouter and returns a NotifMessage, or
+ * `generateOverspendMessage(d)` calls Claude (Premium only) and returns a NotifMessage, or
  * null on ANY failure (no key, unauthenticated, network error, bad output, timeout).
  *
  * `resolveOverspendMessage(ctx)` is what server call sites use: AI when available,
@@ -11,11 +11,13 @@
  */
 
 import { getAuthedUser } from "@/lib/supabase/server";
-import { openRouterChat } from "@/lib/server/openrouter";
+import { askClaudeJson } from "@/lib/server/claude";
+import { getAiAccess } from "@/lib/server/aiAccess";
 import {
   OVERSPEND_SYSTEM,
   buildOverspendPrompt,
-  parseOverspendResponse,
+  parseOverspendContent,
+  OVERSPEND_SCHEMA,
   toDerived,
   type OverspendDerived,
 } from "@/lib/ai/overspendPrompt";
@@ -25,39 +27,31 @@ import {
   type NotifMessage,
 } from "@/lib/notify/messages";
 
-// NOTE: this file is "use server" — every EXPORT must be an async function.
+// NOTE: this file is "use server" - every EXPORT must be an async function.
 // Pure helpers (toDerived) live in lib/ai/overspendPrompt.ts; module-local
-// non-exported helpers (timeout, constants) are allowed.
-const AI_TIMEOUT_MS = 1500;
-
-function timeout<T>(ms: number): Promise<T> {
-  return new Promise((_, reject) =>
-    setTimeout(() => reject(new Error("ai-timeout")), ms),
-  );
-}
+// non-exported helpers (constants) are allowed.
+/** Claude at low effort needs a few seconds; past this the static message is used. */
+const AI_TIMEOUT_MS = 4000;
 
 export async function generateOverspendMessage(
   d: OverspendDerived,
 ): Promise<NotifMessage | null> {
   try {
-    if (!process.env.OPENROUTER_API_KEY) return null;
     const user = await getAuthedUser();
     if (!user) return null;
+    // AI is Premium (spec 2026-12-21); everyone else gets the static pool message.
+    if (!(await getAiAccess(user.id)).premium) return null;
 
-    // openRouterChat returns a raw Response (see lib/server/openrouter.ts).
-    // Mirror generateWeeklyInsight: check res.ok, then parse the envelope.
-    const res = await Promise.race([
-      openRouterChat({
-        json: true,
-        messages: [
-          { role: "system", content: OVERSPEND_SYSTEM },
-          { role: "user", content: buildOverspendPrompt(d) },
-        ],
-      }),
-      timeout<Response>(AI_TIMEOUT_MS),
-    ]);
-    if (!res.ok) return null;
-    return parseOverspendResponse(await res.json());
+    const text = await askClaudeJson({
+      feature: "notify",
+      system: OVERSPEND_SYSTEM,
+      user: buildOverspendPrompt(d),
+      schema: OVERSPEND_SCHEMA,
+      effort: "low",
+      maxTokens: 400,
+      timeoutMs: AI_TIMEOUT_MS,
+    });
+    return text ? parseOverspendContent(text) : null;
   } catch {
     return null; // ANY failure → null → caller uses static
   }

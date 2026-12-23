@@ -1,86 +1,65 @@
 "use client";
 
-import DashboardPage from "@/components/dashboard/DashboardPage";
-import FirstRunChecklist, { useFirstRun } from "@/components/dashboard/FirstRunChecklist";
-import Link from "next/link";
+import DashboardPage, { HomeHead } from "@/components/dashboard/DashboardPage";
+import { Empty, Page } from "@/components/kit";
 import { useDashboardData } from "@/lib/hooks/useDashboard";
-import AIOverlay from "@/components/ai/AIOverlay";
-import { useTour } from "@/lib/tour/useTour";
-import { useTourDriver } from "@/lib/tour/useTourDriver";
-import { mockDashboardData } from "@/lib/tour/mockData";
 
 function DashboardSkeleton() {
   return (
-    <div className="animate-pulse px-4 py-8 space-y-6">
-      <div className="flex items-center justify-between px-2 mb-10">
-        <div className="h-6 bg-muted rounded w-24" />
-        <div className="size-10 bg-muted rounded-full" />
+    <Page tabbed className="home home-skeleton">
+      <div className="page-head" aria-hidden>
+        <span className="skel" style={{ width: 180, height: 34 }} />
+        <span className="skel" style={{ width: 40, height: 40, borderRadius: 20 }} />
       </div>
-      <div className="bg-card rounded-xl p-6 border border-border space-y-4">
-        <div className="h-3 bg-muted rounded w-1/4" />
-        <div className="h-10 bg-muted rounded w-1/2" />
-        <div className="h-2 bg-muted rounded w-full" />
-      </div>
-      <div className="space-y-3">
-        <div className="h-4 bg-muted rounded w-1/4 mb-4" />
-        <div className="h-36 bg-card rounded-xl border border-border w-full" />
-      </div>
-      <div className="space-y-3">
-        <div className="h-4 bg-muted rounded w-1/4 mb-4" />
-        <div className="h-20 bg-card rounded-xl border border-border w-full" />
-        <div className="h-20 bg-card rounded-xl border border-border w-full" />
-      </div>
-    </div>
+      <section className="section" aria-busy="true" aria-label="Loading">
+        <div className="card">
+          <div className="flex justify-between">
+            <span className="skel" style={{ width: 110, height: 36 }} />
+            <span className="skel" style={{ width: 70, height: 36 }} />
+          </div>
+          <span className="skel skel-gauge" />
+          <div className="flex justify-between">
+            <span className="skel" style={{ width: 90, height: 36 }} />
+            <span className="skel" style={{ width: 90, height: 36 }} />
+          </div>
+        </div>
+      </section>
+      <section className="section home-log">
+        <div className="card quick-log">
+          <span className="skel" style={{ height: 52, borderRadius: 14 }} />
+          <div className="mt-3.5 flex justify-between">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="skel" style={{ width: 60, height: 88, borderRadius: 19 }} />
+            ))}
+          </div>
+        </div>
+      </section>
+    </Page>
   );
 }
 
 export default function Dashboard() {
-  const { data, isLoading, isError } = useDashboardData();
-  const tour = useTour();
-  const tourActive = tour.isPageTourActive("dashboard");
-  useTourDriver("dashboard");
-  const firstRun = useFirstRun(data);
+  const { data, isLoading, isError, refetch } = useDashboardData();
 
-  if (isLoading && !tourActive) return <DashboardSkeleton />;
+  if (isLoading) return <DashboardSkeleton />;
 
-  if (isError || (!data && !tourActive)) {
+  if (isError || (!data)) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-4 px-6">
-        <p className="text-sm text-muted-foreground">Failed to load dashboard</p>
-      </div>
+      <Page tabbed className="home">
+        <HomeHead />
+        <section className="section">
+          <Empty
+            icon="solar:cloud-cross-bold"
+            title="Couldn't load Home"
+            text="Check your connection and try again."
+            action={{ label: "Try again", onClick: () => void refetch() }}
+          />
+        </section>
+      </Page>
     );
   }
 
-  const displayData = tourActive ? mockDashboardData : data!;
+  const displayData = data!;
 
-  // While the setup guide is active, show ONLY the guide (not the dashboard
-  // underneath) until the user finishes every step or dismisses it.
-  if (!tourActive && firstRun.visible) {
-    return (
-      <div className="px-6">
-        <header className="flex items-center justify-between pt-10 pb-4">
-          <h1 className="text-xl font-bold tracking-tight text-foreground">AlloCat</h1>
-          <Link
-            href="/profile"
-            className="flex items-center justify-center size-10 rounded-full bg-muted"
-          >
-            <span className="material-symbols-outlined text-[22px]">account_circle</span>
-          </Link>
-        </header>
-        <FirstRunChecklist
-          items={firstRun.items}
-          doneCount={firstRun.doneCount}
-          onDismiss={firstRun.dismiss}
-        />
-        <AIOverlay />
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <DashboardPage data={displayData} />
-      <AIOverlay />
-    </>
-  );
+  return <DashboardPage data={displayData} />;
 }

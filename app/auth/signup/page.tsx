@@ -1,27 +1,47 @@
 "use client";
 
 import { useState } from "react";
-import { OAuthButtons } from "@/components/auth/OAuthButtons";
-import { AuthShell, AuthField, authInputClass } from "@/components/auth/AuthShell";
+import { useRouter } from "next/navigation";
 import { signup } from "@/lib/actions/auth";
 import { useHaptic } from "@/lib/hooks/useHaptic";
-import { Button } from "@/components/ui/Button";
+import { setPendingVerify } from "@/lib/auth/pendingVerify";
+import { OAuthButtons } from "@/components/auth/OAuthButtons";
+import {
+  AuthShell,
+  AuthField,
+  AuthError,
+  AuthSubmit,
+  AuthDivider,
+  PasswordField,
+} from "@/components/auth/AuthShell";
+
+const FORM_ID = "signup-form";
 
 export default function SignupPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const haptic = useHaptic();
+  const router = useRouter();
+
+  function showError(message: string) {
+    setErrorMsg(message);
+    setAttempt((n) => n + 1);
+  }
 
   async function handleSubmit(formData: FormData) {
     haptic.light();
     setIsPending(true);
     setErrorMsg(null);
     const res = await signup(formData);
-    if (res?.error) {
+    if (res && "error" in res) {
       haptic.error();
-      setErrorMsg(res.error);
+      showError(res.error);
       setIsPending(false);
+    } else if (res && "verifyEmail" in res) {
+      // Code emailed, nobody signed in yet: the code page takes over.
+      setPendingVerify(res.verifyEmail, String(formData.get("password") ?? ""));
+      router.push("/auth/verify");
     } else {
       haptic.success();
     }
@@ -29,96 +49,62 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      eyebrow="Create account"
       title="Start tracking"
       subtitle="Take control of your finances in minutes - no spreadsheets required."
       switchPrompt="Already have an account?"
       switchHref="/auth/login"
       switchCta="Sign in"
-      footer={
-        <form id="signup-form" action={handleSubmit} className="flex flex-col gap-3">
-          <Button
-            type="submit"
-            variant="lime"
-            block
-            loading={isPending}
-            className="h-[52px] text-[15px]"
-          >
-            {isPending ? "Creating account…" : "Create account"}
-          </Button>
-
-          <div className="my-1 flex items-center gap-3">
-            <div className="h-px flex-1 bg-border" />
-            <span className="t-label text-muted-foreground">or continue with</span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
-
-          <OAuthButtons />
-        </form>
+      actions={
+        <>
+          <AuthSubmit
+            form={FORM_ID}
+            pending={isPending}
+            idleLabel="Create account"
+            busyLabel="Creating account…"
+          />
+          <AuthDivider />
+          <OAuthButtons onStart={() => setErrorMsg(null)} onError={showError} />
+        </>
       }
     >
-      <div className="flex flex-col gap-5">
-        {errorMsg && (
-          <div className="rounded-2xl border border-neg/30 bg-neg/5 px-4 py-3 text-sm font-medium text-neg">
-            {errorMsg}
-          </div>
-        )}
+      <form className="auth-form" id={FORM_ID} action={handleSubmit} aria-label="Create account">
+        <AuthError message={errorMsg} attempt={attempt} />
 
-        <AuthField label="Full name">
+        <AuthField label="Full name" htmlFor="signup-name" icon="solar:user-rounded-linear">
           <input
-            form="signup-form"
+            className="field-input"
+            id="signup-name"
             name="full_name"
             type="text"
             required
             autoComplete="name"
-            className={authInputClass}
-            placeholder="John Doe"
+            placeholder="Full name"
           />
         </AuthField>
 
-        <AuthField label="Email address">
+        <AuthField label="Email address" htmlFor="signup-email" icon="solar:letter-linear">
           <input
-            form="signup-form"
+            className="field-input"
+            id="signup-email"
             name="email"
             type="email"
             required
             autoComplete="email"
             inputMode="email"
-            className={authInputClass}
-            placeholder="name@example.com"
+            placeholder="Email"
           />
         </AuthField>
 
-        <div className="flex flex-col gap-2">
-          <span className="t-label text-muted-foreground">Password</span>
-          <div className="flex items-stretch rounded-2xl border border-border bg-card transition-colors focus-within:border-[var(--accent-strong)] focus-within:ring-2 focus-within:ring-[var(--accent)]/40">
-            <input
-              form="signup-form"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={6}
-              autoComplete="new-password"
-              className="flex-1 rounded-2xl bg-transparent px-4 py-3.5 text-[15px] font-medium text-foreground placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
-              placeholder="Create a secure password"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                haptic.light();
-                setShowPassword(!showPassword);
-              }}
-              className="px-4 text-muted-foreground transition-colors hover:text-foreground"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              <span className="material-symbols-outlined text-[22px]">
-                {showPassword ? "visibility_off" : "visibility"}
-              </span>
-            </button>
-          </div>
-          <span className="t-label text-muted-foreground">Min 6 characters</span>
-        </div>
-      </div>
+        <PasswordField
+          id="signup-password"
+          form={FORM_ID}
+          label="Password"
+          autoComplete="new-password"
+          placeholder="Password"
+          minLength={6}
+          hint="At least 6 characters."
+        />
+      </form>
     </AuthShell>
   );
 }

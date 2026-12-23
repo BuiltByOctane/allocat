@@ -1,5 +1,5 @@
 /**
- * iPhone shortcut keys — the pure part (no Supabase, no Next).
+ * iPhone shortcut keys - the pure part (no Supabase, no Next).
  *
  * A key is `alc_` + 32 random bytes (base64url). Only its SHA-256 hash is
  * stored (`shortcut_keys.key_hash`), so a database leak does not leak working

@@ -1,0 +1,866 @@
+/* Home - budget gauge card, quick-log card, "to sort" pill, log-spend sheet,
+   split parts and the item picker. Ported from allocat-design/home.css and
+   item-picker.css; everything else comes from ui.css. */
+@layer components {
+/* ---------- Page head ---------- */
+
+.home-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Budget gauge card ---------- */
+
+.home-hero {
+  position: relative;
+}
+
+.home-pace-note.callout {
+  margin: 0 0 12px;
+}
+
+.home-budget {
+  --status: var(--positive);
+  padding: 16px 18px;
+}
+
+.home-budget.is-fast {
+  --status: var(--warning);
+}
+
+.home-budget.is-over {
+  --status: var(--danger);
+}
+
+.home-budget.is-over .home-left {
+  color: var(--danger);
+}
+
+.home-budget-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-budget-row > div {
+  min-width: 0;
+}
+
+.home-budget-end {
+  text-align: right;
+}
+
+.home-budget-key {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.home-budget-val {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.home-gauge {
+  position: relative;
+  margin: 6px auto 4px;
+  max-width: 268px;
+}
+
+.home-gauge-arc {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.home-gauge-track,
+.home-gauge-fill {
+  fill: none;
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+.home-gauge-track {
+  stroke: var(--fill-subtle);
+}
+
+.home-gauge-fill {
+  stroke: var(--status);
+  transition: stroke-dashoffset 0.7s var(--ease-out), stroke 0.3s ease;
+}
+
+/* Inset to the arc's inner edge so long figures shrink before touching the stroke. */
+.home-gauge-centre {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  top: 34%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.home-gauge-centre .figure {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 34px;
+  line-height: 40px;
+}
+
+.home-status {
+  margin-top: 6px;
+}
+
+/* ---------- Pending pill ---------- */
+
+.home-pending {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  height: 36px;
+  margin: 14px auto 0;
+  padding: 0 12px 0 14px;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--warning) 35%, transparent);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.home-pending-text {
+  white-space: nowrap;
+}
+
+.home-pending:active {
+  transform: scale(0.97);
+}
+
+.home-pending-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.home-pending .ic {
+  font-size: 15px;
+  color: var(--placeholder);
+}
+
+/* ---------- Quick log ---------- */
+
+.home-log {
+  margin-top: 14px;
+}
+
+.quick-log {
+  padding: 14px;
+}
+
+.quick-log-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: var(--r-control);
+  font-size: 17px;
+  text-align: left;
+  color: var(--text);
+  background: var(--fill-subtle);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.quick-log-field:active {
+  transform: scale(0.98);
+}
+
+.quick-log-symbol {
+  color: var(--muted);
+}
+
+.quick-log-placeholder {
+  color: var(--placeholder);
+}
+
+/* Four tiles fill the row; more than four scroll sideways. */
+.quick-cats {
+  display: flex;
+  gap: 8px;
+  margin: 14px -14px 0;
+  padding: 2px 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.quick-cats::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-cat {
+  display: flex;
+  flex: 0 0 calc((100% - 24px) / 4);
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  scroll-snap-align: start;
+  transition: transform 0.2s var(--ease-out);
+}
+
+/* Fewer tiles than fit (e.g. Needs, Wants, Savings): centre them. Auto
+   margins take the spare room and fall to 0 once the row scrolls. */
+.quick-cat:first-child {
+  margin-left: auto;
+}
+
+.quick-cat:last-child {
+  margin-right: auto;
+}
+
+.quick-cat:active {
+  transform: scale(0.94);
+}
+
+.cat-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+}
+
+.cat-ring-svg {
+  position: absolute;
+  inset: 0;
+}
+
+.cat-ring-track,
+.cat-ring-fill {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.cat-ring-track {
+  stroke: color-mix(in srgb, var(--row-color) 22%, transparent);
+}
+
+.cat-ring-fill {
+  stroke: var(--row-color);
+  transition: stroke-dashoffset 0.6s var(--ease-out), stroke 0.3s ease;
+}
+
+.quick-cat.is-over .cat-ring-fill {
+  stroke: var(--danger);
+}
+
+.quick-cat-tile.row-icon {
+  --row-color: inherit;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  font-size: 22px;
+  box-shadow: 0 0 18px -4px color-mix(in srgb, var(--row-color) 70%, transparent);
+}
+
+.quick-cat-label {
+  max-width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.quick-cat-left {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted);
+}
+
+.quick-cat.is-over .quick-cat-left {
+  color: var(--danger);
+}
+
+/* ---------- Extras below the log card (banners, prompts) ---------- */
+
+.home-extras > * + * {
+  margin-top: 12px;
+}
+
+.home-extras:empty {
+  display: none;
+}
+
+.home-promo .row {
+  gap: 12px;
+}
+
+.home-promo .row-title {
+  white-space: normal;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.home-promo .row-title a {
+  color: var(--link);
+}
+
+/* ---------- Skeleton ---------- */
+
+.home-skeleton .skel {
+  display: block;
+  border-radius: 8px;
+  background: var(--fill-subtle);
+  animation: home-skel 1.4s ease-in-out infinite;
+}
+
+.home-skeleton .skel-gauge {
+  width: 220px;
+  height: 120px;
+  margin: 20px auto;
+  border-radius: 120px 120px 12px 12px;
+}
+
+@keyframes home-skel {
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-skeleton .skel {
+    animation: none;
+  }
+}
+
+/* ---------- First-run checklist ---------- */
+
+.firstrun-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.firstrun-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.firstrun-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.firstrun-progress .meter {
+  flex: 1;
+}
+
+.firstrun-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.firstrun-list .row.is-done .row-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.firstrun-check {
+  font-size: 22px;
+  color: var(--positive);
+}
+
+/* ---------- Log sheet ---------- */
+
+.log-category {
+  flex-shrink: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 18px;
+  cursor: text;
+}
+
+.log-amount-symbol {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.log-amount-input {
+  field-sizing: content;
+  min-width: 1ch;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-align: center;
+  color: var(--text);
+  caret-color: var(--brand);
+}
+
+.log-amount-input::placeholder {
+  color: var(--placeholder);
+}
+
+.log-hint {
+  width: max-content;
+  max-width: 100%;
+  margin: 8px auto 0;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--fill-subtle);
+}
+
+.log-hint:empty {
+  display: none;
+}
+
+.log-rows {
+  margin-top: 22px;
+}
+
+.log-row {
+  min-height: 60px;
+}
+
+.log-rows .log-item {
+  min-height: 60px;
+  height: auto;
+  padding: 11px 16px;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+}
+
+/* Placeholder tile so the empty item row lines up with the other rows. */
+.log-rows .log-item.is-empty::before {
+  content: "";
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-tile);
+  background: var(--fill-strong);
+}
+
+.log-rows .log-item .row-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.log-rows .log-item.is-empty .item-field-name {
+  color: var(--placeholder);
+}
+
+.log-note-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.log-note-input::placeholder {
+  color: var(--placeholder);
+}
+
+.log-split {
+  margin-top: 18px;
+}
+
+.log-split .section-caption {
+  margin-top: 0;
+}
+
+.log-split-card {
+  padding: 12px;
+  background-color: var(--sheet-group-bg);
+  box-shadow: none;
+}
+
+.log-actions {
+  margin-top: 12px;
+}
+
+/* Done view */
+.log-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0 4px;
+  text-align: center;
+}
+
+.log-done-icon {
+  font-size: 52px;
+  color: var(--positive);
+}
+
+.log-done .figure {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.log-done-note {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.log-status {
+  width: 100%;
+  text-align: left;
+  background-color: var(--sheet-group-bg);
+  box-shadow: none;
+}
+
+.log-status-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.log-status-head > span:last-child {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.log-status.is-over .log-status-head > span:last-child,
+.log-status.is-low .log-status-head > span:last-child {
+  color: var(--danger);
+}
+
+.log-status .card-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-status .meter {
+  margin-top: 10px;
+}
+
+/* ---------- Split parts ---------- */
+
+.split-parts {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.split-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.split-part .item-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.split-amount,
+.split-rest {
+  flex: none;
+  width: 108px;
+  text-align: right;
+}
+
+.split-part .field-input.split-amount {
+  padding: 0 12px;
+}
+
+.split-rest {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 52px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: var(--r-control);
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+  background: var(--fill-subtle);
+}
+
+.split-rest.is-negative {
+  color: var(--danger);
+}
+
+.split-add {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+
+/* Fields inside the split card sit on a fill so they read against the card. */
+.log-split-card .item-field,
+.log-split-card .field-input {
+  background-color: var(--fill-subtle);
+}
+
+.split-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.split-summary .is-negative {
+  color: var(--danger);
+}
+
+/* ---------- Quick item chips ---------- */
+
+.item-chips {
+  display: flex;
+  gap: 8px;
+  margin: 18px calc(var(--gutter) * -1 - 2px) 0;
+  padding: 2px calc(var(--gutter) + 2px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.item-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.item-chips:empty {
+  display: none;
+}
+
+.item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 220px;
+  height: 40px;
+  padding: 0 14px 0 6px;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--sheet-group-bg);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.item-chip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-chip:active {
+  transform: scale(0.96);
+}
+
+.item-chip[aria-pressed="true"] {
+  background: var(--brand-tint);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.item-chip .item-chip-tile.row-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 15px;
+}
+
+/* Emoji glyphs in tinted tiles keep their own colours. */
+.item-emoji {
+  line-height: 1;
+}
+
+/* ---------- Item picker (a view inside the log / allocate sheet) ---------- */
+
+.picker-head {
+  gap: 8px;
+}
+
+.picker-search {
+  position: relative;
+  display: block;
+  margin: 12px 0 16px;
+}
+
+.picker-search .ic {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.picker-search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border: 0;
+  border-radius: 12px;
+  outline: 0;
+  font: inherit;
+  font-size: 17px;
+  color: var(--text);
+  background: var(--fill-subtle);
+}
+
+.picker-search input::placeholder {
+  color: var(--placeholder);
+}
+
+.picker-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.picker-items {
+  margin-top: 20px;
+}
+
+.picker-create .row-title {
+  color: var(--link);
+}
+
+.picker-check {
+  font-size: 22px;
+  color: var(--brand);
+}
+
+.picker-items .row-subtitle.is-over {
+  color: var(--danger);
+}
+
+.picker-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+/* ---------- Item field (button styled like .field-input) ---------- */
+
+.item-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 52px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--r-control);
+  text-align: left;
+  font-size: 17px;
+  color: var(--text);
+  background: var(--fill-subtle);
+  transition: background-color 0.15s ease;
+}
+
+.item-field:active {
+  background: var(--fill-strong);
+}
+
+.item-field.is-empty {
+  padding-left: 16px;
+  color: var(--placeholder);
+}
+
+.item-field .row-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-tile);
+  font-size: 18px;
+}
+
+.item-field-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-field > .ic {
+  font-size: 17px;
+  color: var(--placeholder);
+}
+}
+
+/* No budget yet: the card sits in the middle of the screen, between the
+   greeting and the tab bar (Home has nothing else to show). */
+@layer components {
+  .home-hero--empty {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(
+      var(--app-vh, 100dvh) - env(safe-area-inset-top, 0px) - 16px - 48px - 28px - 120px - var(--safe-bottom)
+    );
+  }
+
+  @media (min-width: 768px) {
+    .home-hero--empty {
+      min-height: calc(100vh - 32px - 48px - 28px - 64px);
+    }
+  }
+}

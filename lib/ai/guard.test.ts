@@ -190,3 +190,12 @@ describe("createLeakGuardStream", () => {
     expect(out).toBe(sseMessage(REFUSAL_TEXT));
   });
 });
+
+describe("planning seeds", () => {
+  it("keeps a long user message (a full planning seed) intact", () => {
+    const line = "- " + "q".repeat(140) + " " + "a".repeat(200) + "\n";
+    const long = ("Make a fresh plan. My answers:\n" + line.repeat(6)).trim();
+    expect(long.length).toBeGreaterThan(2000);
+    expect(sanitizeMessages([{ role: "user", content: long }])[0].content).toHaveLength(long.length);
+  });
+});

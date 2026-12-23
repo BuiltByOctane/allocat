@@ -11,6 +11,7 @@ import EmojiPickerModal from "@/components/ui/EmojiPickerModal";
 import { ItemTransactionList } from "@/components/budget/ItemTransactionList";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { suggestLink } from "@/lib/utils/link-suggest";
+import { Icon } from "@/components/ui/Icon";
 
 export const NEW_ITEM_ID = "__new__";
 
@@ -47,7 +48,7 @@ interface ItemDetailSheetProps {
     assets: LinkTarget[];
     debts: LinkTarget[];
   };
-  /** Quick-add name suggestions for this category (new items only) — tap to
+  /** Quick-add name suggestions for this category (new items only) - tap to
    *  fill the name field instead of typing. */
   suggestions?: string[];
   /** Hide the "Spent" field and force actual_amount to 0 on create.
@@ -137,7 +138,7 @@ export function ItemDetailSheet({
     }
   }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Smart-suggest link type when creating a new item — only after the user
+  // Smart-suggest link type when creating a new item - only after the user
   // opens "More options" (it's collapsed by default, so a silent link would
   // otherwise get set with no visible target and no way to notice it), and
   // only until the user explicitly touches the picker.
@@ -209,7 +210,7 @@ export function ItemDetailSheet({
       const finalLinkId: string | null = finalLinkType ? linkId : null;
 
       if (isNew) {
-        // Spent isn't collected at creation — planning and tracking are
+        // Spent isn't collected at creation - planning and tracking are
         // separate modes; actual spend is logged later via transactions/SMS.
         const createdActual = 0;
         await onCreate({
@@ -229,7 +230,7 @@ export function ItemDetailSheet({
         if (emoji !== (item.emoji ?? null)) updates.emoji = emoji;
         if (plannedVal !== item.planned) updates.planned_amount = plannedVal;
         if (actualVal !== item.actual) updates.actual_amount = actualVal;
-        // is_completed is no longer sent explicitly — the update path derives it
+        // is_completed is no longer sent explicitly - the update path derives it
         // from actual_amount vs planned.
         if (notesVal !== item.notes) updates.notes = notesVal;
         const prevLinkType = (item.link_type as LinkType | null) ?? null;
@@ -269,338 +270,269 @@ export function ItemDetailSheet({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/50 z-40" />
+        <Drawer.Overlay className="sheet-backdrop" />
         <Drawer.Content
           ref={setContentNode}
           aria-describedby="item-sheet-description"
-          className="fixed bottom-0 left-0 right-0 z-50 flex flex-col rounded-t-sheet bg-card focus:outline-none sheet-3q"
+          className="sheet item-sheet"
         >
-          <div className="flex justify-center pt-3 pb-1 shrink-0">
-            <div className="mx-auto w-9 h-1 bg-border rounded-full" />
-          </div>
+          <div className="sheet-handle" aria-hidden />
 
-          <div className="overflow-y-auto flex-1">
-            {/* ── Header ──────────────────────────────────────── */}
-            <div className="px-6 pt-2 pb-3">
-              <div className="flex items-center gap-2">
-                {category.icon ? (
-                  <span className="text-base leading-none">
-                    {category.icon}
-                  </span>
-                ) : null}
-                <Drawer.Title className="font-display text-[20px] font-bold tracking-[-0.02em] text-foreground truncate">
-                  {isNew ? `New item · ${category.name}` : category.name}
-                </Drawer.Title>
-              </div>
+          <div className="item-sheet-body">
+            <div className="sheet-header">
+              <Drawer.Title className="sheet-title item-sheet-title">
+                {category.icon ? <span aria-hidden>{category.icon} </span> : null}
+                {isNew ? `New item · ${category.name}` : category.name}
+              </Drawer.Title>
+              <Drawer.Close className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
+                <Icon name="solar:close-linear" />
+              </Drawer.Close>
             </div>
 
-            {/* ── Category budget context — one line, not a ledger ──── */}
-            <div className="px-6 pb-3">
-              {hasCategoryBudget ? (
-                <p
-                  className={`text-xs font-medium ${
-                    isOverAllocation ? "text-neg" : "text-muted-foreground"
-                  }`}
-                >
-                  {isOverAllocation ? (
-                    <>
-                      −<CurrencyText value={Math.abs(remaining!)} /> over the{" "}
-                      <span className="font-bold">{category.name}</span> budget
-                    </>
-                  ) : (
-                    <>
-                      <CurrencyText value={remaining!} /> available in{" "}
-                      <span className="font-bold text-foreground">{category.name}</span>
-                    </>
-                  )}
-                </p>
-              ) : (
-                /* No category budget set */
-                <div className="flex items-start gap-3 rounded-tile bg-[var(--warn)]/10 border border-[var(--warn)]/20 px-4 py-3">
-                  <span className="material-symbols-outlined text-[var(--warn)] text-base mt-0.5 shrink-0">
-                    warning
-                  </span>
-                  <div>
-                    <p className="text-xs font-bold text-foreground">
-                      No category budget set
-                    </p>
-                    <p className="text-[11px] font-medium text-muted-foreground mt-0.5">
-                      Set the &ldquo;Budget&rdquo; for{" "}
-                      <span className="font-bold">{category.name}</span> first.
-                      Item amounts can only be allocated once a category budget
-                      exists.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Category budget context - one line, not a ledger */}
+            {hasCategoryBudget ? (
+              <p className={`sheet-text ${isOverAllocation ? "text-danger" : ""}`}>
+                {isOverAllocation ? (
+                  <>
+                    −<CurrencyText value={Math.abs(remaining!)} /> over the <strong>{category.name}</strong> budget
+                  </>
+                ) : (
+                  <>
+                    <CurrencyText value={remaining!} /> available in <strong>{category.name}</strong>
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className="callout callout--warning item-sheet-callout" role="status">
+                <Icon name="solar:danger-triangle-bold" />
+                <span>
+                  <strong>No category budget set.</strong> Set the &ldquo;Budget&rdquo; for{" "}
+                  <strong>{category.name}</strong> first. Item amounts can only be allocated once a
+                  category budget exists.
+                </span>
+              </p>
+            )}
 
-            {/* ── Form ─────────────────────────────────────────── */}
-            <p id="item-sheet-description" className="sr-only">
+            <p id="item-sheet-description" className="visually-hidden">
               {isNew ? "Add a new budget item" : "Edit budget item details"}
             </p>
-            <div className="px-6 pt-2 pb-6 space-y-4">
-              {/* Name */}
-              <div className="space-y-2">
-                <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground block">
-                  Item Name
-                </label>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptic.light();
-                      setEmojiPickerOpen(true);
-                    }}
-                    className="flex size-[46px] shrink-0 items-center justify-center rounded-[13px] border border-border bg-card text-xl transition-colors hover:border-[var(--accent-strong)]"
-                    title="Choose emoji"
-                    aria-label="Choose emoji"
-                  >
-                    {emoji || (
-                      <span className="material-symbols-outlined text-[20px] text-muted-foreground">
-                        add_reaction
-                      </span>
-                    )}
-                  </button>
-                  <input
-                    ref={nameRef}
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSave();
-                    }}
-                    className="w-full rounded-[13px] border border-border bg-card px-3.5 py-3 text-sm font-medium text-foreground outline-none transition-colors focus:border-[var(--accent-strong)] focus:ring-2 focus:ring-[var(--accent)]/40"
-                    placeholder="e.g. Electricity bill"
-                  />
-                </div>
-                {emoji ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      haptic.light();
-                      setEmoji(null);
-                    }}
-                    className="text-[10px] font-medium text-muted-foreground hover:text-foreground"
-                  >
-                    Remove emoji
-                  </button>
-                ) : null}
-                {isNew && suggestions.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {suggestions.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => {
-                          haptic.selection();
-                          setName(s);
-                        }}
-                        className={`shrink-0 rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition-colors ${
-                          name === s
-                            ? "bg-[var(--pill)] text-[var(--pill-foreground)] border-transparent"
-                            : "bg-tile text-foreground border-border"
-                        }`}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
 
-              {/* Planned + Actual */}
-              <div className={hideSpentField ? "" : "grid grid-cols-2 gap-3"}>
-                <div className="space-y-2">
-                  <label
-                    className={`text-[9px] font-bold uppercase tracking-wide block ${
-                      hasCategoryBudget
-                        ? "text-muted-foreground"
-                        : "text-muted-foreground/40"
-                    }`}
+            {/* Name */}
+            <div className="budget-cat-sheet-name">
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.light();
+                  setEmojiPickerOpen(true);
+                }}
+                className="budget-cat-icon-btn pressable"
+                title="Choose emoji"
+                aria-label="Choose emoji"
+              >
+                {emoji || <Icon name="solar:emoji-funny-circle-linear" className="item-sheet-emoji-empty" />}
+              </button>
+              <label className="field">
+                <span className="field-label">Item name</span>
+                <input
+                  ref={nameRef}
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSave();
+                  }}
+                  className="field-input"
+                  placeholder="e.g. Electricity bill"
+                />
+              </label>
+            </div>
+            {emoji ? (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.light();
+                  setEmoji(null);
+                }}
+                className="btn btn--plain btn--sm item-sheet-link"
+              >
+                Remove emoji
+              </button>
+            ) : null}
+            {isNew && suggestions.length > 0 && (
+              <div className="chip-wrap item-sheet-suggestions">
+                {suggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={name === s}
+                    onClick={() => {
+                      haptic.selection();
+                      setName(s);
+                    }}
+                    className="chip-filter"
                   >
-                    Planned <CurrencySymbol className="currency-symbol" />
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      value={planned}
-                      onChange={(e) => {
-                        setPlanned(e.target.value);
-                        setError("");
-                      }}
-                      disabled={!hasCategoryBudget}
-                      className={`w-full rounded-[13px] border bg-card px-3.5 py-3 text-sm font-medium tabular-nums text-foreground outline-none transition-colors ${
-                        !hasCategoryBudget
-                          ? "opacity-40 cursor-not-allowed border-border"
-                          : isOverAllocation
-                          ? "border-neg focus:border-neg"
-                          : "border-border focus:border-[var(--accent-strong)] focus:ring-2 focus:ring-[var(--accent)]/40"
-                      }`}
-                      placeholder={hasCategoryBudget ? "0" : "-"}
-                      min="0"
-                    />
-                  </div>
-                  {!hasCategoryBudget ? (
-                    <p className="text-[10px] font-medium text-muted-foreground/60">
-                      Set category budget first
-                    </p>
-                  ) : isOverAllocation ? (
-                    <p className="text-[10px] font-medium text-neg">
-                      Over by <CurrencyText value={Math.abs(remaining!)} />
-                    </p>
-                  ) : remaining !== null && plannedNum > 0 ? (
-                    <p className="text-[10px] font-medium text-muted-foreground">
-                      <CurrencyText value={remaining} /> still available
-                    </p>
-                  ) : null}
-                </div>
-                {!hideSpentField && (
-                  <div className="space-y-2">
-                    <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground block">
-                      Spent <CurrencySymbol className="currency-symbol" />
-                    </label>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Planned + Spent */}
+            <div className={hideSpentField ? undefined : "item-sheet-amounts"}>
+              <label className="field">
+                <span className="field-label">Planned</span>
+                <span className="field-amount">
+                  <CurrencySymbol className="field-amount-symbol" />
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    value={planned}
+                    onChange={(e) => {
+                      setPlanned(e.target.value);
+                      setError("");
+                    }}
+                    disabled={!hasCategoryBudget}
+                    aria-invalid={isOverAllocation || undefined}
+                    className="field-input"
+                    placeholder={hasCategoryBudget ? "0" : "-"}
+                    min="0"
+                  />
+                </span>
+                {!hasCategoryBudget ? (
+                  <span className="field-hint">Set category budget first</span>
+                ) : isOverAllocation ? (
+                  <span className="field-hint text-danger">
+                    Over by <CurrencyText value={Math.abs(remaining!)} />
+                  </span>
+                ) : remaining !== null && plannedNum > 0 ? (
+                  <span className="field-hint">
+                    <CurrencyText value={remaining} /> still available
+                  </span>
+                ) : null}
+              </label>
+              {!hideSpentField && (
+                <label className="field">
+                  <span className="field-label">Spent</span>
+                  <span className="field-amount">
+                    <CurrencySymbol className="field-amount-symbol" />
                     <input
                       type="number"
                       inputMode="decimal"
                       value={actual}
                       onChange={(e) => setActual(e.target.value)}
-                      className="w-full rounded-[13px] border border-border bg-card px-3.5 py-3 text-sm font-medium tabular-nums text-foreground outline-none transition-colors focus:border-[var(--accent-strong)] focus:ring-2 focus:ring-[var(--accent)]/40"
+                      className="field-input"
                       placeholder="0"
                       min="0"
                     />
-                  </div>
-                )}
-              </div>
-
-              {/* More options — Link to + Notes, collapsed by default */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptic.light();
-                    setShowMore((v) => !v);
-                  }}
-                  className="flex w-full items-center justify-center gap-1 py-1 text-xs font-semibold text-muted-foreground"
-                >
-                  More options
-                  <span
-                    className={`material-symbols-outlined text-base transition-transform ${
-                      showMore ? "rotate-180" : ""
-                    }`}
-                  >
-                    expand_more
                   </span>
-                </button>
-
-                {showMore && (
-                  <div className="space-y-4 pt-3">
-                    {/* Link to (cross-section) */}
-                    <div className="space-y-2">
-                      <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground block">
-                        Link to
-                      </label>
-                      <BottomSheetSelect<"none" | LinkType>
-                        title="Link this item to"
-                        placeholder="None"
-                        value={linkType}
-                        onChange={(v) => {
-                          setUserTouchedLink(true);
-                          setLinkType(v);
-                        }}
-                        options={[
-                          { value: "none", label: "None" },
-                          { value: "asset", label: "Asset / Goal", description: "Investment, savings, or goal" },
-                          { value: "debt", label: "Debt", description: "Loan repayment" },
-                        ]}
-                        className="flex w-full items-center justify-between rounded-[13px] border border-border bg-card px-3.5 py-3 text-sm font-medium text-foreground"
-                      />
-                      {linkType !== "none" && (
-                        <BottomSheetSelect
-                          title={`Pick ${linkType}`}
-                          placeholder={
-                            targetOptions.length === 0
-                              ? `No ${linkType}s yet - create one first`
-                              : `Select ${linkType}`
-                          }
-                          value={linkId}
-                          onChange={setLinkId}
-                          disabled={targetOptions.length === 0}
-                          options={targetOptions.map((t) => ({
-                            value: t.id,
-                            label: t.name,
-                            icon: t.icon ?? undefined,
-                          }))}
-                          className="flex w-full items-center justify-between rounded-[13px] border border-border bg-card px-3.5 py-3 text-sm font-medium text-foreground"
-                        />
-                      )}
-                      {!userTouchedLink &&
-                        isNew &&
-                        suggestion.link_type &&
-                        linkType === suggestion.link_type && (
-                          <p className="text-[10px] font-medium text-muted-foreground">
-                            Suggested · {suggestion.reason}
-                          </p>
-                        )}
-                      {linkType !== "none" && linkId && (
-                        <p className="text-[10px] font-medium text-muted-foreground">
-                          Spend on this item also flows to the linked {linkType}.
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Notes */}
-                    <div className="space-y-2">
-                      <label className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground block">
-                        Notes
-                      </label>
-                      <textarea
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        rows={2}
-                        className="w-full rounded-[13px] border border-border bg-card px-3.5 py-3 text-sm font-medium text-foreground outline-none transition-colors focus:border-[var(--accent-strong)] focus:ring-2 focus:ring-[var(--accent)]/40 resize-none"
-                        placeholder="Optional note…"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {error ? <p className="text-xs font-medium text-neg">{error}</p> : null}
-
-              {/* Transactions — per-item activity history */}
-              {!isNew && item ? (
-                <ItemTransactionList
-                  itemId={item.id}
-                  itemEmoji={emoji ?? item.emoji ?? null}
-                  categoryIcon={category.icon}
-                />
-              ) : null}
-
+                </label>
+              )}
             </div>
+
+            {/* More options - Link to + Notes, collapsed by default */}
+            <button
+              type="button"
+              onClick={() => {
+                haptic.light();
+                setShowMore((v) => !v);
+              }}
+              aria-expanded={showMore}
+              className="btn btn--plain btn--sm item-sheet-more"
+            >
+              More options
+              <Icon name="solar:alt-arrow-down-linear" className={showMore ? "is-open" : undefined} />
+            </button>
+
+            {showMore && (
+              <>
+                {/* Link to (cross-section) */}
+                <div className="field">
+                  <span className="field-label">Link to</span>
+                  <BottomSheetSelect<"none" | LinkType>
+                    title="Link this item to"
+                    placeholder="None"
+                    value={linkType}
+                    onChange={(v) => {
+                      setUserTouchedLink(true);
+                      setLinkType(v);
+                    }}
+                    options={[
+                      { value: "none", label: "None" },
+                      { value: "asset", label: "Asset / Goal", description: "Investment, savings, or goal" },
+                      { value: "debt", label: "Debt", description: "Loan repayment" },
+                    ]}
+                  />
+                  {linkType !== "none" && (
+                    <BottomSheetSelect
+                      title={`Pick ${linkType}`}
+                      placeholder={
+                        targetOptions.length === 0
+                          ? `No ${linkType}s yet - create one first`
+                          : `Select ${linkType}`
+                      }
+                      value={linkId}
+                      onChange={setLinkId}
+                      disabled={targetOptions.length === 0}
+                      options={targetOptions.map((t) => ({
+                        value: t.id,
+                        label: t.name,
+                        icon: t.icon ?? undefined,
+                      }))}
+                    />
+                  )}
+                  {!userTouchedLink &&
+                    isNew &&
+                    suggestion.link_type &&
+                    linkType === suggestion.link_type && (
+                      <span className="field-hint">Suggested · {suggestion.reason}</span>
+                    )}
+                  {linkType !== "none" && linkId && (
+                    <span className="field-hint">
+                      Spend on this item also flows to the linked {linkType}.
+                    </span>
+                  )}
+                </div>
+
+                {/* Notes */}
+                <label className="field">
+                  <span className="field-label">Notes</span>
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={2}
+                    className="field-input item-sheet-notes"
+                    placeholder="Optional note…"
+                  />
+                </label>
+              </>
+            )}
+
+            <p className="sheet-error" role="alert">
+              {error}
+            </p>
+
+            {/* Transactions - per-item activity history */}
+            {!isNew && item ? (
+              <ItemTransactionList
+                itemId={item.id}
+                itemEmoji={emoji ?? item.emoji ?? null}
+                categoryIcon={category.icon}
+              />
+            ) : null}
           </div>
 
-          {/* Pinned action footer — OUTSIDE the scroll body (shrink-0) so it
-              stays above the keyboard, matching DebtDetailSheet. */}
-          <div className="shrink-0 flex gap-3 px-6 pt-3 pb-6 border-t border-border/60 bg-card">
+          {/* Pinned action footer - outside the scroll body so it stays above
+              the keyboard. */}
+          <div className="sheet-actions item-sheet-actions">
             {isNew ? (
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 h-[48px] rounded-pill bg-muted text-foreground text-sm font-semibold active:scale-[0.98] transition-all"
-              >
+              <button type="button" onClick={onClose} className="btn btn--gray">
                 Cancel
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleDelete}
-                className={`flex-1 h-[48px] rounded-pill text-sm font-bold active:scale-[0.98] transition-all ${
-                  confirmDelete
-                    ? "bg-[var(--neg-dim)] text-neg"
-                    : "border border-border bg-card text-neg"
-                }`}
+                className={`btn ${confirmDelete ? "btn--danger" : "btn--danger-tinted"}`}
               >
                 {confirmDelete ? "Confirm delete" : "Delete"}
               </button>
@@ -609,14 +541,15 @@ export function ItemDetailSheet({
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="flex-[2] h-[48px] rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] text-sm font-bold disabled:opacity-50 active:scale-[0.98] transition-all"
+              aria-busy={isSaving || undefined}
+              className="btn btn--primary item-sheet-save"
             >
               {isSaving
                 ? "Saving…"
                 : isNew
                 ? hasCategoryBudget && remaining !== null && plannedNum > 0 && !isOverAllocation
                   ? `Add · ${fmt(remaining)} left after this`
-                  : "Add Item"
+                  : "Add item"
                 : "Save"}
             </button>
           </div>

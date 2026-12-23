@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   absorbedWarning,
   cycleRangeText,
+  startDayText,
   ordinal,
   shortDate,
   switchPreviewText,
@@ -64,4 +65,12 @@ describe("absorbedWarning", () => {
       "Your November plan will be removed. October now runs until Nov 14.",
     );
   });
+});
+
+describe("last day of the month", () => {
+  it("names the choice", () => {
+    expect(startDayText(31)).toBe("Last day of month");
+    expect(startDayText(11)).toBe("11th of month");
+  });
+  it("describes the cycle", () => expect(cycleRangeText(31)).toBe("last day → day before"));
 });

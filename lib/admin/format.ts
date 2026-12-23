@@ -1,7 +1,7 @@
 /** Small display helpers shared by the admin pages. Locale-independent. */
 
 export function num(n: number | null | undefined): string {
-  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  if (n === null || n === undefined || Number.isNaN(n)) return "–";
   return n.toLocaleString("en-US");
 }
 
@@ -10,7 +10,7 @@ export function pct(part: number, whole: number): string {
   return `${Math.round((part / whole) * 100)}%`;
 }
 
-/** "3d ago" / "just now" — compact enough for a dense table cell. */
+/** "3d ago" / "just now" - compact enough for a dense table cell. */
 export function ago(iso: string | null | undefined): string {
   if (!iso) return "never";
   const ms = Date.now() - new Date(iso).getTime();
@@ -28,6 +28,6 @@ export function ago(iso: string | null | undefined): string {
 }
 
 export function date(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "–";
   return new Date(iso).toISOString().slice(0, 10);
 }

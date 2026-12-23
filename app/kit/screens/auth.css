@@ -1,0 +1,224 @@
+/* Sign in / Create account (/auth/login, /auth/signup) - ported from
+   allocat-design/auth.css. Only what the kit (ui.css) doesn't cover. Auth
+   pages sit outside the (app) shell, straight on the global screen background. */
+@layer components {
+.auth {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(var(--status-height) + 4px) 20px max(24px, calc(var(--safe-bottom) + 12px));
+}
+
+/* ---------- Header: app icon, large left-aligned title (iOS sign-in) ---------- */
+
+.auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 28px;
+}
+
+/* App icon tile: white cat mark on the brand-blue gradient squircle. */
+.auth-app-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(160deg, #5aa9ff, var(--brand) 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
+    0 14px 30px -12px color-mix(in srgb, var(--brand) 80%, transparent);
+}
+
+.auth-app-icon svg {
+  width: 40px;
+  height: 40px;
+}
+
+.auth-head .page-title {
+  margin-top: 22px;
+}
+
+.auth-head .page-subtitle {
+  max-width: 32ch;
+  margin-top: 6px;
+}
+
+/* ---------- Fields: one inset grouped card, a row per field ---------- */
+
+.auth-form {
+  margin-top: 28px;
+}
+
+.auth-form .auth-row {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  margin: 0;
+  padding: 0 6px 0 16px;
+  background: var(--sheet-group-bg);
+}
+
+.auth-form .auth-row:first-of-type {
+  border-top-left-radius: var(--r-list);
+  border-top-right-radius: var(--r-list);
+}
+
+.auth-form .auth-row:last-of-type {
+  border-bottom-left-radius: var(--r-list);
+  border-bottom-right-radius: var(--r-list);
+}
+
+/* Hairline between rows, inset past the icon. */
+.auth-form .auth-row + .auth-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 48px;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.auth-row-icon {
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--muted);
+}
+
+.auth-form .auth-row .field-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  padding: 0 10px 0 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 17px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-form .auth-row .field-input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.auth-form .auth-row:focus-within .auth-row-icon {
+  color: var(--brand);
+}
+
+.auth-hint {
+  margin-top: 8px;
+  padding: 0 16px;
+}
+
+/* Field with a trailing button (show/hide password). */
+.field-affix {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.field-accessory {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 20px;
+  color: var(--muted);
+}
+
+.field-accessory:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 60%, transparent);
+  outline-offset: -4px;
+}
+
+.auth-error {
+  margin-bottom: 14px;
+  animation: notice-shake 0.4s ease;
+}
+
+@keyframes notice-shake {
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+/* ---------- Actions ---------- */
+
+.auth-actions {
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.auth-switch {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.auth-switch a {
+  display: inline-block;
+  padding: 12px 2px;
+  margin: -12px 0;
+  font-weight: 600;
+  color: var(--link, var(--brand));
+  text-decoration: none;
+}
+
+.auth-legal {
+  max-width: 34ch;
+  margin: 14px auto 0;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.auth-legal a {
+  color: var(--text-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--separator);
+  text-underline-offset: 2px;
+}
+
+/* Wider screens keep the phone layout: a 440px column, full height, actions at
+   the bottom - no centred web-form card. */
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-error {
+    animation: none;
+  }
+}
+}

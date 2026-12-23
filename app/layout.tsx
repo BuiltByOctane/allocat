@@ -1,34 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/lib/providers/QueryProvider";
 import { ThemeProvider } from "@/lib/providers/ThemeProvider";
-import { AccentProvider } from "@/lib/providers/AccentProvider";
-import { ACCENT_IDS, ACCENT_STORAGE_KEY } from "@/lib/theme/accents";
 import RegisterPWA from "@/components/ui/RegisterPWA";
 import { NativeShell } from "@/components/pwa/NativeShell";
 import { AndroidWebGate } from "@/components/pwa/AndroidWebGate";
 import { ForceUpdateGate } from "@/components/pwa/ForceUpdateGate";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
-import { FestiveAccentSync } from "@/components/festive/FestiveAccentSync";
-import { FESTIVE_ATTR, FESTIVE_PREF_KEY } from "@/lib/festive/constants";
 
-const hankenGrotesque = Hanken_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["400", "500", "600", "700"],
-});
-
+// Titles only (KIT.md); body text uses the system font stack (--font).
+// The variable lives on <html> so app/kit/tokens.css can resolve
+// --font-display: var(--font-bricolage), … at :root.
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-bricolage",
+  weight: ["500", "600", "700", "800"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+// Body text on Android. Apple devices draw SF Pro (first in --font) and
+// Windows Segoe UI; SF Pro cannot ship to Android, so Inter, its closest free
+// match, stands in there instead of Roboto (app/kit/tokens.css).
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-mono",
-  weight: ["400", "500"],
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
@@ -38,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s · AlloCat",
   },
   description:
-    "AlloCat is a minimalist, offline-first personal finance PWA. Track budgets, debts, goals, and net worth with AI-powered insights. Free forever — no subscription, no ads, no in-app purchases.",
+    "AlloCat is a minimalist, offline-first personal finance PWA. Track budgets, debts, goals, and net worth with AI-powered insights. Free to start, no ads.",
   applicationName: "AlloCat",
   keywords: [
     "allocat",
@@ -72,7 +67,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     images: [
       {
-        url: "/allocat-logo.png",
+        url: "/brand/og.png",
         width: 1200,
         height: 630,
         alt: "AlloCat - Personal Finance PWA",
@@ -84,7 +79,7 @@ export const metadata: Metadata = {
     title: "AlloCat - Personal Finance & Budgeting",
     description:
       "Offline-first personal finance PWA. Budgets, debts, goals, net worth - with AI insights.",
-    images: ["/allocat-logo.png"],
+    images: ["/brand/og.png"],
   },
   robots: {
     index: true,
@@ -123,7 +118,7 @@ const jsonLd = {
       "@id": "https://allocat.xyz/#organization",
       name: "AlloCat",
       url: "https://allocat.xyz",
-      logo: "https://allocat.xyz/allocat-logo.png",
+      logo: "https://allocat.xyz/icon-512x512.png",
       sameAs: ["https://grow.allocat.xyz"],
     },
     {
@@ -148,7 +143,7 @@ const jsonLd = {
         price: "0",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
-        description: "Free forever. No subscription and no in-app purchases.",
+        description: "Free plan available.",
       },
     },
   ],
@@ -161,8 +156,8 @@ export const viewport: Viewport = {
   // back via env(safe-area-inset-*). Without this, those insets are always 0.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#efeff0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0f12" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -172,64 +167,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${bricolageGrotesque.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Material Symbols icon font is self-hosted (@font-face in globals.css,
-            /fonts/material-symbols-outlined.woff2). The previous Google Fonts
-            <link rel="stylesheet" ...> was removed because the async CDN swap
-            raced first paint in the native WebView and intermittently left
-            ligature names ("expand_more") as plain text. */}
-        {/* Preload the local glyph font so it's ready before icons paint. */}
-        <link
-          rel="preload"
-          href="/fonts/material-symbols-outlined.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        {/* Apply the saved accent before first paint — no lime flash. Mirrors
-            next-themes' class strategy; lime is the default (no attribute). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var v=localStorage.getItem(${JSON.stringify(
-              ACCENT_STORAGE_KEY
-            )});var ids=${JSON.stringify(
-              ACCENT_IDS
-            )};if(v&&v!=="lime"&&ids.indexOf(v)>-1){document.documentElement.dataset.accent=v;}}catch(e){}})();`,
-          }}
-        />
-        {/* Festive gold accent before first paint (unless the user opted out on
-            this device). FestiveAccentSync removes it if the admin flag is off. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem(${JSON.stringify(
-              FESTIVE_PREF_KEY
-            )})!=="1"){document.documentElement.dataset.${FESTIVE_ATTR}="";}}catch(e){}})();`,
-          }}
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body
-        className={`${hankenGrotesque.variable} ${bricolageGrotesque.variable} ${jetbrainsMono.variable} font-sans antialiased text-foreground bg-background`}
+        className="font-sans antialiased"
       >
         <ThemeProvider
-          attribute="class"
+          attribute={["class", "data-theme"]}
           defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >
-          <AccentProvider>
-            <QueryProvider>
-              <AnalyticsProvider />
-              <FestiveAccentSync />
-              {children}
-            </QueryProvider>
-          </AccentProvider>
+          <QueryProvider>
+            <AnalyticsProvider />
+            {children}
+          </QueryProvider>
           <RegisterPWA />
           <NativeShell />
           <AndroidWebGate />

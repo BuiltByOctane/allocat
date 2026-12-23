@@ -1,267 +1,92 @@
 @import "tailwindcss";
-@import "driver.js/dist/driver.css";
+@import "./kit/tokens.css";
+@import "./kit/ui.css";
+@import "./kit/paw-watermark.css";
+/* After ui.css: its page-frame and sheet rules adapt the kit's phone-mock
+   versions to the real document and must win (same layer, later wins). */
+@import "./kit/shell.css";
+@import "./kit/screens/home.css";
+@import "./kit/screens/budget.css";
+@import "./kit/screens/cycle.css";
+@import "./kit/screens/chat.css";
+@import "./kit/screens/voice.css";
+@import "./kit/screens/bill.css";
+@import "./kit/screens/premium.css";
+@import "./kit/screens/planner.css";
+@import "./kit/screens/wealth.css";
+@import "./kit/screens/profile.css";
+@import "./kit/screens/notifications.css";
+@import "./kit/screens/sms.css";
+@import "./kit/screens/history.css";
+@import "./kit/screens/doc.css";
+@import "./kit/screens/guide.css";
+@import "./kit/screens/auth.css";
+@import "./kit/screens/onboarding.css";
+@import "./kit/screens/system.css";
 
 @theme inline {
-  --color-background: var(--background);
+  /* Legacy Tailwind colour utilities still used by a few unported surfaces
+     (admin, BudgetCycleSheet, PullToRefresh, app loading): text-foreground,
+     bg-card, border-border, bg-muted, text-muted-foreground, bg-tile, bg-accent,
+     text-neg. They resolve to v2 kit tokens below. */
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
   --color-border: var(--border);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-muted: var(--muted);
+  --color-muted: var(--fill-subtle);
   --color-muted-foreground: var(--muted-foreground);
-  --color-dimmer: var(--dimmer);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
-
-  /* Neo · Lime accent + surfaces */
   --color-accent: var(--accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-accent-ink: var(--accent-ink);
   --color-tile: var(--tile);
-  --color-chip: var(--chip);
-  --color-pill: var(--pill);
-  --color-pill-foreground: var(--pill-foreground);
-
-  /* Radii */
-  --radius-card: 26px;
-  --radius-stat: 24px;
-  --radius-sheet: 28px;
-  --radius-pill: 999px;
-  --radius-tile: 11px;
-  --radius-nav: 30px;
-
-  /* Semantic financial colors — NEVER routed through ThemeProvider.
-     Negative must always read negative, regardless of the user's hue. */
-  --color-pos: var(--pos);
   --color-neg: var(--neg);
-  --color-warn: var(--warn);
-  --color-info: var(--info);
-  --color-destructive: var(--destructive);
-  --color-pos-dim: var(--pos-dim);
-  --color-neg-dim: var(--neg-dim);
-  --color-warn-dim: var(--warn-dim);
-
-  /* Categorical data-viz palette — distinguished by hue, not opacity. */
-  --color-cat-1: var(--cat-1);
-  --color-cat-2: var(--cat-2);
-  --color-cat-3: var(--cat-3);
-  --color-cat-4: var(--cat-4);
-  --color-cat-5: var(--cat-5);
-  --color-cat-6: var(--cat-6);
-  --color-cat-7: var(--cat-7);
-  --color-cat-8: var(--cat-8);
+  --font-sans: var(--font);
+  --font-display: var(--font-display);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
+/* Legacy token names, re-pointed at the v2 kit (app/kit/tokens.css). New code
+   uses the kit classes and v2 tokens directly. */
 @layer base {
-  /* ===== Neo · Lime — Light (default) ===== */
-  :root, .light {
-    --background: #efeff0;
-    --foreground: #111113;
-    --card: #ffffff;
-    --card-foreground: #111113;
-    --border: #ececec;
-    --muted: #f3f3f4;
-    --muted-foreground: #8e8e94;
-    --primary: #111113;
-    --primary-foreground: #ffffff;
-    --dimmer: rgba(17, 17, 19, 0.28);
-    --progress-empty: #ededed;
+  :root {
+    --foreground: var(--text);
+    --card: var(--glass-bg);
+    --border: var(--separator);
+    --muted-foreground: var(--muted);
+    --accent: var(--brand);
+    --accent-ink: #ffffff;
+    --tile: var(--fill-subtle);
+    --neg: var(--danger);
 
-    /* Neo accent + surfaces */
-    --accent: #c6ee4d;
-    --accent-strong: #a7d62e;
-    --accent-ink: #37420a;
-    --tile: #f3f3f4;
-    --chip: #ffffff;
-    --pill: #111113;
-    --pill-foreground: #ffffff;
-    --navpill: var(--accent);
-    --navpill-foreground: var(--accent-ink);
-    --nav-circle: #ffffff;
-    --nav-circle-foreground: #7e7e86;
-    --dock: rgba(244, 244, 248, 0.55);
-    --dock-border: rgba(255, 255, 255, 0.6);
-    --dock-highlight: rgba(255, 255, 255, 0.65);
-
-    /* Semantic */
-    --pos: #3f7a5c;
-    --neg: #e5604a;
-    --warn: #9a7320;
-    --info: #4e6a85;
-    --destructive: #e5604a;
-    --pos-dim: rgba(63, 122, 92, 0.14);
-    --neg-dim: rgba(229, 96, 74, 0.14);
-    --warn-dim: rgba(154, 115, 32, 0.14);
-
-    /* Categorical — Electric Hues (deeper variants for light-mode contrast) */
-    --cat-1: #0891b2; /* electric cyan */
-    --cat-2: #16a34a; /* electric green */
-    --cat-3: #d97706; /* electric amber */
-    --cat-4: #c026d3; /* electric fuchsia */
-    --cat-5: #e11d48; /* electric rose */
-    --cat-6: #0d9488; /* electric teal */
-    --cat-7: #ea580c; /* electric orange */
-    --cat-8: #7c3aed; /* electric violet */
+    /* Categorical data-viz palette (lib/theme/dataViz.ts): iOS system colours. */
+    --cat-1: #007aff;
+    --cat-2: #34c759;
+    --cat-3: #ff9500;
+    --cat-4: #af52de;
+    --cat-5: #ff2d55;
+    --cat-6: #30b0c7;
+    --cat-7: #ff6b22;
+    --cat-8: #5856d6;
   }
 
-  /* ===== Neo · Lime — Dark (token swap) ===== */
   .dark {
-    --background: #0f0f12;
-    --foreground: #f2f2f5;
-    --card: #1a1a1f;
-    --card-foreground: #f2f2f5;
-    --border: rgba(255, 255, 255, 0.10);
-    --muted: rgba(255, 255, 255, 0.07);
-    --muted-foreground: #8c8c95;
-    --primary: #0a0a0c;
-    --primary-foreground: #ffffff;
-    --dimmer: rgba(242, 242, 245, 0.28);
-    --progress-empty: rgba(255, 255, 255, 0.10);
-
-    /* Neo accent + surfaces */
-    --accent: #c6ee4d;
-    --accent-strong: #b6e84a;
-    --accent-ink: #1b210a;
-    --tile: rgba(255, 255, 255, 0.07);
-    --chip: rgba(255, 255, 255, 0.08);
-    --pill: #0a0a0c;
-    --pill-foreground: #ffffff;
-    --navpill: #c6ee4d;
-    --navpill-foreground: #15170a;
-    --nav-circle: #26262c;
-    --nav-circle-foreground: #a2a2aa;
-    --dock: rgba(30, 30, 36, 0.5);
-    --dock-border: rgba(255, 255, 255, 0.12);
-    --dock-highlight: rgba(255, 255, 255, 0.16);
-
-    /* Semantic */
-    --pos: #6fae8f;
-    --neg: #ff7e66;
-    --warn: #d6b072;
-    --info: #8aa6c0;
-    --destructive: #ff7e66;
-    --pos-dim: rgba(111, 174, 143, 0.14);
-    --neg-dim: rgba(255, 126, 102, 0.14);
-    --warn-dim: rgba(214, 176, 114, 0.14);
-
-    /* Categorical — Electric Hues (vivid for dark backgrounds) */
-    --cat-1: #22d3ee; /* electric cyan */
-    --cat-2: #4ade80; /* electric green */
-    --cat-3: #fbbf24; /* electric amber */
-    --cat-4: #e879f9; /* electric fuchsia */
-    --cat-5: #fb7185; /* electric rose */
-    --cat-6: #2dd4bf; /* electric teal */
-    --cat-7: #fb923c; /* electric orange */
-    --cat-8: #a78bfa; /* electric violet */
+    --cat-1: #0a84ff;
+    --cat-2: #30d158;
+    --cat-3: #ff9f0a;
+    --cat-4: #bf5af2;
+    --cat-5: #ff375f;
+    --cat-6: #40c8e0;
+    --cat-7: #ff7a33;
+    --cat-8: #5e5ce6;
   }
 
-  /* ===== Accent presets — swap only --accent / --accent-strong / --accent-ink
-     (plus the dark nav pill, which mirrors the accent). Lime is the default and
-     lives in :root/.light/.dark above. See lib/theme/accents.ts. ===== */
-
-  /* Electric Tangerine — white ink reads better than dark on this orange */
-  .light[data-accent="tangerine"] { --accent: #ff7a33; --accent-strong: #e5651f; --accent-ink: #fff4ec; }
-  .dark[data-accent="tangerine"]  { --accent: #ff7a33; --accent-strong: #ff9457; --accent-ink: #fff4ec;
-    --navpill: #ff7a33; --navpill-foreground: #fff4ec; }
-
-  /* Laser Lemon */
-  .light[data-accent="lemon"] { --accent: #f1e23a; --accent-strong: #d9c910; --accent-ink: #3a3605; }
-  .dark[data-accent="lemon"]  { --accent: #f1e23a; --accent-strong: #f2e85a; --accent-ink: #2a2704;
-    --navpill: #f1e23a; --navpill-foreground: #2a2704; }
-
-  /* Proton Purple — dark hue → light ink */
-  .light[data-accent="purple"] { --accent: #8b5cf6; --accent-strong: #7c3aed; --accent-ink: #f5f1ff; }
-  .dark[data-accent="purple"]  { --accent: #8b5cf6; --accent-strong: #a78bfa; --accent-ink: #f5f1ff;
-    --navpill: #8b5cf6; --navpill-foreground: #f5f1ff; }
-
-  /* Cyber Blue — dark hue → light ink */
-  .light[data-accent="blue"] { --accent: #3b82f6; --accent-strong: #2563eb; --accent-ink: #eef5ff; }
-  .dark[data-accent="blue"]  { --accent: #3b82f6; --accent-strong: #60a5fa; --accent-ink: #eef5ff;
-    --navpill: #3b82f6; --navpill-foreground: #eef5ff; }
-
-  /* Festive gold — wins over any accent preset while the Christmas theme is on
-     (html[data-festive], set before paint in app/layout.tsx, kept in sync by
-     FestiveAccentSync). Emerald + gold + red is the season's palette. */
-  html.light[data-festive] { --accent: #e2b84c; --accent-strong: #8f6c0e; --accent-ink: #2b2006; }
-  html.dark[data-festive]  { --accent: #e2b84c; --accent-strong: #f0cb6a; --accent-ink: #2b2006;
-    --navpill: #e2b84c; --navpill-foreground: #2b2006; }
-}
-
-html {
-  background: var(--background);
+  :where(a, button, [role="button"], [tabindex], input, select, textarea):focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
 }
 
 body {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  background: var(--background);
-  color: var(--foreground);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
-}
-
-/* ===== Material Symbols ===== */
-/* Self-hosted so the glyph font is available at first paint — no async CDN
-   swap and no reshape race in the native WebView, which intermittently left
-   ligature names ("expand_more") rendered as plain text. Works offline. */
-@font-face {
-  font-family: 'Material Symbols Outlined';
-  font-style: normal;
-  font-weight: 100 700;
-  font-display: block;
-  src: url('/fonts/material-symbols-outlined.woff2') format('woff2-variations');
-}
-
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined', sans-serif;
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  display: inline-block;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-smoothing: antialiased;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-}
-
-.material-symbols-outlined.filled {
-  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-}
-
-/* ===== Utilities ===== */
-/* Figures: solid sans, tabular, tight — the Neo "bold black numeral" look */
-.tabular-nums {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-
-.figure {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
-}
-
-.currency-symbol {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.62em;
-  line-height: 1;
-  margin-right: 0.08em;
-}
-
-input[type="number"],
-input[inputmode="decimal"],
-input[inputmode="numeric"],
-input[type="date"] {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -272,17 +97,17 @@ input[type="date"] {
    fallback); stays 0 on web/SSR so layout is unchanged. */
 :root { --keyboard-inset: 0px; }
 
-/* Stable full viewport height, in px — immune to soft-keyboard resize. Set by
+/* Stable full viewport height, in px - immune to soft-keyboard resize. Set by
    components/pwa/KeyboardInset.tsx from `window.innerHeight`, and only ever
    while NO keyboard is covering anything, so a WebView that shrinks on keyboard
    show can never write a shrunken value here. Unset on web/SSR, where the
-   `100dvh` fallback applies. Used for the sheet's constant top line — not for
+   `100dvh` fallback applies. Used for the sheet's constant top line - not for
    its height. */
 
 /* Uniform ~90%-screen bottom sheet, positioned by its EDGES, never by a height
    calculation. `top` pins the sheet's top edge at a constant 10% line (the top
    of the screen never moves when a soft keyboard opens, so the STABLE --app-vh
-   is the right basis for it); `bottom` is the RESIDUAL keyboard occlusion — the
+   is the right basis for it); `bottom` is the RESIDUAL keyboard occlusion - the
    part of the live layout viewport the keyboard still covers after whatever the
    native layer already removed (see components/pwa/KeyboardInset.tsx). Height is
    derived from the two edges.
@@ -292,7 +117,7 @@ input[type="date"] {
    viewport never shrinks. Since Capacitor 8, `SystemBars` pads the WebView's
    parent by the IME inset (Android 15+, or any device on WebView >= 140 with
    viewport-fit=cover), so on those devices the viewport DOES shrink and the
-   subtraction was applied twice — the sheet lifted a whole keyboard height off
+   subtraction was applied twice - the sheet lifted a whole keyboard height off
    the keyboard and its top ran off-screen. With edges there is nothing to
    double-count: a shrunken viewport simply makes the derived height smaller,
    and a stale value can never leave the sheet stuck at the wrong size. */
@@ -313,218 +138,4 @@ input[type="date"] {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-}
-
-/* Safe-area padding utilities (notch / home-indicator). Used across bottom
-   sheets and footers; defined here because the project has no tailwind config. */
-@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
-@utility pt-safe { padding-top: env(safe-area-inset-top); }
-
-/* Glassy floating-dock surface + shadow (bottom nav) */
-.glass-dock {
-  background: var(--dock);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--dock-border);
-  box-shadow:
-    0 12px 30px rgba(0, 0, 0, 0.18),
-    0 2px 8px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 var(--dock-highlight),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.04);
-}
-
-/* Faint repeating cat-paw watermark for the lime accent cards */
-.wordmark-watermark {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cdefs%3E%3Cg id='p'%3E%3Cellipse cx='0' cy='12' rx='14' ry='11'/%3E%3Cellipse cx='-19' cy='-5' rx='5' ry='7'/%3E%3Cellipse cx='-7' cy='-12' rx='5' ry='7.5'/%3E%3Cellipse cx='7' cy='-12' rx='5' ry='7.5'/%3E%3Cellipse cx='19' cy='-5' rx='5' ry='7'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23p' transform='translate(34 40) rotate(-28) scale(0.72)' fill='rgba(0,0,0,0.07)'/%3E%3Cuse href='%23p' transform='translate(150 30) rotate(18) scale(0.9)' fill='rgba(0,0,0,0.05)'/%3E%3Cuse href='%23p' transform='translate(210 88) rotate(46) scale(0.6)' fill='rgba(0,0,0,0.06)'/%3E%3Cuse href='%23p' transform='translate(96 96) rotate(-8) scale(1.1)' fill='rgba(0,0,0,0.045)'/%3E%3Cuse href='%23p' transform='translate(186 158) rotate(30) scale(0.78)' fill='rgba(0,0,0,0.06)'/%3E%3Cuse href='%23p' transform='translate(44 150) rotate(12) scale(0.66)' fill='rgba(0,0,0,0.07)'/%3E%3Cuse href='%23p' transform='translate(120 200) rotate(-20) scale(0.85)' fill='rgba(0,0,0,0.05)'/%3E%3Cuse href='%23p' transform='translate(214 214) rotate(8) scale(0.55)' fill='rgba(0,0,0,0.06)'/%3E%3C/svg%3E");
-  background-size: 240px 240px;
-}
-
-/* ===== Type scale =====
-   Named composite styles. Headings = Bricolage; body/labels = sans (Hanken). */
-.t-display-hero { font-family: var(--font-display); font-size: clamp(44px, 13vw, 64px); line-height: 0.95; letter-spacing: -0.03em; font-weight: 700; }
-.t-display-lg   { font-family: var(--font-display); font-size: 44px; line-height: 1;    letter-spacing: -0.025em; font-weight: 700; }
-.t-display-md   { font-family: var(--font-display); font-size: 34px; line-height: 1.05; letter-spacing: -0.02em;  font-weight: 700; }
-.t-title        { font-family: var(--font-display); font-size: 22px; line-height: 1.1;  letter-spacing: -0.027em; font-weight: 700; }
-.t-heading      { font-family: var(--font-sans);    font-size: 17px; line-height: 1.3;  letter-spacing: -0.01em;  font-weight: 700; }
-.t-body         { font-family: var(--font-sans);    font-size: 14px; line-height: 1.55; }
-.t-body-sm      { font-family: var(--font-sans);    font-size: 13px; line-height: 1.5; }
-.t-label        { font-family: var(--font-sans); font-size: 10px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; }
-.t-label-sm     { font-family: var(--font-sans); font-size: 9px;  line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
-.t-micro        { font-family: var(--font-sans); font-size: 8px;  line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
-
-/* ===== Focus visibility ===== */
-@layer base {
-  :where(a, button, [role="button"], [tabindex], input, select, textarea):focus-visible {
-    outline: 2px solid var(--accent-strong);
-    outline-offset: 2px;
-    border-radius: 6px;
-  }
-}
-
-/* ===== Driver.js Tour Overrides ===== */
-
-.allocat-tour-popover {
-  background: var(--card) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 18px !important;
-  padding: 20px 20px 16px !important;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.18) !important;
-  min-width: 260px !important;
-  max-width: 320px !important;
-}
-
-.allocat-tour-popover .driver-popover-title {
-  font-family: var(--font-display), sans-serif !important;
-  font-size: 16px !important;
-  letter-spacing: -0.02em !important;
-  color: var(--foreground) !important;
-  font-weight: 700 !important;
-  margin-bottom: 8px !important;
-  line-height: 1.25 !important;
-}
-
-.allocat-tour-popover .driver-popover-description {
-  font-family: var(--font-sans), system-ui, sans-serif !important;
-  font-size: 13px !important;
-  color: var(--muted-foreground) !important;
-  line-height: 1.55 !important;
-  margin-bottom: 16px !important;
-}
-
-.allocat-tour-popover .driver-popover-progress-text {
-  font-family: var(--font-sans), sans-serif !important;
-  font-size: 9px !important;
-  letter-spacing: 0.06em !important;
-  text-transform: uppercase !important;
-  font-weight: 700 !important;
-  color: var(--muted-foreground) !important;
-}
-
-.allocat-tour-popover .driver-popover-footer {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  padding-top: 12px !important;
-  border-top: 1px solid var(--border) !important;
-  margin-top: 0 !important;
-  text-shadow: none !important;
-}
-
-.allocat-tour-popover .driver-popover-btn-disabled {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  text-shadow: none !important;
-}
-
-.allocat-tour-popover button {
-  font-family: var(--font-sans), sans-serif !important;
-  font-size: 12px !important;
-  letter-spacing: 0 !important;
-  font-weight: 600 !important;
-  padding: 9px 16px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--border) !important;
-  background: transparent !important;
-  color: var(--muted-foreground) !important;
-  cursor: pointer !important;
-  transition: background 0.15s, color 0.15s, border-color 0.15s !important;
-}
-
-.allocat-tour-popover button:hover {
-  background: var(--muted) !important;
-  color: var(--foreground) !important;
-}
-
-.allocat-tour-popover .driver-popover-next-btn {
-  background: var(--pill) !important;
-  color: var(--pill-foreground) !important;
-  border-color: var(--pill) !important;
-  text-shadow: none !important;
-}
-
-.allocat-tour-popover .driver-popover-next-btn:hover {
-  opacity: 0.85 !important;
-}
-
-.allocat-tour-popover .driver-popover-close-btn {
-  border: none !important;
-  font-size: 14px !important;
-  padding: 4px 8px !important;
-  opacity: 0.4 !important;
-}
-
-.allocat-tour-popover .driver-popover-close-btn:hover {
-  background: transparent !important;
-  opacity: 1 !important;
-}
-
-.allocat-tour-popover .driver-popover-arrow {
-  display: none !important;
-}
-
-/* Highlight ring instead of default */
-.driver-active-element {
-  outline: 2px solid var(--accent-strong) !important;
-  outline-offset: 3px !important;
-  border-radius: 14px !important;
-}
-
-/* ── Festive decorations (components/festive/*) ─────────────────────────────
-   Transform/opacity only, so they stay on the compositor. All motion is
-   opt-in via prefers-reduced-motion; snowfall is hidden outright without it. */
-@keyframes festive-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes festive-sway {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(4deg); }
-}
-.festive-sway { transform-origin: 30% 90%; }
-@keyframes festive-snow {
-  from { transform: translate3d(0, -12px, 0); }
-  to { transform: translate3d(0, 300px, 0); }
-}
-@keyframes festive-drift {
-  0%, 100% { transform: translateX(-5px); }
-  50% { transform: translateX(5px); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .festive-fade { animation: festive-fade-in 0.6s ease-out both; }
-  .festive-sway { animation: festive-sway 3.2s ease-in-out infinite; }
-  .festive-snow { animation-name: festive-snow; animation-timing-function: linear; animation-iteration-count: infinite; }
-  .festive-drift { animation: festive-drift 4s ease-in-out infinite; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .festive-snowfall { display: none; }
-}
-
-/* Festive app backdrop (FestiveBackdrop): mask + opacity are inline in the
-   component (so a missing stylesheet can never paint a solid sheet); this is
-   only the slow drift. */
-@keyframes festive-backdrop-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, 160px, 0); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .festive-backdrop { animation: festive-backdrop-drift 60s linear infinite; will-change: transform; }
-}
-
-/* Festive budget card: deep emerald with a soft top-right glow and faint sparkles. */
-.festive-card {
-  background-color: #0b3a22;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23fff3d6'%3E%3Ccircle cx='14' cy='22' r='0.9' opacity='.35'/%3E%3Ccircle cx='70' cy='12' r='0.7' opacity='.25'/%3E%3Ccircle cx='102' cy='54' r='1' opacity='.3'/%3E%3Ccircle cx='40' cy='76' r='0.7' opacity='.22'/%3E%3Ccircle cx='86' cy='100' r='0.9' opacity='.3'/%3E%3Ccircle cx='8' cy='108' r='0.6' opacity='.2'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(120% 90% at 88% 0%, #17633a 0%, #0d4227 45%, #072a18 100%);
-  background-size: 120px 120px, 100% 100%;
-}
-
-/* Snow cap on the active nav pill (FestivePillSnow): a pure-white band with
-   two soft rounded drips per 44px tile; a hairline shadow keeps the edge crisp
-   on the red pill. */
-.festive-pill-snow {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='12'%3E%3Cpath fill='%23ffffff' d='M0 0H44V4.6C41 4.6 39.6 5 39.2 7.6C38.8 10.4 35.4 10.4 35 7.6C34.6 5 33 4.6 28 4.6H20C16 4.6 15.2 5 14.9 6.6C14.6 8.4 12 8.4 11.7 6.6C11.4 5 10 4.6 6 4.6H0Z'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-size: 44px 9px;
-  background-position: 6px 0;
-  filter: drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.2));
 }

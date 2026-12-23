@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /**
- * Bug 5 — duplicate SMS rows.
+ * Bug 5 - duplicate SMS rows.
  *
  * Two concurrent ingests of the SAME SMS (the live `smsReceived` event AND the
  * native-queue drain on open) used to both clear a non-atomic dedupe check and
@@ -125,7 +125,7 @@ vi.mock("@/lib/db", () => ({
   getDB: () => dbStub,
 }));
 
-// Keep the test hermetic — notifications are a no-op on web anyway, and we pass
+// Keep the test hermetic - notifications are a no-op on web anyway, and we pass
 // { silent: true } so the notify branch is never reached.
 vi.mock("@/lib/native/notify", () => ({ notifyLocal: vi.fn() }));
 
@@ -140,7 +140,7 @@ function freshTables() {
   for (const t of Object.values(tables)) t.rows.length = 0;
 }
 
-describe("ingestSmsClient — dedupe under concurrency (Bug 5)", () => {
+describe("ingestSmsClient - dedupe under concurrency (Bug 5)", () => {
   beforeEach(() => {
     freshTables();
   });
@@ -184,7 +184,7 @@ describe("ingestSmsClient — dedupe under concurrency (Bug 5)", () => {
   });
 });
 
-describe("ingestSmsClient — OTP / non-debit rejection", () => {
+describe("ingestSmsClient - OTP / non-debit rejection", () => {
   beforeEach(() => {
     freshTables();
   });
@@ -223,7 +223,7 @@ describe("ingestSmsClient — OTP / non-debit rejection", () => {
   });
 });
 
-describe("ingestSmsClient — occurred_at uses the SMS receipt time (Bug F)", () => {
+describe("ingestSmsClient - occurred_at uses the SMS receipt time (Bug F)", () => {
   beforeEach(() => {
     freshTables();
   });
@@ -256,13 +256,13 @@ describe("ingestSmsClient — occurred_at uses the SMS receipt time (Bug F)", ()
     expect(res.skipped).toBeFalsy();
 
     const occurredAt = tables.sms_transactions.rows[0].occurred_at as string;
-    // Always a full ISO timestamp now — never a bare date.
+    // Always a full ISO timestamp now - never a bare date.
     expect(occurredAt).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(() => new Date(occurredAt).toISOString()).not.toThrow();
   });
 });
 
-describe("ingestSmsClient — overspend_count increment (Task 6)", () => {
+describe("ingestSmsClient - overspend_count increment (Task 6)", () => {
   beforeEach(() => {
     freshTables();
   });
@@ -270,7 +270,7 @@ describe("ingestSmsClient — overspend_count increment (Task 6)", () => {
   it("increments overspend_count once when an auto-applied spend goes over plan", async () => {
     const enqueue = vi.fn().mockResolvedValue(undefined);
 
-    // Budget for the current period — no receivedAt is passed so ingestSmsClient
+    // Budget for the current period - no receivedAt is passed so ingestSmsClient
     // uses Date.now(), and loadPeriodContextIDB looks up [month+year] from that.
     const now = new Date();
     const month = now.getMonth() + 1;
@@ -301,7 +301,7 @@ describe("ingestSmsClient — overspend_count increment (Task 6)", () => {
       template_item_id: null,
     });
 
-    // SMS debits Rs.1,500 at amazon@ybl — matches rule1 → auto-applies to item1.
+    // SMS debits Rs.1,500 at amazon@ybl - matches rule1 → auto-applies to item1.
     const result = await ingestSmsClient(SMS, { enqueue }, { silent: true });
 
     expect(result.skipped).toBeFalsy();
@@ -312,7 +312,7 @@ describe("ingestSmsClient — overspend_count increment (Task 6)", () => {
   });
 });
 
-describe("reapplyRulesToPending — respects a deliberate unallocation", () => {
+describe("reapplyRulesToPending - respects a deliberate unallocation", () => {
   const now = new Date();
   const month = now.getMonth() + 1;
   const year = now.getFullYear();

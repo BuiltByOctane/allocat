@@ -13,7 +13,7 @@ export interface SubmitFeedbackInput {
 
 /**
  * Inserts an in-app feedback / bug-report / feature-request row for the signed-in
- * user. Online-only (called directly, not through the offline sync queue) — the
+ * user. Online-only (called directly, not through the offline sync queue) - the
  * caller surfaces a friendly error on failure.
  */
 export async function submitFeedback(

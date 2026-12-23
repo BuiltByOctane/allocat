@@ -1,38 +1,50 @@
-import { LayoutGrid, Wallet, TrendingUp, CreditCard, User, type LucideIcon } from "lucide-react";
+import type { SolarIconName } from "@/components/ui/Icon";
 
-export type NavItem = { label: string; href: string; Icon: LucideIcon };
+export type NavItem = {
+  label: string;
+  href: string;
+  /** Linear glyph (inactive) and bold glyph (active), per KIT.md. */
+  icon: SolarIconName;
+  iconActive: SolarIconName;
+  /** The raised centre AI button. */
+  raised?: boolean;
+};
 
-// The 5 primary tabs, in order. Shared by the bottom dock (BottomNav), the
-// desktop sidebar (SidebarNav), and the native swipe pager (SwipeNavigator) so
-// tab order + active-tab resolution stay in one place.
+// The 5 primary tabs, in order (allocat-design v2 tab bar). Shared by the bottom
+// tab bar (BottomNav), the desktop sidebar (SidebarNav) and the tab screen host
+// (TabHost) so tab order + active-tab resolution stay in one place.
 export const navItems: NavItem[] = [
-  { label: "Home", href: "/dashboard", Icon: LayoutGrid },
-  { label: "Budget", href: "/budget", Icon: Wallet },
-  { label: "Net Worth", href: "/net-worth", Icon: TrendingUp },
-  { label: "Debt", href: "/debt", Icon: CreditCard },
-  { label: "Profile", href: "/profile", Icon: User },
+  { label: "Home", href: "/dashboard", icon: "solar:home-2-linear", iconActive: "solar:home-2-bold" },
+  { label: "Budget", href: "/budget", icon: "solar:wallet-linear", iconActive: "solar:wallet-bold" },
+  { label: "AlloCat AI", href: "/chat", icon: "solar:chat-round-dots-linear", iconActive: "solar:chat-round-dots-bold", raised: true },
+  { label: "Wealth", href: "/wealth", icon: "solar:graph-linear", iconActive: "solar:graph-bold" },
+  { label: "Profile", href: "/profile", icon: "solar:user-rounded-linear", iconActive: "solar:user-rounded-bold" },
 ];
+
+/** True on the five tab screens themselves (not their sub-routes). */
+export const isTabRoot = (pathname: string) => navItems.some((item) => item.href === pathname);
 
 // Secondary routes that don't have their own tab but are reached *through*
-// Profile. Keep the Profile pill active on these so the dock doesn't jump to
+// Profile. Keep the Profile tab active on these so the bar doesn't jump to
 // Home. Profile sub-routes (/profile/*) are handled by the startsWith pass.
 export const PROFILE_OWNED = [
-  "/activity",
   "/sms",
   "/transactions",
-  "/reports",
   "/notifications",
-  "/support",
-  "/whats-new",
 ];
+
+// Old top-level routes folded into the Wealth tab (they redirect there).
+export const WEALTH_OWNED = ["/net-worth", "/debt", "/goals"];
+
+const owns = (routes: string[], pathname: string) =>
+  routes.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
 export function hrefForPath(pathname: string): string {
   const match = navItems.find(
-    (item) => pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href)),
+    (item) => pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`)),
   );
   if (match) return match.href;
-  if (PROFILE_OWNED.some((r) => pathname === r || pathname.startsWith(`${r}/`))) {
-    return "/profile";
-  }
+  if (owns(WEALTH_OWNED, pathname)) return "/wealth";
+  if (owns(PROFILE_OWNED, pathname)) return "/profile";
   return "/dashboard";
 }

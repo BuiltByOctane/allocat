@@ -7,7 +7,7 @@
  * found") is a real answer and follows the bounded retry → rollback path.
  *
  * Next.js masks server-thrown error messages in production, so a masked
- * error looks permanent here — correct: the server *did* answer.
+ * error looks permanent here - correct: the server *did* answer.
  */
 const TRANSIENT_RE =
   /failed to fetch|fetch failed|load failed|network ?(error|request failed)|unexpected response was received|timed? ?out|timeout|\b50[234]\b|ECONN(RESET|REFUSED)|socket hang up|aborted/i;

@@ -36,7 +36,7 @@ export function poolIndex(seed: string, len: number): number {
 
 type Template = { title: string; body: (c: OverspendCtx, over: string) => string };
 
-// NO em-dash anywhere below. Mirror of android SmsMessages.java — keep in lockstep.
+// NO em-dash anywhere below. Mirror of android SmsMessages.java - keep in lockstep.
 const TIER1: Template[] = [
   {
     title: "🙀 Over budget",

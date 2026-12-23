@@ -9,7 +9,7 @@ export const APP_FLAGS_KEY = "app-flags";
  * Runtime kill switches from /api/app-config.
  *
  * Returns the compiled-in defaults until the fetch lands and whenever it fails,
- * so a flag can only ever switch something OFF deliberately — never as a side
+ * so a flag can only ever switch something OFF deliberately - never as a side
  * effect of being offline. Refetched hourly; a flip reaches an open session on
  * the next foreground.
  */

@@ -1,0 +1,732 @@
+/* AlloCat AI tab - modes hub and the iMessage-style conversation
+   (allocat-design chat-modes.css / chat.css). Hub and empty screens use a
+   large greeting over 2-up prompt cards; every AI screen shares the
+   centred-avatar header. */
+@layer components {
+/* ---------- Greeting + prompt cards (hub and empty screens) ---------- */
+
+.ai-hub {
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+}
+
+.ai-hub-avatar {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 20px;
+}
+
+.ai-hub-avatar svg {
+  width: 28px;
+  height: 30px;
+}
+
+.ai-hub-avatar::after {
+  display: none;
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.chat-greeting {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 28px;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.chat-greeting-hello {
+  width: fit-content;
+  padding-bottom: 2px;
+  color: var(--brand);
+  background: linear-gradient(100deg, var(--brand) 0%, #5e5ce6 55%, #bf5af2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .chat-greeting-hello {
+  background-image: linear-gradient(100deg, #64b5ff 0%, #a5a3ff 55%, #e0a6ff 100%);
+}
+
+.chat-greeting-ask {
+  color: var(--muted);
+}
+
+.prompt-cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.prompt-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  height: 100%;
+  min-height: 156px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.prompt-card:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.prompt-card:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.prompt-card-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 22px;
+  color: var(--row-color);
+  background: color-mix(in srgb, var(--row-color) 14%, transparent);
+}
+
+[data-theme="dark"] .prompt-card-icon {
+  background: color-mix(in srgb, var(--row-color) 22%, transparent);
+}
+
+.prompt-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prompt-card-title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.prompt-card-text {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text-soft);
+}
+
+.prompt-card-title + .prompt-card-text {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* Free-account badge on an AI mode card: tries left, or "Used · Upgrade". */
+.prompt-card {
+  position: relative;
+}
+
+.prompt-card-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 76px);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--link);
+  background: color-mix(in srgb, var(--link) 12%, transparent);
+}
+
+.prompt-card-badge .ic {
+  flex: none;
+  font-size: 12px;
+}
+
+.prompt-card.is-locked .prompt-card-badge {
+  color: var(--muted);
+  background: var(--fill-subtle);
+}
+
+.prompt-card.is-locked .prompt-card-icon {
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+/* ---------- Conversation frame ----------
+   Mobile: a fixed full-height column (header, scrolling messages, composer)
+   inside the 480px app frame, so the document never scrolls under the pinned
+   composer. The conversation has no tab bar (as in allocat-design chat.html),
+   so the composer sits on the safe area, or rides the soft keyboard
+   (--keyboard-inset, components/pwa/KeyboardInset.tsx) while typing. */
+
+.chat-screen {
+  --chat-top: calc(env(safe-area-inset-top, 0px) + 52px);
+  --chat-tab-clear: max(12px, calc(var(--safe-bottom) + 8px));
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: max(0px, calc(50% - 240px));
+  right: max(0px, calc(50% - 240px));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  animation: screen-in 0.32s var(--ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-screen {
+    animation: none;
+  }
+}
+
+/* ---------- Glass nav bar: back, centred logo, optional action ---------- */
+
+.chat-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  height: var(--chat-top);
+  padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: var(--glass-thick-blur);
+  backdrop-filter: var(--glass-thick-blur);
+  box-shadow: inset 0 -0.5px 0 var(--separator);
+}
+
+.chat-header-back,
+.chat-header-action {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Back is a plain blue chevron, like the sub-page nav bar. */
+.chat-header-back {
+  margin-left: -10px;
+  font-size: 28px;
+  color: var(--link);
+}
+
+.chat-header-back:active {
+  opacity: 0.45;
+}
+
+/* Right action: a thin outlined circle. */
+.chat-header-side {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.chat-header-action {
+  width: 34px;
+  height: 34px;
+  font-size: 18px;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--fill-strong);
+  transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
+}
+
+.chat-header-action:active {
+  transform: scale(0.92);
+}
+
+.chat-header-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.chat-peer {
+  display: flex;
+  justify-content: center;
+}
+
+.chat-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 65%, #fff), var(--brand));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 12px -6px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+
+.chat-avatar svg {
+  width: 19px;
+  height: 20px;
+}
+
+/* ---------- Conversation ---------- */
+
+.chat-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: calc(var(--chat-top) + 12px) var(--gutter) 12px;
+}
+
+.chat-body::-webkit-scrollbar {
+  display: none;
+}
+
+.msg-time {
+  margin: 14px 0 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.msg-time:first-child {
+  margin-top: 0;
+}
+
+.msg-time b {
+  font-weight: 600;
+}
+
+.msg-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.msg-group + .msg-group {
+  margin-top: 10px;
+}
+
+.msg-group--in {
+  align-items: flex-start;
+}
+
+.msg-group--out {
+  align-items: flex-end;
+}
+
+.bubble {
+  max-width: 76%;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 17px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Incoming: neutral glass (desaturated so it never reads as brand blue). */
+.msg-group--in .bubble {
+  --bubble-glass: blur(24px) saturate(0.4);
+  max-width: 86%;
+  border-bottom-left-radius: 6px;
+  color: var(--text);
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--bubble-glass);
+  backdrop-filter: var(--bubble-glass);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+[data-theme="dark"] .msg-group--in .bubble {
+  background-color: var(--fill-strong);
+}
+
+.msg-group--in .bubble + .bubble {
+  border-top-left-radius: 6px;
+}
+
+/* Outgoing: brand. */
+.msg-group--out .bubble {
+  color: #fff;
+  border-bottom-right-radius: 6px;
+  background: var(--brand);
+}
+
+.msg-group--out .bubble + .bubble {
+  border-top-right-radius: 6px;
+}
+
+/* Markdown inside AlloCat's replies. */
+.bubble--md {
+  white-space: normal;
+}
+
+.bubble--md > * + * {
+  margin-top: 8px;
+}
+
+.bubble--md strong {
+  font-weight: 600;
+}
+
+.bubble--md em {
+  font-style: italic;
+}
+
+.bubble--md ul,
+.bubble--md ol {
+  padding-left: 20px;
+}
+
+.bubble--md ul {
+  list-style: disc;
+}
+
+.bubble--md ol {
+  list-style: decimal;
+}
+
+.bubble--md li + li {
+  margin-top: 2px;
+}
+
+.bubble--md h1,
+.bubble--md h2,
+.bubble--md h3 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.bubble--md code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.86em;
+  background: var(--fill-subtle);
+}
+
+.bubble--md a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.bubble--md hr {
+  border: 0;
+  border-top: 0.5px solid var(--separator);
+}
+
+/* A reply with a table takes the full width so columns have room. */
+.msg-group--in .bubble--md:has(.md-table) {
+  max-width: 100%;
+  width: 100%;
+}
+
+.md-table {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.md-table::-webkit-scrollbar {
+  display: none;
+}
+
+.bubble--md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.bubble--md th,
+.bubble--md td {
+  padding: 7px 10px 7px 0;
+  border-bottom: 0.5px solid var(--separator);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.bubble--md th:last-child,
+.bubble--md td:last-child {
+  padding-right: 0;
+}
+
+/* Long text cells may wrap; short ones (amounts) stay on one line. */
+.bubble--md td:first-child {
+  white-space: normal;
+  min-width: 96px;
+}
+
+.bubble--md th {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bubble--md tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.bubble--md del {
+  color: var(--muted);
+}
+
+.bubble--md blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--fill-strong);
+  color: var(--text-soft);
+}
+
+.bubble--md input[type="checkbox"] {
+  margin-right: 6px;
+}
+
+.bubble--md li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -20px;
+}
+
+/* Waiting for the first token: typing dots + a money quote. */
+.bubble--loading {
+  white-space: normal;
+}
+
+.chat-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-typing {
+  display: inline-flex;
+  gap: 4px;
+  padding: 6px 0;
+}
+
+.chat-typing span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: chat-typing 1.2s ease-in-out infinite;
+}
+
+.chat-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.chat-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-typing span {
+    animation: none;
+  }
+}
+
+.chat-loading-quote {
+  font-size: 13px;
+  line-height: 18px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ---------- Composer: glass capsule + circular send ---------- */
+
+.composer {
+  flex-shrink: 0;
+  padding: 6px var(--gutter) var(--chat-tab-clear);
+}
+
+/* Typing: the tab bar steps aside and the composer sits on the keyboard. */
+.chat-screen:has(.composer-field:focus-within) .composer {
+  padding-bottom: calc(max(var(--keyboard-inset, 0px), var(--safe-bottom)) + 8px);
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.composer-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 22px;
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+  transition: box-shadow 0.2s ease;
+}
+
+.composer-field:focus-within {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--brand) 55%, transparent),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+.composer-field textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  padding: 5px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--text);
+  scrollbar-width: none;
+}
+
+.composer-field textarea::placeholder {
+  color: var(--placeholder);
+}
+
+.composer-send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 18px;
+  color: #fff;
+  background: var(--brand);
+  transition: transform 0.2s var(--ease-out), background-color 0.2s ease, color 0.2s ease;
+}
+
+/* The paper plane is a duotone icon: one solid shape on the send button. */
+.composer-send svg [opacity] {
+  opacity: 1;
+}
+
+.composer-send:active {
+  transform: scale(0.9);
+}
+
+.composer-send:disabled {
+  color: var(--placeholder);
+  background: var(--fill-subtle);
+  cursor: default;
+}
+
+/* ---------- Desktop (md+): sits in the content column beside the sidebar ---------- */
+
+@media (min-width: 768px) {
+  .chat-screen {
+    --chat-top: 64px;
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    max-width: 760px;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+  }
+
+  .chat-header {
+    padding: 0 32px;
+  }
+
+  .chat-body {
+    padding: calc(var(--chat-top) + 16px) 32px 16px;
+  }
+
+  .composer,
+  .chat-screen:has(.composer-field:focus-within) .composer {
+    padding: 8px 32px 24px;
+  }
+
+  .bubble {
+    max-width: 70%;
+  }
+
+  .msg-group--in .bubble {
+    max-width: 80%;
+  }
+}
+}
+
+/* The open conversation hides the tab bar (only the modes screen has it).
+   Unlayered next to .tab-bar on purpose: a layered rule would lose to it. */
+html:has(.ai-mode:not([hidden]) .chat-screen) .tab-bar {
+  display: none;
+}
+
+/* "Try again" inside an AI error bubble: an inline link. */
+.chat-retry {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--link);
+  cursor: pointer;
+}

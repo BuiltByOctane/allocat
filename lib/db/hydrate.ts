@@ -5,7 +5,7 @@ import { resetAnalytics } from "@/lib/analytics/client";
 
 const STALE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
 const USER_META_KEY = "__userId__";
-/** Stamped when a whole reconcile finished — tables that didn't change aren't pulled, so no per-table stamp tracks it. */
+/** Stamped when a whole reconcile finished - tables that didn't change aren't pulled, so no per-table stamp tracks it. */
 const RECONCILE_META_KEY = "__reconciled__";
 
 /**
@@ -26,7 +26,7 @@ function isStale(gen: number): boolean {
 /**
  * Current user id WITHOUT a network round trip.
  *
- * `auth.getUser()` calls Supabase Auth (`/auth/v1/user`) every time — used per
+ * `auth.getUser()` calls Supabase Auth (`/auth/v1/user`) every time - used per
  * table refresh it doubled the request count of every reconcile. `getSession()`
  * reads the persisted session locally (it only hits the network when the token
  * actually needs refreshing). RLS is what enforces ownership server-side; the
@@ -61,7 +61,7 @@ export async function isHydrated(...tables: string[]): Promise<boolean> {
 
 /**
  * Build, per table, the set of record ids that have un-synced local mutations
- * in flight — so a blanket server pull won't clobber optimistic-but-unsynced
+ * in flight - so a blanket server pull won't clobber optimistic-but-unsynced
  * state.
  *
  * The classic bug: the user allocates an `sms_transactions` row (status set to
@@ -71,9 +71,9 @@ export async function isHydrated(...tables: string[]): Promise<boolean> {
  *
  * A record is "protected" when a `pending`/`processing` sync_queue item targets
  * it. We bucket by `item.table` and protect both:
- *   - `item.recordId` (the local IDB id — a `temp_` id for un-flushed INSERTs,
+ *   - `item.recordId` (the local IDB id - a `temp_` id for un-flushed INSERTs,
  *     or a real id for UPDATE/CATEGORIZE/etc.), and
- *   - for a `temp_` recordId, its already-mapped real id (from `id_map`) — the
+ *   - for a `temp_` recordId, its already-mapped real id (from `id_map`) - the
  *     INSERT may have synced (temp→real swapped in IDB) while a follow-up op
  *     for the same row is still queued under the temp recordId.
  */
@@ -101,8 +101,8 @@ async function buildProtectedIds(): Promise<Map<string, Set<string>>> {
 
 /**
  * Drop server rows whose id is protected (an un-synced local mutation is in
- * flight for it). We keep the local optimistic row untouched — the pending sync
- * will reconcile it — instead of letting the server pull overwrite it. Local
+ * flight for it). We keep the local optimistic row untouched - the pending sync
+ * will reconcile it - instead of letting the server pull overwrite it. Local
  * `temp_` rows are never present in the server payload, so they're inherently
  * preserved here too.
  */
@@ -118,7 +118,7 @@ function filterProtected<T extends { id: string }>(
 /**
  * Carry device-only columns from the rows already in IDB onto the server rows
  * about to overwrite them. An SMS's `raw_text`/`sender` are never uploaded, so
- * every server row has them as null — putting that row verbatim erased the only
+ * every server row has them as null - putting that row verbatim erased the only
  * copy the app had (and with it the ability to re-derive the row's template
  * signature). One `bulkGet` per affected table, skipped entirely for the tables
  * that have no such columns.
@@ -171,7 +171,7 @@ export function unionProtected(
 /**
  * Tables we pull in FULL from the server (no `.limit()`), so their payload is
  * authoritative and a local row absent from it was deleted server-side / on
- * another device. Delete-reconciliation is safe ONLY for these — truncated
+ * another device. Delete-reconciliation is safe ONLY for these - truncated
  * tables (asset_value_history, net_worth_snapshots, activity_logs,
  * sms_transactions, feedback) would wrongly delete rows past the limit.
  */
@@ -192,7 +192,7 @@ const RECONCILE_DELETE_TABLES = new Set([
  * Propagate server-side deletions into IDB: remove local rows whose id is NOT in
  * the (full) server payload, skipping rows that are protected (an in-flight local
  * mutation targets them) or `temp_` (an un-synced local INSERT not yet on the
- * server). A `null`/`undefined` payload means the fetch failed — leave locals
+ * server). A `null`/`undefined` payload means the fetch failed - leave locals
  * untouched. An empty array is a valid "all rows deleted" signal.
  */
 /**
@@ -295,7 +295,7 @@ function queryClient(): {
 /** How one table is pulled and reconciled. */
 interface TableSpec {
   table: string;
-  /** Column carrying the owner id — `profiles` is keyed by `id`. */
+  /** Column carrying the owner id - `profiles` is keyed by `id`. */
   ownerColumn: "user_id" | "id";
   /**
    * Truncation for the FIRST pull only (there is no watermark yet, so the whole
@@ -359,7 +359,7 @@ const SPEC_BY_TABLE = new Map(TABLE_SPECS.map((s) => [s.table, s]));
  * The watermark to store after a pull: the newest server `updated_at` seen,
  * never older than the one we already had.
  *
- * Server values only — a client clock that runs fast would otherwise skip rows
+ * Server values only - a client clock that runs fast would otherwise skip rows
  * written in between. A row with no usable timestamp (a table that predates the
  * delta migration) simply leaves the watermark alone, which keeps that table on
  * full pulls instead of silently pulling nothing. Exported for unit testing.
@@ -383,8 +383,8 @@ export function selectDeltaWatermark(
 }
 
 /**
- * Pull one table: the rows changed since its watermark, plus — for full-payload
- * tables — an id-only sweep so server-side deletions still propagate (a delta
+ * Pull one table: the rows changed since its watermark, plus - for full-payload
+ * tables - an id-only sweep so server-side deletions still propagate (a delta
  * can never mention a row that no longer exists).
  *
  * Degrades safely on a database that predates the delta migration: without an
@@ -453,7 +453,7 @@ async function pullTable(
 export interface ManifestEntry {
   /** A server row is newer than the watermark we sent. */
   changed: boolean;
-  /** Server row count — only for full-payload tables, else null. */
+  /** Server row count - only for full-payload tables, else null. */
   n: number | null;
 }
 
@@ -490,7 +490,7 @@ async function countSyncedRows(table: string): Promise<number> {
  * instead of two PostgREST calls per table. A quiet reconcile (nothing changed
  * anywhere) therefore costs a single request.
  *
- * Falls back to pulling every spec when the manifest can't be had — the RPC is
+ * Falls back to pulling every spec when the manifest can't be had - the RPC is
  * missing on a database that predates 20261004000000_sync_manifest.sql, or the
  * call failed. Degrading to the old full reconcile is safe; degrading to
  * "pull nothing" would silently freeze the cache.
@@ -569,7 +569,7 @@ async function pullAll(
  * device, a server cascade, the Ko-fi webhook); only those are pulled, each as
  * a delta (see pullTable). Nothing changed → one request total.
  *
- * The user id comes from the LOCAL session (`getSession`), not `getUser()` —
+ * The user id comes from the LOCAL session (`getSession`), not `getUser()` -
  * the latter is a Supabase Auth round trip that every other request waited on.
  * RLS enforces ownership server-side with the same JWT, so the local id is
  * exactly the identity the server will apply.
@@ -578,7 +578,7 @@ async function pullAll(
  * logged in on the same device), IDB is wiped first before re-hydrating.
  *
  * Concurrent calls (StrictMode double-mount, foreground + pull-to-refresh)
- * share one run — unless a wipe happened since it started, in which case that
+ * share one run - unless a wipe happened since it started, in which case that
  * run will discard its result and a fresh one is needed.
  */
 let inFlight: { gen: number; promise: Promise<void> } | null = null;
@@ -687,7 +687,7 @@ export async function clearWatermarks(tables: RefreshableTable[]): Promise<void>
   }
 }
 
-/** Wipes all user data from IDB — also called when a different user logs in. */
+/** Wipes all user data from IDB - also called when a different user logs in. */
 export async function clearDB(): Promise<void> {
   // Invalidate every pull that is already in flight (see dbGeneration).
   dbGeneration++;
@@ -712,5 +712,6 @@ export async function clearDB(): Promise<void> {
     db.sync_meta.clear(),
     db.sync_queue.clear(),
     db.notifications.clear(),
+    db.ai_chat.clear(),
   ]);
 }

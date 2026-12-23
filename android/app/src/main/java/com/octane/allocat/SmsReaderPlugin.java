@@ -34,7 +34,7 @@ import org.json.JSONObject;
         // compliance). The alias must list ONLY declared permissions: including
         // READ_SMS here meant getPermissionState("sms") could never be GRANTED (an
         // undeclared permission is auto-denied), so requestPermission always
-        // resolved granted=false — the "Allow SMS access" button never flipped to
+        // resolved granted=false - the "Allow SMS access" button never flipped to
         // "Granted" and the prompt appeared to do nothing.
         @Permission(
             alias = "sms",
@@ -192,8 +192,8 @@ public class SmsReaderPlugin extends Plugin {
      * Opens the OEM autostart manager (best-effort). Some vendors mark these
      * activities non-exported or rename them per OS version, so we just try to
      * launch each and catch failures (resolveActivity often returns null even
-     * when launching works). If none open, fall back to the main Settings app —
-     * NOT the app-details page — so the user can search "auto start" themselves.
+     * when launching works). If none open, fall back to the main Settings app -
+     * NOT the app-details page - so the user can search "auto start" themselves.
      */
     @PluginMethod
     public void openAutostartSettings(PluginCall call) {

@@ -9,8 +9,8 @@ export type SessionUser = { id: string; email: string | null };
  * network round trip, but it only exists on @supabase/auth-js >= ~2.70; the
  * version pinned by supabase-js 2.49.1 (auth-js 2.68.0) does not have it. So we
  * feature-detect: where it exists we use it, everywhere else we fall back to the
- * authoritative `getUser()` network call. Behaviour is identical either way —
- * only the round trip differs — so bumping supabase-js later is what actually
+ * authoritative `getUser()` network call. Behaviour is identical either way -
+ * only the round trip differs - so bumping supabase-js later is what actually
  * turns the optimisation on.
  */
 export async function getSessionUser(

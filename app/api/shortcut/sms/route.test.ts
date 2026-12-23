@@ -95,7 +95,7 @@ describe("POST /api/shortcut/sms", () => {
     const [, userId, txn] = ingestShortcutTxn.mock.calls[0];
     expect(userId).toBe("user-1");
     expect(txn.amount).toBe(240);
-    // Only extracted fields reach storage — never the message text.
+    // Only extracted fields reach storage - never the message text.
     expect(JSON.stringify(txn)).not.toContain("UPI Ref");
     expect(markShortcutCapture).toHaveBeenCalledWith("k1");
   });

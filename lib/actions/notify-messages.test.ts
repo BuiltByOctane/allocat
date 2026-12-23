@@ -1,11 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickOverspendMessage, type OverspendCtx } from "@/lib/notify/messages";
 
-vi.mock("@/lib/server/openrouter", () => ({
-  openRouterChat: vi.fn(async () => {
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/server/claude", () => ({
+  askClaudeJson: vi.fn(async () => {
     throw new Error("simulated AI failure");
   }),
 }));
+vi.mock("@/lib/server/aiAccess", () => ({ getAiAccess: async () => ({ premium: true, trials: {} }) }));
 // auth + supabase server client must not break the import graph; stub minimally.
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -16,14 +18,8 @@ vi.mock("@/lib/supabase/server", () => ({
   getAuthedUser: async () => ({ id: "u1" }),
 }));
 
-const ORIGINAL_KEY = process.env.OPENROUTER_API_KEY;
 beforeEach(() => {
   vi.clearAllMocks();
-  process.env.OPENROUTER_API_KEY = "test-key";
-});
-afterEach(() => {
-  if (ORIGINAL_KEY === undefined) delete process.env.OPENROUTER_API_KEY;
-  else process.env.OPENROUTER_API_KEY = ORIGINAL_KEY;
 });
 
 const ctx: OverspendCtx = {
@@ -48,8 +44,8 @@ describe("generateOverspendMessage", () => {
   it("returns null on AI failure (never throws)", async () => {
     const { generateOverspendMessage } = await import("./notify-messages");
     const { toDerived } = await import("@/lib/ai/overspendPrompt");
-    const { openRouterChat } = await import("@/lib/server/openrouter");
+    const { askClaudeJson } = await import("@/lib/server/claude");
     await expect(generateOverspendMessage(toDerived(ctx))).resolves.toBeNull();
-    expect(openRouterChat).toHaveBeenCalled();
+    expect(askClaudeJson).toHaveBeenCalledWith(expect.objectContaining({ feature: "notify", effort: "low" }));
   });
 });

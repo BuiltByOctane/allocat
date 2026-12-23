@@ -77,7 +77,7 @@ final class SmsNotifier {
         }
 
         Intent i = new Intent(c, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (url != null) i.putExtra("deeplink", url);
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
             | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -125,7 +125,7 @@ final class SmsNotifier {
             for (String[] a : actions) {
                 if (a == null || a.length < 2 || n >= 3) continue;
                 Intent ai = new Intent(c, MainActivity.class);
-                ai.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                ai.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 ai.putExtra("deeplink", a[1]);
                 // Distinct action string so the PendingIntents don't collapse/merge extras.
                 ai.setAction("com.octane.allocat.ACTION_" + id + "_" + n);

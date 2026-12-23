@@ -3,10 +3,13 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- No cloud backup: the local IDB cache is rebuilt from Supabase on sign-in,
-         and on-device SMS state should never leave the device. -->
+         and on-device SMS state should never leave the device. tools:replace
+         overrides the Adapty SDK's own backup rules so this policy wins. -->
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:replace="android:allowBackup,android:fullBackupContent,android:dataExtractionRules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -18,7 +21,7 @@
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustNothing"
             android:exported="true">
 
@@ -36,14 +39,23 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
-            <!-- OAuth deep link: returns from the Google sign-in Custom Tab. -->
+        </activity>
+
+        <!-- OAuth deep link: returns from the Google sign-in Custom Tab.
+             MainActivity is singleTop (singleTask would cancel a Play purchase
+             when the user leaves for their bank app), so this hands the link to
+             the running MainActivity and closes the tab above it. -->
+        <activity
+            android:name=".AuthRedirectActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:excludeFromRecents="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.octane.allocat" android:host="auth" />
             </intent-filter>
-
         </activity>
 
         <!-- Listens for incoming transaction SMS even when the app is closed.
@@ -93,10 +105,14 @@
          caught via the broadcast receiver and parsed on-device. The app never
          reads the existing SMS inbox, so READ_SMS is intentionally NOT declared. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <!-- Voice log (AI tab): the WebView asks for the microphone only when the
+         user taps the orb (Capacitor's bridge requests these at runtime). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- A dependency may pull in the advertising-ID permission. AlloCat runs no
          ads and does not use the advertising ID, so strip it from the merged
-         manifest — lets us answer "No" to Play's advertising-ID question. -->
+         manifest - lets us answer "No" to Play's advertising-ID question. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
 </manifest>

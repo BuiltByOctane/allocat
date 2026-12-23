@@ -1,0 +1,332 @@
+/* AI Planner (Chat and Budget planning): change cards, status line and the
+   offline note. Messages and the composer use the chat styles (chat.css). */
+@layer components {
+.change-card-group {
+  align-items: stretch;
+}
+
+.change-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  padding: 14px 16px 12px;
+}
+
+.change-card-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.change-card-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.change-card-lines li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.change-card-lines li.is-skipped {
+  opacity: 0.55;
+}
+
+.change-card-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.change-card-value {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.change-card-reason {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.change-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.change-card-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.change-card-note.is-done {
+  color: var(--positive-text);
+}
+
+/* AlloCat's working line ("Checking your debts…") sits in its incoming bubble. */
+.msg-group + .msg-group:has(.planner-status) {
+  margin-top: 10px;
+}
+
+.bubble.planner-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.planner-status .chat-typing {
+  padding: 0;
+}
+
+.planner-status .chat-typing span {
+  width: 7px;
+  height: 7px;
+}
+
+.planner-offline {
+  padding: 0 var(--gutter) 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- Review sheet: edit a card before Apply ---------- */
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.review-change {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-list);
+  background: var(--sheet-group-bg);
+  transition: opacity 0.2s ease;
+}
+
+.review-change.is-off .review-change-what {
+  opacity: 0.45;
+}
+
+.review-change-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.review-change-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: opacity 0.2s ease;
+}
+
+.review-change-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.review-change-value {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.review-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--separator);
+}
+
+/* A plan's item amounts sit under their category total. */
+.review-field.is-sub {
+  padding-left: 14px;
+}
+
+.review-error {
+  padding: 4px 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--danger);
+}
+
+/* ---------- Budget planning interview ---------- */
+
+/* The step owns the scroll area; its footer stays above the keyboard like the composer. */
+.chat-screen.is-plan .plan-body {
+  padding-bottom: 0;
+}
+
+.plan-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.plan-loading .chat-typing {
+  padding: 0;
+}
+
+.plan-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.plan-step-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+}
+
+.plan-progress {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.plan-question {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.plan-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.plan-option {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--r-list);
+  text-align: left;
+  font-size: 17px;
+  line-height: 22px;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+
+.plan-option:active {
+  transform: scale(0.98);
+}
+
+.plan-option[aria-pressed="true"] {
+  font-weight: 600;
+  box-shadow:
+    inset 0 0 0 2px var(--brand),
+    var(--glass-shadow);
+}
+
+.plan-textarea {
+  min-height: 88px;
+  resize: none;
+}
+
+.plan-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px calc(var(--gutter) * -1) 0;
+  padding: 10px var(--gutter) var(--chat-tab-clear);
+  background: linear-gradient(to bottom, transparent, var(--phone-bg) 30%);
+}
+
+.chat-screen.is-plan:has(.plan-step input:focus, .plan-step textarea:focus) .plan-footer {
+  padding-bottom: calc(max(var(--keyboard-inset, 0px), var(--safe-bottom)) + 8px);
+}
+
+/* Back and Skip: solid round icon buttons (glass was too faint over the
+   footer's fade); Next takes the rest of the row. */
+.plan-footer-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 22px;
+  color: var(--text-soft);
+  cursor: pointer;
+  background-color: var(--raised);
+  box-shadow:
+    0 0 0 0.5px var(--separator),
+    0 4px 14px -6px rgba(20, 60, 120, 0.28);
+  transition: transform 0.2s var(--ease-out);
+}
+
+[data-theme="dark"] .plan-footer-icon {
+  background-color: var(--fill-strong);
+}
+
+.plan-footer-icon.is-back {
+  color: var(--link);
+}
+
+.plan-footer-icon:active {
+  transform: scale(0.92);
+}
+
+.plan-footer-next {
+  flex: 1;
+}
+
+@media (min-width: 768px) {
+  .plan-footer {
+    margin-inline: -32px;
+    padding: 12px 32px 24px;
+  }
+}
+}

@@ -9,7 +9,7 @@ interface UserAvatarProps {
 
 /**
  * Renders the user's selected avatar (one of the 12 cat figures), falling back
- * to the default when none is set. The image is the user identity — reuse this
+ * to the default when none is set. The image is the user identity - reuse this
  * anywhere the avatar should appear.
  */
 export default function UserAvatar({ id, size = 36, className = "" }: UserAvatarProps) {

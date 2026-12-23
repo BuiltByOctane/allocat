@@ -20,11 +20,12 @@ import {
   clearWatermarks,
 } from "@/lib/db/hydrate";
 import { prefetchAllQueries } from "@/lib/db/prefetch";
+import { refreshAfterFirstPull } from "./coldStart";
 import { CURRENT_PERIOD_KEY } from "@/lib/hooks/useCurrentPeriod";
 import { installRandomUUIDPolyfill } from "@/lib/utils/uuid";
 import type { SyncQueueItem } from "@/lib/db";
 
-// Insecure-origin WebView (http LAN URL) lacks crypto.randomUUID — patch it
+// Insecure-origin WebView (http LAN URL) lacks crypto.randomUUID - patch it
 // before any mutation hook runs.
 installRandomUUIDPolyfill();
 
@@ -52,7 +53,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
   const qc = useQueryClient();
 
-  // Engine is created once — no callbacks yet (registered in the effect below)
+  // Engine is created once - no callbacks yet (registered in the effect below)
   const [engine] = useState(() => new SyncEngine());
 
   // Re-pull server→IDB when the app returns to the foreground / reconnects.
@@ -64,15 +65,15 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     const now = Date.now();
     if (now - lastRefreshRef.current < 20_000) return;
-    // A resume within 5 min of the last completed reconcile is a no-op — not
+    // A resume within 5 min of the last completed reconcile is a no-op - not
     // even the one-request manifest check.
     if (!(await isReconcileStale())) return;
     lastRefreshRef.current = now;
     // Yield off the interaction path. On a long-background resume the user often
     // taps the bottom nav the instant the app foregrounds; running the heavy
     // 15-table hydrate + a query refetch synchronously here starves the
-    // low-priority router transition that drives the native pager, so the page
-    // slide stalls for seconds even though the nav pill (optimistic state) moves.
+    // tab switch and its low-priority router transition, so the page stalls
+    // for seconds even though the nav pill (optimistic state) moves.
     // Deferring to idle lets the pending navigation commit first.
     const runRefresh = async () => {
       try {
@@ -95,7 +96,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   // Coalesce the heavy post-sync refresh. Under the concurrent drain many items
   // finish near-together; firing refreshTables + refetch per item would pull
   // the same tables dozens of times. Accumulate the union of tables/keys and flush
-  // ONCE when the queue comes to rest (engine `onDrainEnd`) — a backlog of 40 SMS
+  // ONCE when the queue comes to rest (engine `onDrainEnd`) - a backlog of 40 SMS
   // used to re-pull budget_items/assets/debts on every wave. Outside a drain (an
   // isolated mutation) the ~150ms timer below still applies.
   // The cheap per-item invalidateQueries stay inline.
@@ -168,7 +169,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       ) {
         qc.invalidateQueries({ queryKey: ["budget"] });
         qc.invalidateQueries({ queryKey: ["categoryData"] });
-        // Category-detail item list is keyed separately — a temp→real INSERT swap
+        // Category-detail item list is keyed separately - a temp→real INSERT swap
         // must refresh it too or the row lingers under its temp id.
         qc.invalidateQueries({ queryKey: ["categoryItems"] });
         qc.invalidateQueries({ queryKey: ["dashboard"] });
@@ -193,7 +194,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       }
 
       // CARRY_SETUP back-stamps durable identity onto the SOURCE month's budget
-      // and items server-side (minted template ids for manual budgets) — pull
+      // and items server-side (identity minted for manual budgets) - pull
       // both tables so SMS rule resolution sees the stamped identity without
       // waiting for the next full hydrate.
       if (item.table === "budgets" && item.operation === "CARRY_SETUP") {
@@ -202,7 +203,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
 
       // UNDO_CARRY deletes the carried rows server-side. A full reload between
       // the local undo and this sync re-hydrates the still-live server rows
-      // into IDB — force-refresh with delete reconciliation so they're removed
+      // into IDB - force-refresh with delete reconciliation so they're removed
       // again once the server confirms the undo.
       if (item.table === "budgets" && item.operation === "UNDO_CARRY") {
         scheduleForcedRefresh(["budgets", "categories", "budget_items"], ["budget"]);
@@ -215,7 +216,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         (item.operation === "UPDATE" || item.operation === "PAYMENT")
       ) {
         // UPDATE and PAYMENT (quick-spend) can both cascade server-side into a
-        // linked asset/debt — pull fresh state so IDB matches.
+        // linked asset/debt - pull fresh state so IDB matches.
         scheduleForcedRefresh(
           ["assets", "asset_value_history", "debts"],
           ["net-worth", "goals", "debt", "asset-history", "dashboard"]
@@ -268,7 +269,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         qc.invalidateQueries({ queryKey: ["debt"] });
       }
       // A failed SMS op (e.g. a SPLIT whose source is no longer pending) leaves
-      // optimistic budget bumps and source-row edits behind — pull server truth.
+      // optimistic budget bumps and source-row edits behind - pull server truth.
       // The rejection changed no server row, so a delta pull would miss them:
       // drop the watermarks first so the refresh is a full pull.
       if (item.table === "sms_transactions") {
@@ -291,7 +292,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
           );
       }
       // TODO: surface a toast with `error`
-      console.error("[SyncEngine] Permanent failure — rolled back", {
+      console.error("[SyncEngine] Permanent failure, rolled back", {
         table: item.table,
         operation: item.operation,
         error,
@@ -300,7 +301,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     [qc, scheduleForcedRefresh]
   );
 
-  // Register callbacks in an effect (safe — never during render)
+  // Register callbacks in an effect (safe - never during render)
   useEffect(() => {
     engine.setCallbacks({
       onPendingChange: setPendingCount,
@@ -315,7 +316,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
 
     // Bring the engine + UI online. `prefetch` warms the React Query cache from
-    // IDB (a no-skeleton optimization, not a correctness gate) — it ran on the
+    // IDB (a no-skeleton optimization, not a correctness gate) - it ran on the
     // WebView main thread and once froze the first-run modals, so it's never
     // awaited here.
     const goLive = async () => {
@@ -335,9 +336,10 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         if (!mounted) return;
         await goLive();
         void hydrateAllTables()
-          // goLive's prefetch cached the period + start-day choice from the
-          // pre-pull IDB; re-read them now the profile/budgets are fresh.
-          .then(() => qc.invalidateQueries({ queryKey: CURRENT_PERIOD_KEY }))
+          // goLive's prefetch cached every screen from the pre-pull IDB (a new
+          // budget from onboarding may still be arriving): mark it all stale.
+          // Visible screens re-read now, hidden tabs when they are shown.
+          .then(() => refreshAfterFirstPull(qc))
           .catch((err) =>
             console.warn("[SyncProvider] Background hydration failed:", err)
           );
@@ -349,6 +351,8 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       try {
         await hydrateAllTables();
         if (!mounted) return;
+        // Screens that mounted during the pull cached the empty database.
+        await refreshAfterFirstPull(qc);
         await goLive();
       } catch (err) {
         console.warn("[SyncProvider] Hydration failed (offline?):", err);

@@ -57,7 +57,7 @@ const dbStub = { categories, budgets, budget_items, id_map };
 
 vi.mock("@/lib/db", () => ({ getDB: () => dbStub }));
 
-// Server fallback must never be needed once id_map resolves — make it throw so a
+// Server fallback must never be needed once id_map resolves - make it throw so a
 // regression (falling through to the network with a temp id) fails loudly.
 vi.mock("@/lib/actions/budget", () => ({
   getCategoryData: () => {

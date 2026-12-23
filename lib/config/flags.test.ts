@@ -33,9 +33,28 @@ describe("parseFlags", () => {
   it("drops unknown keys", () => {
     expect(parseFlags({ evil: true })).toEqual(DEFAULT_FLAGS);
   });
+});
 
-  it("wrapped_open is off by default and can be switched on", () => {
-    expect(DEFAULT_FLAGS.wrapped_open).toBe(false);
-    expect(parseFlags({ wrapped_open: true }).wrapped_open).toBe(true);
+describe("voice_enabled flag", () => {
+  it("defaults to on", () => {
+    expect(parseFlags({}).voice_enabled).toBe(true);
+  });
+
+  it("can be switched off", () => {
+    expect(parseFlags({ voice_enabled: false }).voice_enabled).toBe(false);
+  });
+
+  it("ignores a non-boolean value", () => {
+    expect(parseFlags({ voice_enabled: "no" }).voice_enabled).toBe(true);
+  });
+});
+
+describe("bill_enabled flag", () => {
+  it("defaults to on", () => {
+    expect(parseFlags({}).bill_enabled).toBe(true);
+  });
+
+  it("can be switched off", () => {
+    expect(parseFlags({ bill_enabled: false }).bill_enabled).toBe(false);
   });
 });

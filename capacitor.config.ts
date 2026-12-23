@@ -8,13 +8,15 @@ import { KeyboardResize } from "@capacitor/keyboard";
  * web layer via the SmsReader plugin events.
  *
  * Override the URL for LAN device testing:
- *   CAP_SERVER_URL=http://192.168.1.20:3000 npx cap sync
+ *   CAP_SERVER_URL=http://192.168.1.20:3000/dashboard npx cap sync
  */
 const config: CapacitorConfig = {
   appId: "com.octane.allocat",
   appName: "AlloCat",
-  // Required by the CLI even in remote mode (no assets are bundled).
-  webDir: "public",
+  // Required by the CLI even in remote mode. Not public/: the CLI copies the
+  // whole folder into the APK (about 7 MB of images and wasm the shell never
+  // reads), so it points at a one-file stub instead.
+  webDir: "native-shell",
   server: {
     // /dashboard is the offline-first landing:
     //   - online + authed  → app loads normally from this URL
@@ -28,6 +30,11 @@ const config: CapacitorConfig = {
     androidScheme: "https",
     // Allow cleartext only when overriding with an http LAN dev URL.
     cleartext: (process.env.CAP_SERVER_URL ?? "").startsWith("http://"),
+  },
+  android: {
+    // Lets chrome://inspect attach to a dev-server test build. Release builds
+    // leave it off (Capacitor's default for release).
+    webContentsDebuggingEnabled: (process.env.CAP_SERVER_URL ?? "").startsWith("http://"),
   },
   plugins: {
     // Android 15+ forces edge-to-edge. "css" makes the WebView draw behind the

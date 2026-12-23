@@ -116,15 +116,15 @@ describe("recordNotification", () => {
 });
 
 describe("emitNotification", () => {
-  it("records and fires the OS notification when not silent", async () => {
+  it("fires the OS notification without an inbox row", async () => {
     await emitNotification({ kind: "near-limit", title: "T", body: "B", url: "/budget" });
-    expect(notifications.rows).toHaveLength(1);
+    expect(notifications.rows).toHaveLength(0);
     expect(notifyLocalMock).toHaveBeenCalledWith({ title: "T", body: "B", url: "/budget" });
   });
 
-  it("records but suppresses the OS notification when silent", async () => {
+  it("does nothing when silent", async () => {
     await emitNotification({ kind: "near-limit", title: "T", body: "B" }, { silent: true });
-    expect(notifications.rows).toHaveLength(1);
+    expect(notifications.rows).toHaveLength(0);
     expect(notifyLocalMock).not.toHaveBeenCalled();
   });
 });

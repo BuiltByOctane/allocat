@@ -1,7 +1,7 @@
 /**
  * Weekly-insight stats, computed from IDB so they're accurate across foreground
  * and closed-app spends (and work offline). The plain-data shape is sent to the
- * AI server action (must stay serializable — no functions), and also drives the
+ * AI server action (must stay serializable - no functions), and also drives the
  * offline template fallback (`pickFlavor`).
  */
 import { getDB } from "@/lib/db";
@@ -206,7 +206,7 @@ export function buildInsightStats(input: InsightStatsInput): InsightStats | null
       return { name: a.name, current, target, pct };
     });
 
-  // Nothing worth saying — no spends, no budget, no goals.
+  // Nothing worth saying - no spends, no budget, no goals.
   if (thisWk.length === 0 && monthBudget === 0 && goals.length === 0) {
     return null;
   }

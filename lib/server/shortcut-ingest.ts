@@ -24,12 +24,12 @@ export type ShortcutIngestResult =
 
 /**
  * Store one shortcut-captured debit for `userId` as a PENDING sms_transactions
- * row — the server half of the iPhone capture path.
+ * row - the server half of the iPhone capture path.
  *
  * Deliberately does not auto-apply a learned merchant rule here: `quickLogSpend`
  * (and the asset/debt cascade under it) is bound to the cookie session, which a
  * shortcut request does not have. Instead the row lands pending and the app's
- * `reapplyRulesToPending` allocates it the moment the PWA opens — exactly how
+ * `reapplyRulesToPending` allocates it the moment the PWA opens - exactly how
  * Android handles SMS that arrive while the app is closed. `suggestedItem` is a
  * read-only preview of that outcome for the shortcut's notification.
  *

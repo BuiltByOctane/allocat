@@ -5,17 +5,19 @@ const nextConfig: NextConfig = {
   // The Capacitor app loads the dev server over the LAN (CAP_SERVER_URL=
   // http://<mac-ip>:3000), so /_next/* requests arrive cross-origin. Whitelist
   // private-LAN ranges so Next's dev cross-origin guard doesn't block them.
-  allowedDevOrigins: ["10.168.3.228", "192.168.1.20", "192.168.1.3", "192.168.1.13"],
+  allowedDevOrigins: ["10.31.1.228", "10.168.3.228", "192.168.1.20", "192.168.1.3", "192.168.1.13"],
   // PostHog is proxied first-party (lib/analytics/client.ts api_host) so
   // ad-blockers don't drop it. Required by PostHog's trailing-slash endpoints.
   skipTrailingSlashRedirect: true,
-  // The Wrapped share-card route reads its art and fonts from disk; public/ is
-  // not traced into serverless functions by default.
-  outputFileTracingIncludes: {
-    "/api/wrapped/card/[token]": [
-      "./public/wrapped/**/*",
-      "./app/api/wrapped/card/[token]/fonts/*",
-    ],
+  // Net worth, Debt and Goals are panels of the Wealth tab now. Redirect at the
+  // edge so old links, push payloads and installed shortcuts land without a
+  // flash (the page files also redirect, as a fallback).
+  async redirects() {
+    return [
+      { source: "/net-worth", destination: "/wealth?tab=net-worth", permanent: false },
+      { source: "/debt", destination: "/wealth?tab=debt", permanent: false },
+      { source: "/goals", destination: "/wealth?tab=goals", permanent: false },
+    ];
   },
   async rewrites() {
     const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
@@ -40,7 +42,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=()",
+            value: "camera=(), microphone=(self), geolocation=(), payment=()",
           },
         ],
       },

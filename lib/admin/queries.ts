@@ -1,11 +1,12 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { requireAdmin } from "@/lib/admin/guard";
 
 /**
  * Read side of the admin portal.
  *
  * Everything here goes through the service-role client because RLS is uniformly
- * "own row" — there is no way for any session to read across users, by design.
+ * "own row" - there is no way for any session to read across users, by design.
  * `server-only` makes an accidental client import a build error rather than a
  * key leak.
  *
@@ -72,13 +73,6 @@ export interface AdminUserDetail {
   counts: Record<string, number>;
   ai_usage_7d: Array<{ day: string; count: number }>;
   supporter: Record<string, unknown> | null;
-  recent_activity: Array<{
-    action_type: string;
-    category: string | null;
-    title: string;
-    description: string | null;
-    created_at: string;
-  }>;
   feedback: Array<{
     id: string;
     kind: string;
@@ -139,7 +133,7 @@ export type SortDir = "asc" | "desc";
 
 export interface AdminUserPage {
   rows: AdminUserRow[];
-  /** Total matching the query, ignoring limit/offset — drives the pager. */
+  /** Total matching the query, ignoring limit/offset - drives the pager. */
   total: number;
 }
 
@@ -210,41 +204,6 @@ export async function listFeedback(includeResolved = false): Promise<FeedbackRow
   const { data, error } = await q;
   if (error) throw new Error(`listFeedback: ${error.message}`);
   return (data ?? []) as FeedbackRow[];
-}
-
-export interface FoundingMemberRow {
-  user_id: string;
-  email: string;
-  source: "app" | "kofi";
-  platform: "web" | "pwa" | "android" | null;
-  claimed_at: string;
-}
-
-export interface FoundingMembersSummary {
-  total: number;
-  rows: FoundingMemberRow[];
-}
-
-/** Exact founding-member count (head-only, no rows). */
-export async function countFoundingMembers(): Promise<number> {
-  const client = createServiceClient();
-  const { count, error } = await client
-    .from("founding_members")
-    .select("user_id", { count: "exact", head: true });
-  if (error) throw new Error(`countFoundingMembers: ${error.message}`);
-  return count ?? 0;
-}
-
-/** Founding-member claims, newest first. `total` is exact; `rows` is capped. */
-export async function listFoundingMembers(): Promise<FoundingMembersSummary> {
-  const client = createServiceClient();
-  const { data, error, count } = await client
-    .from("founding_members")
-    .select("user_id, email, source, platform, claimed_at", { count: "exact" })
-    .order("claimed_at", { ascending: false })
-    .limit(500);
-  if (error) throw new Error(`listFoundingMembers: ${error.message}`);
-  return { total: count ?? data?.length ?? 0, rows: (data ?? []) as FoundingMemberRow[] };
 }
 
 export interface WaitlistRow {
@@ -365,4 +324,153 @@ export async function listInstalls(days = 90): Promise<InstallRow[]> {
     .order("day", { ascending: true });
   if (error) throw new Error(`listInstalls: ${error.message}`);
   return (data ?? []) as InstallRow[];
+}
+
+/* ── AI Premium ──────────────────────────────────────────────────────────── */
+
+export interface AiCostDay {
+  day: string;
+  feature: string;
+  model: string;
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  audio_seconds: number;
+}
+
+export interface UserAi {
+  premium: boolean;
+  grantedAt: string | null;
+  grantedBy: string | null;
+  note: string | null;
+  trials: { feature: string; used: number }[];
+  cost30d: AiCostDay[];
+}
+
+/** One account's Premium state, free tries used and last 30 days of AI cost. */
+export async function getUserAi(userId: string): Promise<UserAi> {
+  await requireAdmin();
+  const service = createServiceClient();
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const [ent, trials, cost] = await Promise.all([
+    service.from("ai_entitlements").select("premium, granted_at, granted_by, note").eq("user_id", userId).maybeSingle(),
+    service.from("ai_trials").select("feature, used").eq("user_id", userId),
+    service
+      .from("ai_cost_log")
+      .select("day, feature, model, requests, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, audio_seconds")
+      .eq("user_id", userId)
+      .gte("day", since)
+      .order("day", { ascending: false }),
+  ]);
+  return {
+    premium: !!ent.data?.premium,
+    grantedAt: ent.data?.granted_at ?? null,
+    grantedBy: ent.data?.granted_by ?? null,
+    note: ent.data?.note ?? null,
+    trials: (trials.data ?? []).map((t) => ({ feature: t.feature, used: t.used })),
+    cost30d: (cost.data ?? []) as AiCostDay[],
+  };
+}
+
+/** Premium account count and every cost-log row of the last 30 days (summed by the page). */
+export async function getAiSummary(): Promise<{ premiumAccounts: number; cost30d: AiCostDay[] }> {
+  await requireAdmin();
+  const service = createServiceClient();
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const [premium, cost] = await Promise.all([
+    service.from("ai_entitlements").select("user_id", { count: "exact", head: true }).eq("premium", true),
+    service
+      .from("ai_cost_log")
+      .select("day, feature, model, requests, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, audio_seconds")
+      .gte("day", since)
+      .limit(10_000),
+  ]);
+  return { premiumAccounts: premium.count ?? 0, cost30d: (cost.data ?? []) as AiCostDay[] };
+}
+
+export interface FoundingMemberRow {
+  user_id: string;
+  email: string;
+  /** "app": claimed the spot in the app. "kofi": back-filled Ko-fi donor. */
+  source: "app" | "kofi";
+  platform: string | null;
+  claimed_at: string;
+  /**
+   * The Premium subscription, or null when never bought. A founding member is
+   * only ever shown the founder placement, so a subscription here was bought
+   * through the founder offer (the offer id itself is not stored).
+   */
+  subscription: {
+    plan: string;
+    started_at: string;
+    expires_at: string;
+    will_renew: boolean;
+    sandbox: boolean;
+    active: boolean;
+  } | null;
+  /** Credit packs bought (refunded ones left out). */
+  packs: number;
+}
+
+export interface FoundingMembersSummary {
+  total: number;
+  claimed_in_app: number;
+  bought: number;
+  active: number;
+  rows: FoundingMemberRow[];
+}
+
+/**
+ * The founding-member ledger joined with what each member bought. Both billing
+ * tables are read whole (they only hold paying accounts) and matched here, so
+ * a long member list never turns into an oversized `in (...)` filter.
+ */
+export async function listFoundingMembers(): Promise<FoundingMembersSummary> {
+  await requireAdmin();
+  const client = createServiceClient();
+  const [members, subs, packs] = await Promise.all([
+    client
+      .from("founding_members")
+      .select("user_id, email, source, platform, claimed_at")
+      .order("claimed_at", { ascending: false }),
+    client.from("premium_subscriptions").select("user_id, plan, started_at, expires_at, will_renew, sandbox"),
+    (client as any).from("credit_packs").select("user_id").is("refunded_at", null),
+  ]);
+  const error = members.error ?? subs.error ?? packs.error;
+  if (error) throw new Error(`listFoundingMembers: ${error.message}`);
+
+  const now = Date.now();
+  const subBy = new Map((subs.data ?? []).map((s) => [s.user_id, s]));
+  const packsBy = new Map<string, number>();
+  for (const p of (packs.data ?? []) as { user_id: string }[]) {
+    packsBy.set(p.user_id, (packsBy.get(p.user_id) ?? 0) + 1);
+  }
+
+  const rows: FoundingMemberRow[] = (members.data ?? []).map((m) => {
+    const s = subBy.get(m.user_id);
+    return {
+      ...m,
+      subscription: s
+        ? {
+            plan: s.plan,
+            started_at: s.started_at,
+            expires_at: s.expires_at,
+            will_renew: s.will_renew,
+            sandbox: s.sandbox,
+            active: Date.parse(s.expires_at) > now,
+          }
+        : null,
+      packs: packsBy.get(m.user_id) ?? 0,
+    };
+  });
+
+  return {
+    total: rows.length,
+    claimed_in_app: rows.filter((r) => r.source === "app").length,
+    bought: rows.filter((r) => r.subscription && !r.subscription.sandbox).length,
+    active: rows.filter((r) => r.subscription?.active && !r.subscription.sandbox).length,
+    rows,
+  };
 }

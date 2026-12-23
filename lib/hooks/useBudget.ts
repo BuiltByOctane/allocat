@@ -1,12 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getBudgetView, ensureBudgetRow } from "@/lib/actions/budget";
-import {
-  getBudgetTemplates,
-  saveBudgetTemplate,
-  type SaveTemplateInput,
-} from "@/lib/actions/budget-templates";
-import { PREDEFINED_TEMPLATES, type BudgetTemplate } from "@/lib/budget-templates";
-import { computeTemplateDrift, type DriftCategory } from "@/lib/budget/templateDrift";
 import { fitItemsToAllocation, type SetupCategory } from "@/lib/budget/setupMath";
 import { reapplyRulesToPending } from "@/lib/sms/ingestClient";
 import { pushSmsMirrorToNative } from "@/lib/sms/nativeMirror";
@@ -28,18 +21,6 @@ export function budgetKey(month: number, year: number) {
   return ["budget", month, year] as const;
 }
 
-// Shared cache for the user's custom templates (the setup sheet also fetches
-// these ad-hoc; this key lets the budget header + sheet reconcile after edits).
-export const TEMPLATES_KEY = ["budgetTemplates"] as const;
-
-export function useBudgetTemplates() {
-  return useQuery({
-    queryKey: TEMPLATES_KEY,
-    queryFn: getBudgetTemplates,
-    staleTime: 5 * 60_000,
-  });
-}
-
 // ─── IDB read helper ──────────────────────────────────────────────────────────
 
 export async function getBudgetFromIDB(month: number, year: number) {
@@ -58,7 +39,7 @@ export async function getBudgetFromIDB(month: number, year: number) {
     .toArray();
 
   // Single bulk read of every item across all categories instead of one query
-  // per category (N+1), then group in memory — matches the useDashboard pattern.
+  // per category (N+1), then group in memory - matches the useDashboard pattern.
   const categoryIds = categories.map((c) => c.id);
   const allItems = categoryIds.length
     ? await db.budget_items.where("category_id").anyOf(categoryIds).toArray()
@@ -90,7 +71,6 @@ export async function getBudgetFromIDB(month: number, year: number) {
     month: budget.month,
     year: budget.year,
     totalBudget: Number(budget.total_budget),
-    templateId: budget.template_id ?? null,
     categories: enrichedCategories,
   };
 }
@@ -102,108 +82,20 @@ export function useBudgetData(month: number, year: number, opts?: { enabled?: bo
     queryKey: budgetKey(month, year),
     enabled: opts?.enabled ?? true,
     queryFn: async () => {
-      // Serve from IDB first — instant, works offline
+      // Serve from IDB first - instant, works offline
       const local = await getBudgetFromIDB(month, year);
       if (local) return local;
 
-      // IDB miss: read-only server fetch (never creates a row) — skipped when
+      // IDB miss: read-only server fetch (never creates a row) - skipped when
       // budgets were already pulled, since then no local row means no server
       // row either. When no budget exists yet, hand back a virtual empty budget
       // (id "") so the page shows its empty state; a real row is created lazily
       // on the first write action.
       const view = (await isHydrated("budgets")) ? null : await getBudgetView(month, year);
       if (view) return view;
-      return { id: "", month, year, totalBudget: 0, templateId: null, categories: [] };
+      return { id: "", month, year, totalBudget: 0, categories: [] };
     },
   });
-}
-
-// ─── Template header resolution ───────────────────────────────────────────────
-
-/** Project the current budget's IDB rows down to what drift detection needs. */
-async function getBudgetDriftItems(budgetId: string): Promise<DriftCategory[]> {
-  const db = getDB();
-  const cats = await db.categories.where("budget_id").equals(budgetId).toArray();
-  // Bulk-read all items once (not per category), then group in memory.
-  const catIds = cats.map((c) => c.id);
-  const allItems = catIds.length
-    ? await db.budget_items.where("category_id").anyOf(catIds).toArray()
-    : [];
-  const itemsByCategory = new Map<string, typeof allItems>();
-  for (const item of allItems) {
-    const arr = itemsByCategory.get(item.category_id);
-    if (arr) arr.push(item);
-    else itemsByCategory.set(item.category_id, [item]);
-  }
-  return cats.map((cat) => ({
-    name: cat.name,
-    items: (itemsByCategory.get(cat.id) ?? []).map((it) => ({
-      name: it.name,
-      template_item_id: it.template_item_id ?? null,
-    })),
-  }));
-}
-
-export interface BudgetTemplateHeader {
-  template: BudgetTemplate | null;
-  isPredefined: boolean;
-  isCustom: boolean;
-  /** Linked to a custom template that no longer exists (deleted elsewhere). */
-  isDeleted: boolean;
-  linked: boolean;
-  drifted: boolean;
-  isLoading: boolean;
-}
-
-/**
- * Resolve a budget's linked template (predefined or custom) and whether the
- * budget has structurally drifted from it. Drives the state-aware template
- * control on the budget listing header. The drift read is gated to linked
- * budgets so the hot budgetKey query stays lean.
- */
-export function useBudgetTemplateHeader({
-  budgetId,
-  templateId,
-}: {
-  budgetId: string;
-  templateId: string | null;
-}): BudgetTemplateHeader {
-  const templatesQuery = useBudgetTemplates();
-
-  const predefined = templateId
-    ? PREDEFINED_TEMPLATES.find((t) => t.id === templateId) ?? null
-    : null;
-  const customMatch =
-    templateId && templatesQuery.data
-      ? templatesQuery.data.find((t) => t.id === templateId) ?? null
-      : null;
-  const template: BudgetTemplate | null = predefined ?? customMatch;
-
-  const driftQuery = useQuery({
-    queryKey: ["budgetDriftItems", budgetId],
-    queryFn: () => getBudgetDriftItems(budgetId),
-    enabled: !!templateId && !!budgetId,
-  });
-
-  const { linked, drifted } = computeTemplateDrift(
-    driftQuery.data ?? [],
-    template
-  );
-
-  const isLoading =
-    templatesQuery.isLoading ||
-    (!!templateId && !!budgetId && driftQuery.isLoading);
-
-  return {
-    template,
-    isPredefined: !!predefined,
-    isCustom: !!customMatch,
-    isDeleted:
-      !!templateId && !predefined && !customMatch && !templatesQuery.isLoading,
-    linked,
-    drifted,
-    isLoading,
-  };
 }
 
 // ─── Mutations ────────────────────────────────────────────────────────────────
@@ -223,7 +115,7 @@ export class BudgetPeriodOverlapError extends Error {
 /**
  * Resolve a real-or-temp budget row id for a period before the first write.
  * Online: create-or-get on the server (fast path, real id immediately).
- * Offline: mint a temp_ IDB row + enqueue a plain budgets INSERT — the standard
+ * Offline: mint a temp_ IDB row + enqueue a plain budgets INSERT - the standard
  * id_map dependency chain resolves every later payload referencing the temp id.
  */
 export function useEnsureBudgetRow() {
@@ -237,7 +129,7 @@ export function useEnsureBudgetRow() {
       .first();
     if (existing) return existing.id;
 
-    // Refuse an overlapping period up front — the server trigger would reject
+    // Refuse an overlapping period up front - the server trigger would reject
     // it, and a queued INSERT for it could never sync.
     const range = await rangeForLabelIDB({ month, year });
     if (findOverlappingBudget(range, await getStoredPeriodsIDB())) {
@@ -282,17 +174,14 @@ export interface SetupBudgetInput {
   month: number;
   year: number;
   totalBudget: number;
-  /** Template the budget anchors to (durable SMS identity). Null = manual. */
+  /** Durable SMS identity the items anchor to. Null = none (a fresh plan). */
   templateId: string | null;
   categories: SetupCategory[];
-  /** When set, also persist the categories as a custom template under this id. */
-  saveAsTemplate: { id: string; payload: SaveTemplateInput } | null;
 }
 
 /**
- * Create a month's budget in one shot: optimistic IDB rows + a single
- * BULK_SETUP enqueue (extracted from the legacy BudgetSetupSheet create mode so
- * BudgetQuickSetup and any future setup surface share one pipeline). Item
+ * Create a cycle's budget in one shot: optimistic IDB rows + a single
+ * BULK_SETUP enqueue ("Start from scratch" with the fixed categories). Item
  * planned amounts are fitted inside each category allocation so the server's
  * allocation invariants can never reject the batch.
  */
@@ -418,16 +307,7 @@ export function useSetupBudget() {
         });
       }
 
-      // Persist the custom template under the SAME id the budget anchors to, so
-      // reusing it next month re-stamps the same durable identity.
-      if (input.saveAsTemplate) {
-        await saveBudgetTemplate(
-          input.saveAsTemplate.payload,
-          input.saveAsTemplate.id
-        );
-      }
-
-      // This month's items now exist with durable ids — SMS that landed pending
+      // This month's items now exist with durable ids - SMS that landed pending
       // before the budget existed can auto-allocate. Best-effort.
       if (templateId) {
         try {
@@ -442,11 +322,10 @@ export function useSetupBudget() {
         /* best-effort */
       }
     },
-    onSuccess: (_data, { month, year, budgetId }) => {
+    onSuccess: (_data, { month, year }) => {
       qc.invalidateQueries({ queryKey: budgetKey(month, year) });
       qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
-      qc.invalidateQueries({ queryKey: TEMPLATES_KEY });
-      qc.invalidateQueries({ queryKey: ["budgetDriftItems", budgetId] });
+      qc.invalidateQueries({ queryKey: ["categoryData"] });
     },
   });
 }
@@ -530,7 +409,7 @@ export function useAddBudgetCategory() {
         payload: { budgetId, name: trimmedName, type },
       });
 
-      // No item seeding — the category starts empty. A generic starter item
+      // No item seeding - the category starts empty. A generic starter item
       // ("Item 1", holding the whole allocation) is seeded on the category's
       // detail page the first time it's opened, so seeding is uniform across
       // every "new category" surface and "blank" truly means blank here.
@@ -684,7 +563,7 @@ export function useAddBudgetItem() {
         notes: null,
         link_type: link?.link_type ?? null,
         link_id: link?.link_id ?? null,
-        // Added directly to a budget (not from a template item) → no durable id.
+        // Added directly to a budget → no durable id until a carry mints one.
         template_id: null,
         template_item_id: null,
         overspend_count: 0,
@@ -780,7 +659,7 @@ export function useUpdateBudgetItem() {
       qc.invalidateQueries({ queryKey: ["categoryData"] });
       qc.invalidateQueries({ queryKey: ["categoryItems"] });
       // Force refetch unconditionally on actual_amount changes so cross-section
-      // caches reflect the cascade — covers legacy IDB rows where link_type
+      // caches reflect the cascade - covers legacy IDB rows where link_type
       // hadn't been rewritten yet.
       if (updates.actual_amount !== undefined || updates.is_completed === true) {
         await qc.refetchQueries({ queryKey: NET_WORTH_KEY, type: "all" });

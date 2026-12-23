@@ -36,7 +36,7 @@ describe("buildOverspendPrompt", () => {
 });
 
 // parseOverspendResponse receives the OpenRouter ENVELOPE (res.json()), i.e.
-// { choices: [{ message: { content: "<json string>" } }] } — same as parseInsightResponse.
+// { choices: [{ message: { content: "<json string>" } }] } - same as parseInsightResponse.
 const envelope = (obj: unknown) => ({
   choices: [{ message: { content: JSON.stringify(obj) } }],
 });

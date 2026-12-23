@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes';
 import { EmojiStyle, Theme, type EmojiClickData } from 'emoji-picker-react';
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useSheetBackClose } from "@/lib/native/sheetRegistry";
+import { Icon } from "@/components/ui/Icon";
 
 const EmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false });
 
@@ -17,7 +18,7 @@ interface EmojiPickerModalProps {
   /**
    * Portal target. Defaults to document.body. When opened from inside a Vaul
    * drawer, pass the drawer's content node so the picker lands inside Vaul's
-   * react-remove-scroll whitelist — otherwise its internal list can't scroll.
+   * react-remove-scroll whitelist - otherwise its internal list can't scroll.
    */
   container?: Element | null;
 }
@@ -59,9 +60,7 @@ export default function EmojiPickerModal({ isOpen, onClose, onSelect, container 
 
   return createPortal(
     <div
-      className={`${
-        inDrawer ? 'absolute' : 'fixed'
-      } inset-0 z-[100] flex flex-col justify-end bg-black/40 backdrop-blur-sm animate-in fade-in duration-200 sm:justify-center sm:items-center`}
+      className={`emoji-picker-layer ${inDrawer ? 'absolute' : 'fixed'} inset-0 flex flex-col justify-end sm:justify-center sm:items-center`}
       style={{ pointerEvents: 'auto' }}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerDownCapture={(e) => e.stopPropagation()}
@@ -69,26 +68,27 @@ export default function EmojiPickerModal({ isOpen, onClose, onSelect, container 
       onTouchStart={(e) => e.stopPropagation()}
     >
       <div
-        className={`bg-card w-full max-w-md mx-auto rounded-t-sheet sm:rounded-card p-4 shadow-xl animate-in slide-in-from-bottom flex flex-col border border-border z-[101] sm:h-auto sm:max-h-[80vh] ${
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="emoji-picker-title"
+        className={`emoji-picker-panel ${
           inDrawer
             ? // Fill the drawer, which is already keyboard-aware.
               'relative min-h-0 flex-1'
             : // Standalone: a real fixed bottom sheet against the viewport.
-              'sheet-3q fixed inset-x-0 bottom-0 sm:static'
+              'emoji-picker-panel--float sheet-3q sm:static'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center mb-3 px-2">
-          <h2 className="font-display text-foreground font-bold text-[18px] tracking-[-0.02em]">Select Icon</h2>
-          <button
-            onClick={onClose}
-            className="text-muted-foreground hover:text-foreground transition-colors p-2"
-          >
-            ✕
+        <div className="sheet-handle" aria-hidden />
+        <div className="sheet-header">
+          <h2 id="emoji-picker-title" className="sheet-title">Select icon</h2>
+          <button type="button" onClick={onClose} className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
+            <Icon name="solar:close-linear" />
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-hidden flex justify-center">
+        <div className="emoji-picker-body">
           <EmojiPicker
             onEmojiClick={handlePick}
             emojiStyle={EmojiStyle.NATIVE}

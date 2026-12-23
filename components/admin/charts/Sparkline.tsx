@@ -1,5 +1,5 @@
 /**
- * Inline-SVG sparkline. No charting library on purpose — the admin portal shows
+ * Inline-SVG sparkline. No charting library on purpose - the admin portal shows
  * a handful of single-series trends and recharts would be a bigger download
  * than every admin page combined.
  *
@@ -9,7 +9,7 @@
 export function Sparkline({
   values,
   height = 40,
-  stroke = "var(--accent-strong)",
+  stroke = "var(--brand)",
   fill = true,
   className = "",
 }: {

@@ -1,12 +1,12 @@
 /**
  * Group categorized SMS transactions into their budget-item buckets for a
  * SPECIFIC month, on the Allocated tab. A txn belongs to the month of the
- * BUDGET ITEM it's allocated to (authoritative), not its own occurred_at —
+ * BUDGET ITEM it's allocated to (authoritative), not its own occurred_at -
  * budget items get fresh UUIDs every month a template is applied (see
  * `lib/sms/resolveRuleItem.ts`), so "is this item in this month's budget" is
  * the only reliable membership test.
  *
- * Orphans (null budget_item_id, or an item id that no longer exists anywhere —
+ * Orphans (null budget_item_id, or an item id that no longer exists anywhere -
  * i.e. the item was deleted) have no month of their own, so they fall back to
  * their occurred_at (or created_at) timestamp to decide which budget cycle's
  * list they show up in (by the cycle's date range, not the calendar month).
@@ -16,7 +16,7 @@
  * other month is selected).
  *
  * Uses narrow structural types (mirrors `lib/sms/resolveRuleItem.ts`) so this
- * stays testable with plain objects — no IDB/Dexie needed.
+ * stays testable with plain objects - no IDB/Dexie needed.
  */
 
 import { toISODate, type PeriodRange } from "@/lib/budget/period";
@@ -49,7 +49,7 @@ export interface AllocCategoryRow {
 export interface AllocatedGroupItemMeta {
   itemName: string;
   categoryName: string;
-  /** Item's own emoji, falling back to the category icon — the single glyph
+  /** Item's own emoji, falling back to the category icon - the single glyph
    * the Allocated tab renders (mirrors today's `item.emoji || category.icon`). */
   icon: string | null;
 }
@@ -78,7 +78,7 @@ export function groupAllocationsForMonth<T extends AllocTxnRow>(input: {
   monthItems: AllocBudgetItemRow[];
   /** Categories belonging to the selected period's budget. */
   monthCats: AllocCategoryRow[];
-  /** Every budget_items id across all months — used to tell "deleted" apart
+  /** Every budget_items id across all months - used to tell "deleted" apart
    * from "belongs to a different month". */
   allItemIds: Set<string>;
   /** The selected budget cycle's date range (orphan membership). */

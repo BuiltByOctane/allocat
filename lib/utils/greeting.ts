@@ -1,5 +1,5 @@
 // Personalized dashboard greeting helpers.
-// Pure functions — caller supplies `hour` and `index` so randomness/clock stay
+// Pure functions - caller supplies `hour` and `index` so randomness/clock stay
 // at the call site (testable, no module-scope Date/Math.random).
 
 export function getTimeGreeting(hour: number): string {

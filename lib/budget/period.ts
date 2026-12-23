@@ -4,12 +4,13 @@
  *
  * A cycle with start day N (1–28) runs from day N of its label month to the
  * day before day N of the next month (start 15 ⇒ Oct 15 – Nov 14, labelled
- * October). Stored budgets carry their own `period_start`/`period_end`, which
- * always win over the computed range — after a switch, one stored row can
+ * October). Start day 31 (`LAST_DAY`) means "the last day of the month": each
+ * cycle starts on its month's last day (Jan 31, Feb 28/29, Apr 30…). Stored budgets carry their own `period_start`/`period_end`, which
+ * always win over the computed range - after a switch, one stored row can
  * cover an unusual span (e.g. Oct 1 – Nov 14).
  *
  * No Dexie/React/network imports. Date math runs on `{y, m, d}` integers via a
- * day-number conversion — never `Date` UTC methods — so a device timezone can
+ * day-number conversion - never `Date` UTC methods - so a device timezone can
  * never shift a cycle boundary.
  */
 
@@ -28,7 +29,7 @@ export interface PeriodRange {
 
 /**
  * A stored budget as far as cycle math cares. `period_start`/`period_end` may
- * be missing on a stale cache or an unmigrated DB — such a row is treated as
+ * be missing on a stale cache or an unmigrated DB - such a row is treated as
  * the calendar month of its label.
  */
 export interface StoredBudgetPeriod extends PeriodLabel {
@@ -67,6 +68,18 @@ function parse(date: ISODate): YMD {
 
 function pad(n: number, w = 2): string {
   return String(n).padStart(w, "0");
+}
+
+/** Start day 31 = "last day of the month"; the only stored value above 28. */
+export const LAST_DAY = 31;
+
+function daysInMonth(y: number, m: number): number {
+  return [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+}
+
+/** The calendar day a cycle with `startDay` begins on in month `m` of `y`. */
+function startDayIn(y: number, m: number, startDay: number): number {
+  return Math.min(startDay, daysInMonth(y, m));
 }
 
 function format({ y, m, d }: YMD): ISODate {
@@ -134,10 +147,10 @@ function resolvedFromStored(b: StoredBudgetPeriod): ResolvedPeriod {
  * The day the user actually chose, or null when none is stored. A profile
  * created after the start-day migration holds null until the user picks
  * (onboarding or their first budget setup); existing users were back-filled
- * with 1. Only an integer 1–28 counts.
+ * with 1. Only an integer 1–28, or 31 (`LAST_DAY`, last day of the month), counts.
  */
 export function startDayChoice(n: unknown): number | null {
-  return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 28 ? n : null;
+  return typeof n === "number" && Number.isInteger(n) && ((n >= 1 && n <= 28) || n === LAST_DAY) ? n : null;
 }
 
 /**
@@ -181,8 +194,8 @@ export function addDays(date: ISODate, n: number): ISODate {
 export function computeRange(label: PeriodLabel, startDay: number): PeriodRange {
   const next = stepLabel(label, 1);
   return {
-    start: format({ y: label.year, m: label.month, d: startDay }),
-    end: addDays(format({ y: next.year, m: next.month, d: startDay }), -1),
+    start: format({ y: label.year, m: label.month, d: startDayIn(label.year, label.month, startDay) }),
+    end: addDays(format({ y: next.year, m: next.month, d: startDayIn(next.year, next.month, startDay) }), -1),
   };
 }
 
@@ -190,7 +203,7 @@ export function computeRange(label: PeriodLabel, startDay: number): PeriodRange 
 export function labelForDate(date: ISODate, startDay: number): PeriodLabel {
   const { y, m, d } = parse(date);
   const label = { month: m, year: y };
-  return d >= startDay ? label : stepLabel(label, -1);
+  return d >= startDayIn(y, m, startDay) ? label : stepLabel(label, -1);
 }
 
 /**
@@ -367,7 +380,7 @@ export function planStartDaySwitch(input: {
   // A clipped gap can carry the label of an existing stored budget (stored
   // Sep 1–30, start day 15, today Oct 5 ⇒ label Sep). Creating a second row
   // with that label would collide, so stretch the stored one across the gap
-  // instead — it ends right before the gap, so the result stays contiguous.
+  // instead - it ends right before the gap, so the result stays contiguous.
   if (cur.budgetId === null) {
     const owner = budgets.find((b) => labelIndex(b) === labelIndex(cur) && storedRange(b).end < today);
     if (owner) cur = { ...cur, budgetId: owner.id, start: storedRange(owner).start };

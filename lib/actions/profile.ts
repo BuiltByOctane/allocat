@@ -3,13 +3,14 @@
 import { createClient, getAuthedUser } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { isKnownAvatar } from "@/lib/profile/avatars";
+import { validateDisplayName } from "@/lib/profile/displayName";
 
 type DbClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
  * Record that `userId` was active today (UTC).
  *
- * One row per (user, day) — `profiles.last_seen_at` is overwritten and so can
+ * One row per (user, day) - `profiles.last_seen_at` is overwritten and so can
  * never answer "how many people were active on day X". Idempotent: the primary
  * key absorbs repeat calls.
  */
@@ -43,7 +44,7 @@ export async function markUserAsOnboarded() {
   }
 
   // A person who signs up today IS active today. Onboarding lives outside
-  // app/(app)/*, so SyncProvider — the only other place this is recorded —
+  // app/(app)/*, so SyncProvider - the only other place this is recorded -
   // never mounts during signup; without this a new account shows as inactive
   // until its owner returns the following day.
   await recordActiveDay(supabase, user.id);
@@ -75,10 +76,27 @@ export async function updateUserCurrency(code: string) {
   return { success: true };
 }
 
-export async function updateUserAvatar(avatarId: string) {
-  if (!isKnownAvatar(avatarId)) {
-    return { error: `Unknown avatar: ${avatarId}` };
+/**
+ * Save the profile identity shown on the Profile card: the avatar and/or the
+ * display name (`profiles.full_name`). Either field may be omitted.
+ */
+export async function updateUserIdentity(input: { avatar?: string; fullName?: string }) {
+  const patch: { avatar?: string; full_name?: string } = {};
+
+  if (input.avatar !== undefined) {
+    if (!isKnownAvatar(input.avatar)) {
+      return { error: `Unknown avatar: ${input.avatar}` };
+    }
+    patch.avatar = input.avatar;
   }
+
+  if (input.fullName !== undefined) {
+    const name = validateDisplayName(input.fullName);
+    if (!name.ok) return { error: name.error };
+    patch.full_name = name.value;
+  }
+
+  if (Object.keys(patch).length === 0) return { success: true };
 
   const supabase = await createClient();
 
@@ -89,11 +107,11 @@ export async function updateUserAvatar(avatarId: string) {
 
   const { error } = await supabase
     .from("profiles")
-    .update({ avatar: avatarId })
+    .update(patch)
     .eq("id", user.id);
 
   if (error) {
-    console.error("Failed to update avatar:", error.message);
+    console.error("Failed to update profile:", error.message);
     return { error: error.message };
   }
 
@@ -104,7 +122,7 @@ export async function updateUserAvatar(avatarId: string) {
  * Stamp `profiles.last_seen_at` and `last_app_mode`.
  *
  * The admin portal's DAU/WAU numbers need a signal for users who only *read*
- * their budget — `activity_logs` records mutations only, so a daily reader
+ * their budget - `activity_logs` records mutations only, so a daily reader
  * looks inactive there. Callers throttle to at most once per UTC day (see
  * SyncProvider), so this is one extra write per user per day.
  *

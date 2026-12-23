@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { manualDedupeKey, manualOccurredAt } from "@/lib/hooks/manualLedger";
 import { getDB } from "@/lib/db";
 import type { SmsTransactionRow, SmsBlocklistRow, BudgetItemRow } from "@/lib/db";
 import { useEnqueue } from "@/lib/hooks/useSync";
@@ -32,7 +33,7 @@ export function itemTxKey(itemId: string) {
 }
 /**
  * Extends SMS_CATEGORIZED_KEY so `invalidateQueries({ queryKey: SMS_CATEGORIZED_KEY })`
- * (the default partial-match behavior) already covers every month's key —
+ * (the default partial-match behavior) already covers every month's key -
  * `invalidateSmsCaches` needs no changes to also refresh this.
  */
 /** Optional range keeps a clipped/stretched cycle distinct from its label's. */
@@ -60,7 +61,7 @@ export function invalidateSmsCaches(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ["goals"] });
   qc.invalidateQueries({ queryKey: ["debt"] });
   qc.invalidateQueries({ queryKey: MERCHANT_RULES_KEY });
-  // Every SMS mutation funnels through here — re-mirror rules/targets/config
+  // Every SMS mutation funnels through here - re-mirror rules/targets/config
   // to native so a closed-app notification reflects the fresh numbers. No-op
   // on web; the signature guard inside makes redundant calls free.
   void pushSmsMirrorToNative();
@@ -155,7 +156,7 @@ export async function getBlocklistFromIDB(): Promise<SmsBlocklistRow[]> {
 
 /**
  * Categorized SMS transactions grouped by budget item, scoped to a single
- * budget cycle's budget — for the Allocated tab's month picker. A txn belongs to the
+ * budget cycle's budget - for the Allocated tab's month picker. A txn belongs to the
  * month of the BUDGET ITEM it's allocated to (authoritative), not its own
  * occurred_at; orphans (unlinked or deleted-item txns) fall back to their own
  * timestamp. See `lib/sms/monthAllocations.ts` for the grouping rules.
@@ -321,7 +322,7 @@ async function learnRuleIDB(
 /**
  * Forget a merchant rule: drop every IDB row with this identity (an optimistic
  * temp_ row and any synced twin) and enqueue a server DELETE keyed by
- * (match_type, pattern) — the device never learns a learned rule's real id.
+ * (match_type, pattern) - the device never learns a learned rule's real id.
  */
 async function forgetRuleIDB(
   enqueue: ReturnType<typeof useEnqueue>,
@@ -537,12 +538,12 @@ export function useDeleteSms() {
 /**
  * "Report wrong SMS": blocklist the SMS *template* (so future SMS of the same
  * kind are skipped at ingest), then refund + delete the wrongly-captured txn.
- * mutate takes a single txnId. The raw SMS body stays on-device — only the
+ * mutate takes a single txnId. The raw SMS body stays on-device - only the
  * one-way template hash is synced.
  *
  * The key comes from the row's stored `template_key` (written at ingest). It used
  * to be recomputed here from `raw_text`, which the sync reconcile had already
- * replaced with the server row's null — so every report hashed an empty string
+ * replaced with the server row's null - so every report hashed an empty string
  * and produced the same key, blocking nothing. Rows captured before the column
  * existed can still be reported: the txn is refunded and deleted, and
  * `blocked: false` tells the caller the template itself could not be recorded.
@@ -595,7 +596,7 @@ export function useReportSmsMistake() {
       await db.sms_transactions.delete(resolvedId);
 
       if (!templateKey) {
-        // No signature to block — still drop the transaction itself, and enqueue
+        // No signature to block - still drop the transaction itself, and enqueue
         // the delete so the server agrees.
         await enqueue({
           table: "sms_transactions",
@@ -623,7 +624,7 @@ export function useReportSmsMistake() {
 /**
  * Unblock an SMS template: optimistically delete the blocklist IDB row and
  * enqueue a server DELETE. Unblocking lets future SMS of this template be
- * tracked again — it does NOT restore already-removed transactions. Invalidates
+ * tracked again - it does NOT restore already-removed transactions. Invalidates
  * SMS_TX_KEY too so a freshly-tracked ingest surfaces in the pending list.
  */
 export function useUnblockSms() {
@@ -797,7 +798,7 @@ type EnqueueFn = (
 
 /**
  * Record a manual budget spend as a real transaction so it shows up in the
- * /transactions history and the per-item list. This is a LEDGER record only —
+ * /transactions history and the per-item list. This is a LEDGER record only -
  * the caller (e.g. useQuickLogSpend) already bumped the budget item's
  * actual_amount, so the server insert deliberately does NOT re-apply the spend.
  *
@@ -811,13 +812,19 @@ export async function writeManualTransaction(
     amount: number;
     currency?: string | null;
     label?: string | null;
+    /** When the spend happened (a bill or statement date); default now. */
+    occurredAt?: string | null;
+    /** Shared by rows written together (one bill split across items). */
+    groupId?: string | null;
   },
   deps: { enqueue: EnqueueFn },
 ): Promise<{ txnId: string }> {
   const db = getDB();
   const tempId = `temp_${randomUUID()}`;
-  const now = new Date().toISOString();
-  const dedupeKey = `manual_${randomUUID()}`;
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
+  const occurredAt = manualOccurredAt(input.occurredAt, nowDate);
+  const dedupeKey = manualDedupeKey(input.groupId, randomUUID());
 
   await db.sms_transactions.add({
     id: tempId,
@@ -829,7 +836,7 @@ export async function writeManualTransaction(
     merchant_raw: null,
     merchant_normalized: null,
     direction: "debit",
-    occurred_at: now,
+    occurred_at: occurredAt,
     dedupe_key: dedupeKey,
     // A manual spend has no SMS behind it, so there is no template to block.
     template_key: null,
@@ -851,7 +858,7 @@ export async function writeManualTransaction(
       amount: input.amount,
       currency: input.currency ?? "INR",
       direction: "debit",
-      occurredAt: now,
+      occurredAt,
       dedupeKey,
       source: "manual",
       status: "categorized",

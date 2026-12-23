@@ -25,14 +25,14 @@ export type SetBudgetStartDayResult =
 const GENERIC_ERROR = "Couldn't change your budget cycle. Please try again.";
 
 /**
- * Switch the user's budget cycle start day (1–28) — or save it for the first
+ * Switch the user's budget cycle start day (1–28, or 31 = last day) - or save it for the first
  * time (a profile created after the start-day migration holds null until the
  * user picks; picking 1 is still saved so they are never asked again).
  *
  * Called directly, not via the sync queue: the switch deletes and re-dates
  * budgets server-side in one transaction (`apply_budget_cycle_switch`), so it
  * must run against the server's current rows. The plan is always recomputed
- * here from the database — a client plan is never trusted.
+ * here from the database - a client plan is never trusted.
  *
  * `today` is the client's LOCAL date (the server runs in UTC); it must be
  * within one day of the server's UTC date. `expected` is what the client
@@ -45,7 +45,7 @@ export async function setBudgetStartDay(
   today: ISODate,
   expected: ExpectedSwitch,
 ): Promise<SetBudgetStartDayResult> {
-  if (clampStartDay(day) !== day) return { ok: false, error: "Pick a day between 1 and 28." };
+  if (clampStartDay(day) !== day) return { ok: false, error: "Pick a day between 1 and 28, or the last day." };
 
   if (!isAcceptableClientDate(today, new Date().toISOString().slice(0, 10))) {
     return { ok: false, error: DEVICE_DATE_ERROR };
@@ -78,7 +78,7 @@ export async function setBudgetStartDay(
     return { ok: false, error: GENERIC_ERROR };
   }
 
-  // A never-chosen (null) day plans from the effective day 1 — the same old
+  // A never-chosen (null) day plans from the effective day 1 - the same old
   // day the client's preview used.
   const storedChoice = storedStartDayChoice(profileRes.data);
   const plan = planStartDaySwitch({

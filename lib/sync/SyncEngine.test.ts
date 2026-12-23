@@ -212,7 +212,7 @@ class TestEngine extends (SyncEngine as unknown as {
     return 10;
   }
 
-  // Zero backoff for transient (network) retries — otherwise a drain that
+  // Zero backoff for transient (network) retries - otherwise a drain that
   // keeps retrying past the old MAX_RETRIES would hang the test on real timers.
   transientDelayMs(): number {
     return 0;
@@ -314,7 +314,7 @@ describe("SyncEngine concurrent drain", () => {
   });
 
   it("serializes ops on the same record and preserves insertion order", async () => {
-    // Three ops on ONE record — must never overlap, must run oldest→newest.
+    // Three ops on ONE record - must never overlap, must run oldest→newest.
     seed([
       { recordId: "x", operation: "UPDATE", createdAt: 0 },
       { recordId: "x", operation: "UPDATE", createdAt: 1 },
@@ -396,7 +396,7 @@ describe("SyncEngine concurrent drain", () => {
 
     await engine.processQueue();
 
-    // Independent good item drained on the first pass — not blocked by the failure.
+    // Independent good item drained on the first pass - not blocked by the failure.
     const ok = tables.sync_queue.rows.find((r) => r.recordId === "ok");
     expect(ok?.status).toBe("done");
 
@@ -675,7 +675,7 @@ describe("SyncEngine bulk batching", () => {
 
     await engine.processQueue();
 
-    // One bulk call carrying all six — not six single dispatches.
+    // One bulk call carrying all six - not six single dispatches.
     expect(engine.batchCalls).toHaveLength(1);
     expect(engine.batchCalls[0]).toEqual(
       Array.from({ length: 6 }, (_, i) => `temp_s${i}`),

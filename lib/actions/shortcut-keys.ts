@@ -19,7 +19,7 @@ async function requireUserId(): Promise<string> {
   return user.id;
 }
 
-/** Revokes any previous key and returns the new plaintext — shown exactly once. */
+/** Revokes any previous key and returns the new plaintext - shown exactly once. */
 export async function createShortcutKey(): Promise<{ key: string; prefix: string }> {
   return createShortcutKeyForUser(await requireUserId());
 }

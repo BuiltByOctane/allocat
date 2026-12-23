@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // Android's java.util.regex is backed by ICU, not OpenJDK. ICU treats "[:" (or
 // "[^:") inside a pattern as the start of a POSIX class like "[:alpha:]" and
-// scans ahead for ":]" — so "info[:\\-]?" next to a later "[;:]" threw while
+// scans ahead for ":]" - so "info[:\\-]?" next to a later "[;:]" threw while
 // SmsParser loaded and the receiver crashed on EVERY SMS. Desktop Java (and so
 // any JVM unit test) accepts the same pattern, which is why it shipped. Escape
 // the colon ("[\\:") in the native sources.

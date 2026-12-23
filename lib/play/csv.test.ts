@@ -27,7 +27,7 @@ describe("splitRow", () => {
 });
 
 describe("decodeCsv", () => {
-  it("decodes UTF-16LE with a BOM — the format Play actually ships", () => {
+  it("decodes UTF-16LE with a BOM - the format Play actually ships", () => {
     const text = "Date,Package Name\n2026-09-01,com.octane.allocat";
     const bytes = [0xff, 0xfe];
     for (const ch of text) {

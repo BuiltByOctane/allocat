@@ -1,0 +1,87 @@
+/* Notifications inbox (allocat-design/notifications.css). Page, list, rows
+   and nav come from ui.css; the loading skeleton (.skel-stack) is in sms.css. */
+@layer components {
+/* Brand blue disappears on the dark-theme blue glow behind the nav bar. */
+[data-theme="dark"] .notifications .nav-action {
+  color: var(--text);
+}
+
+.notifications .nav-action:disabled,
+[data-theme="dark"] .notifications .nav-action:disabled {
+  color: var(--placeholder);
+  cursor: default;
+}
+
+.notification {
+  align-items: flex-start;
+  padding-top: 13px;
+  padding-bottom: 13px;
+  padding-right: 8px;
+}
+
+.notification .row-icon {
+  margin-top: 1px;
+}
+
+.notification-open {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  color: inherit;
+}
+
+.notification-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.notification-top .row-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification.is-unread .row-title {
+  font-weight: 600;
+}
+
+.notification-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+/* Unread: blue dot before the time. */
+.notification-time::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  transform: scale(0);
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.notification.is-unread .notification-time::before {
+  transform: scale(1);
+}
+
+.notification-text {
+  display: block;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.notification-dismiss {
+  margin-top: -6px;
+  color: var(--placeholder);
+}
+}

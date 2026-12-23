@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { getDashboardData } from "@/lib/actions/dashboard";
 import { updateBudgetTotal, getCategoryItems } from "@/lib/actions/budget";
 import { getDB } from "@/lib/db";
@@ -28,7 +28,7 @@ export interface DashboardItem {
   id: string;
   name: string;
   emoji?: string | null;
-  /** Owning category — the glimpse tile deep-links to /budget/[categoryId]. */
+  /** Owning category - the glimpse tile deep-links to /budget/[categoryId]. */
   categoryId: string;
   planned: number;
   actual: number;
@@ -42,7 +42,7 @@ export async function getDashboardFromIDB() {
   const today = toISODate(new Date());
   const period = await resolvePeriodIDB(today);
 
-  // Independent table reads — kick off in parallel with the budget chain below.
+  // Independent table reads - kick off in parallel with the budget chain below.
   const independent = Promise.all([
     db.assets.toArray(),
     db.asset_value_history.toArray(),
@@ -140,7 +140,7 @@ export function useDashboardData() {
       // IDB has data, or has been pulled (empty = the user has none) → use it
       if (local.budget !== null || local.goals.length > 0) return local;
       if (await isHydrated("budgets", "assets")) return local;
-      // Never pulled — first load, fall back to server
+      // Never pulled - first load, fall back to server
       return getDashboardData();
     },
   });
@@ -181,7 +181,7 @@ export function useUpdateBudgetTotal() {
   });
 }
 
-// Goal mutation hooks live in `lib/hooks/useGoals.ts` — they now operate on
+// Goal mutation hooks live in `lib/hooks/useGoals.ts` - they now operate on
 // assets where is_goal=true. Re-export from here for any legacy callers.
 export {
   useAddGoal,
@@ -192,7 +192,7 @@ export {
 } from "./useGoals";
 
 /**
- * Fetches budget items for a given category — used by the Quick Spend item dropdown.
+ * Fetches budget items for a given category - used by the Quick Spend item dropdown.
  * Reads from IDB; falls back to server if IDB returns empty.
  */
 export function useCategoryItems(categoryId: string | null) {
@@ -206,7 +206,7 @@ export function useCategoryItems(categoryId: string | null) {
         .equals(categoryId)
         .toArray();
       if (items.length > 0 || (await isHydrated("budget_items"))) return items;
-      // IDB miss — fall back to server
+      // IDB miss - fall back to server
       return getCategoryItems(categoryId);
     },
     enabled: !!categoryId,
@@ -227,29 +227,38 @@ export function useQuickLogSpend() {
       itemId,
       amount,
       label,
+      occurredAt,
+      groupId,
     }: {
       itemId: string;
       amount: number;
       /** Optional name for the ledger transaction row. */
       label?: string | null;
-    }) => applyQuickSpend({ itemId, amount, label }, { enqueue }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
-      qc.invalidateQueries({ queryKey: ["budget"] });
-      qc.invalidateQueries({ queryKey: ["categoryItems"] });
-      // A logged spend bumps the item's actual on the category detail screen too.
-      qc.invalidateQueries({ queryKey: ["categoryData"] });
-      // Linked asset/debt targets moved via the cascade above (literals avoid an
-      // import cycle with useNetWorth/useGoals/useDebt).
-      qc.invalidateQueries({ queryKey: ["net-worth"] });
-      qc.invalidateQueries({ queryKey: ["goals"] });
-      qc.invalidateQueries({ queryKey: ["debt"] });
-      // The ledger row shows in the history + per-item list.
-      qc.invalidateQueries({ queryKey: ALL_TX_KEY });
-      qc.invalidateQueries({ queryKey: ITEM_TX_KEY });
-      qc.invalidateQueries({ queryKey: SMS_CATEGORIZED_KEY });
-      // "<amount> left" hints in the allocate / manual-spend pickers.
-      qc.invalidateQueries({ queryKey: ["sms-picker"] });
-    },
+      /** When the spend happened (bill or statement date); default now. */
+      occurredAt?: string | null;
+      /** Shared by ledger rows written together. */
+      groupId?: string | null;
+    }) => applyQuickSpend({ itemId, amount, label, occurredAt, groupId }, { enqueue }),
+    onSuccess: () => invalidateAfterSpend(qc),
   });
+}
+
+/** Every query a logged spend moves (also used by Bill log after a batch of spends). */
+export function invalidateAfterSpend(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
+  qc.invalidateQueries({ queryKey: ["budget"] });
+  qc.invalidateQueries({ queryKey: ["categoryItems"] });
+  // A logged spend bumps the item's actual on the category detail screen too.
+  qc.invalidateQueries({ queryKey: ["categoryData"] });
+  // Linked asset/debt targets moved via the cascade above (literals avoid an
+  // import cycle with useNetWorth/useGoals/useDebt).
+  qc.invalidateQueries({ queryKey: ["net-worth"] });
+  qc.invalidateQueries({ queryKey: ["goals"] });
+  qc.invalidateQueries({ queryKey: ["debt"] });
+  // The ledger row shows in the history + per-item list.
+  qc.invalidateQueries({ queryKey: ALL_TX_KEY });
+  qc.invalidateQueries({ queryKey: ITEM_TX_KEY });
+  qc.invalidateQueries({ queryKey: SMS_CATEGORIZED_KEY });
+  // "<amount> left" hints in the allocate / manual-spend pickers.
+  qc.invalidateQueries({ queryKey: ["sms-picker"] });
 }

@@ -4,7 +4,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Native port of lib/ai/parseSmsTransaction.ts — just enough to parse amount,
+ * Native port of lib/ai/parseSmsTransaction.ts - just enough to parse amount,
  * merchant and direction so the BroadcastReceiver can post a transaction
  * notification when the app (and its WebView) is closed.
  */
@@ -25,7 +25,7 @@ final class SmsParser {
     // not OpenJDK: ICU reads "[:" as the start of a POSIX class ("[:alpha:]") and
     // scans ahead for ":]". The info pattern's "[:\\-]" plus STOP's "[;:]" gave it
     // exactly that, so ICU threw while this class loaded and the receiver crashed
-    // on every SMS (no queue, no notification) — desktop Java accepted it, which
+    // on every SMS (no queue, no notification) - desktop Java accepted it, which
     // is why only devices broke. See lib/sms/nativeRegex.test.ts.
     private static final String STOP =
         "(?=\\s*[;\\:]|\\s+(?:on|ref|refno|ref no|upi|avl|a/c|info|not|via|dt|your|bal|txn|using|cr|dr|\\.|,)|$)";
@@ -35,7 +35,7 @@ final class SmsParser {
     // Strong debit markers: unambiguous "account lost money" tokens.
     private static final Pattern STRONG_DEBIT =
         Pattern.compile("\\b(debited|debit|spent|withdrawn|w/d|purchase|paid|auto[-\\s]?debit|e-?mandate)\\b", Pattern.CASE_INSENSITIVE);
-    // Weak debit markers: ambiguous tokens that also appear in credit SMS — only
+    // Weak debit markers: ambiguous tokens that also appear in credit SMS - only
     // count as debit AFTER credit has been ruled out.
     private static final Pattern WEAK_DEBIT =
         Pattern.compile("\\b(txn|transferred|sent)\\b", Pattern.CASE_INSENSITIVE);
@@ -45,7 +45,7 @@ final class SmsParser {
     private static final Pattern CARD_SPEND =
         Pattern.compile("\\busing\\s+your\\b[\\s\\S]*?\\bcard\\b", Pattern.CASE_INSENSITIVE);
     // The account itself is the subject of a credit verb ("Account XXXX693 is
-    // credited with INR 71") — unambiguous money-in, outranks every debit cue so
+    // credited with INR 71") - unambiguous money-in, outranks every debit cue so
     // a stray debit token elsewhere in the body can't flip it.
     private static final Pattern ACCOUNT_CREDIT = Pattern.compile(
         "\\b(?:a/c|ac|acct|account)\\b[^.]{0,40}?\\b(?:is|was|has\\s+been|stands)\\s+credited\\b",
@@ -58,7 +58,7 @@ final class SmsParser {
         Pattern.compile("\\bDr\\.?\\s*(?:₹|Rs\\.?|INR)\\s*[\\d,]", Pattern.CASE_INSENSITIVE);
     private static final Pattern CREDIT_ABBR =
         Pattern.compile("\\bCr\\.?\\s*(?:₹|Rs\\.?|INR)\\s*[\\d,]", Pattern.CASE_INSENSITIVE);
-    // Balance clauses report the post-txn balance, not the spend — strip first.
+    // Balance clauses report the post-txn balance, not the spend - strip first.
     private static final Pattern BALANCE = Pattern.compile(
         "(?:avl\\.?\\s*bal(?:ance)?|available\\s+bal(?:ance)?|a/c\\s+bal(?:ance)?|bal(?:ance)?)\\s*:?\\s*(?:₹|Rs\\.?|INR)?\\s*[\\d,]+(?:\\.\\d{1,2})?",
         Pattern.CASE_INSENSITIVE);

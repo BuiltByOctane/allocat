@@ -16,20 +16,20 @@ declare const self: ServiceWorkerGlobalScope;
 // In Capacitor remote-URL mode the WebView loads the deployed app over the
 // network, so App Router client navigations (`?_rsc` payload fetches) hit the
 // network on every <Link> tap. Serwist's `defaultCache` serves these
-// NetworkFirst — it blocks on a full round-trip to the origin before the page
+// NetworkFirst - it blocks on a full round-trip to the origin before the page
 // can render, which on a mobile connection reads as nav "lag" (the tab
 // highlights instantly via useLinkStatus, but the page arrives late).
 //
 // These rules override the RSC + RSC-prefetch caches to StaleWhileRevalidate:
 // serve the cached route shell instantly, revalidate in the background. Safe
-// here because real data comes from IndexedDB, not the RSC payload — the shell
+// here because real data comes from IndexedDB, not the RSC payload - the shell
 // is near-static. Matchers mirror @serwist/next's defaults; reusing the same
 // cacheNames shares storage with the precached/runtime entries. Prepended so
 // they win over the NetworkFirst entries in `defaultCache`. Full-document
 // navigations ("pages") stay NetworkFirst so a cold app launch gets a fresh
 // shell.
 const swrPageCache: RuntimeCaching[] = [
-  // PostHog analytics proxy (next.config.ts rewrites) — never cache.
+  // PostHog analytics proxy (next.config.ts rewrites) - never cache.
   {
     matcher: ({ url: { pathname }, sameOrigin }) => sameOrigin && pathname.startsWith("/ingest/"),
     handler: new NetworkOnly(),
@@ -37,10 +37,10 @@ const swrPageCache: RuntimeCaching[] = [
   // Full-document navigations (the cold/warm app launch in the Capacitor WebView
   // load the deployed shell). defaultCache serves these NetworkFirst with NO
   // timeout, so on a slow mobile connection the launch blocks on a full origin
-  // round-trip — the native splash stays up the whole time. Cap the network wait
+  // round-trip - the native splash stays up the whole time. Cap the network wait
   // at 3s and fall back to the cached shell; real data hydrates from IndexedDB,
   // and the background revalidation refreshes the shell for next time. (First-ever
-  // install has nothing cached, so it still waits — inherent to remote-URL mode.)
+  // install has nothing cached, so it still waits - inherent to remote-URL mode.)
   {
     matcher: ({ request, url: { pathname }, sameOrigin }) =>
       request.destination === "document" &&

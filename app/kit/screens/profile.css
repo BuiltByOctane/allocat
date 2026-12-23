@@ -1,0 +1,245 @@
+/* Profile tab (allocat-design/me.css) plus its option sheets (appearance,
+   currency, sound, avatar) and the feedback sheet. Lists, rows,
+   switches and sheets come from ui.css. */
+@layer components {
+/* ---------- Identity card ---------- */
+
+.me-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+}
+
+.me-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(145deg, #5aa9ff, var(--brand));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 16px -6px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+
+.me-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.me-who {
+  flex: 1;
+  min-width: 0;
+}
+
+.me-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.me-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-name .verified {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--brand);
+}
+
+.me-meta {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.me-version {
+  margin-top: 18px;
+  text-align: center;
+}
+
+.me-version a {
+  color: inherit;
+}
+
+[data-theme="dark"] .me-name .verified {
+  color: #fff;
+}
+
+/* ---------- Option sheets (appearance / currency / sound) ---------- */
+
+.me-options {
+  margin-top: 14px;
+  max-height: min(56vh, 460px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.me-options::-webkit-scrollbar {
+  display: none;
+}
+
+.me-option[aria-pressed="true"] {
+  background: var(--brand-tint);
+}
+
+.me-option-check {
+  font-size: 22px;
+  color: var(--brand);
+}
+
+.me-option-code {
+  flex-shrink: 0;
+  width: 44px;
+  font-weight: 600;
+}
+
+/* ---------- Profile card sheet (avatar + name) ---------- */
+
+/* Sized to fit a 375x667 phone without an inner scroll: big preview, all
+   twelve avatars in one 6x2 grid, the name field, one Save. */
+.identity-preview {
+  display: grid;
+  place-items: center;
+  margin-top: 4px;
+}
+
+.identity-preview img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--fill-subtle);
+  box-shadow: 0 0 0 3px var(--brand);
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.identity-form .field {
+  margin-top: 16px;
+}
+
+.identity-form .sheet-actions {
+  margin-top: 18px;
+}
+
+.avatar-option {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--fill-subtle);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.avatar-option img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-option:active {
+  transform: scale(0.96);
+}
+
+.avatar-option[aria-pressed="true"] {
+  box-shadow: 0 0 0 2.5px var(--brand);
+}
+
+.avatar-option-check {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font-size: 18px;
+  color: var(--brand);
+  background: var(--sheet-bg);
+  border-radius: 50%;
+}
+
+/* ---------- Feedback sheet ---------- */
+
+.feedback-kinds {
+  margin-top: 18px;
+}
+
+.feedback-kinds .segmented-option .ic {
+  font-size: 16px;
+  margin-right: 4px;
+}
+
+.feedback-kinds .segmented-option[aria-selected="true"] .ic {
+  color: var(--brand);
+}
+
+.feedback-field {
+  margin-top: 16px;
+}
+
+.feedback-field textarea {
+  resize: none;
+}
+
+.feedback-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 0 32px;
+  text-align: center;
+}
+
+.feedback-done-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 34px;
+  color: var(--positive);
+  background: color-mix(in srgb, var(--positive) 16%, transparent);
+}
+
+.feedback-done-title {
+  margin-top: 16px;
+}
+}
+
+/* Placeholders for the first render (before the cached profile is read). */
+@layer components {
+  .me-avatar-skel {
+    display: block;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--fill-subtle);
+  }
+
+  .me-name-skel {
+    display: block;
+    width: 120px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--fill-subtle);
+  }
+}

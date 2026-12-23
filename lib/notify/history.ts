@@ -1,14 +1,14 @@
 /**
  * Device-local notification inbox recorder.
  *
- * Notifications are generated on-device (native SMS/budget alerts via
- * `notifyLocal`), so their history lives on-device too — in the local-only
- * `notifications` IDB table. Nothing here syncs to the server.
+ * The Notifications section holds admin broadcasts only. A received broadcast
+ * is written with `recordNotification` to the local-only `notifications` IDB
+ * table. Nothing here syncs to the server.
  *
- * `emitNotification` is the single entry point that replaces bare `notifyLocal`
- * calls: it always records history, and fires the OS notification unless the
- * caller passes `{ silent: true }` (the closed-app drain path, where native
- * already showed the notification and we only need to backfill history).
+ * App alerts (spend, allocation, budget limit, budget reminder) are raised
+ * with `emitNotification`: an OS notification only, never an inbox row. It is
+ * a no-op with `{ silent: true }` (the closed-app drain path, where native
+ * already showed the notification).
  */
 import { getDB } from "@/lib/db";
 import type { NotifKind } from "@/lib/db/AllocatDB";
@@ -18,7 +18,7 @@ import { notifyLocal } from "@/lib/native/notify";
 /** Fired after a notification is recorded so `useNotifications` can refetch. */
 export const NOTIF_EVENT = "allocat:notifications";
 
-/** Keep the inbox small — it's a glanceable device-local log, not an archive. */
+/** Keep the inbox small - it's a glanceable device-local log, not an archive. */
 const MAX = 50;
 const TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
@@ -37,7 +37,7 @@ export async function recordNotification(entry: NotificationInput): Promise<void
     const db = getDB();
     const now = Date.now();
     await db.notifications.add({
-      id: entry.id ?? randomUUID(), // plain uuid — never touches the sync engine
+      id: entry.id ?? randomUUID(), // plain uuid - never touches the sync engine
       kind: entry.kind,
       title: entry.title,
       body: entry.body,
@@ -66,13 +66,11 @@ export async function pruneNotifications(now = Date.now()): Promise<void> {
   if (excess.length) await db.notifications.bulkDelete(excess as string[]);
 }
 
-/** Record history, then fire the OS notification unless silent. */
+/** Fire the OS notification for an app alert unless silent. Not kept in the inbox. */
 export async function emitNotification(
   entry: NotificationInput,
   opts?: { silent?: boolean },
 ): Promise<void> {
-  await recordNotification(entry);
-  if (!opts?.silent) {
-    await notifyLocal({ title: entry.title, body: entry.body, url: entry.url });
-  }
+  if (opts?.silent) return;
+  await notifyLocal({ title: entry.title, body: entry.body, url: entry.url });
 }

@@ -1,9 +1,9 @@
 /**
  * Single source of truth for the notification-sound catalog (mirror of
- * lib/theme/accents.ts). The `raw` field is the Android res/raw resource name
+ * the former accent list). The `raw` field is the Android res/raw resource name
  * pushed to the native layer via SmsReader.setConfig; `preview` is a public/
- * asset the Profile selector plays on tap. Custom sound is Android-only — the
- * web Notification API can't set one — so the selector is gated to native.
+ * asset the Profile selector plays on tap. Custom sound is Android-only - the
+ * web Notification API can't set one - so the selector is gated to native.
  */
 export type NotifSoundId = "meow" | "chime" | "ding" | "pop" | "default";
 
@@ -12,7 +12,7 @@ export interface NotifSound {
   label: string;
   /** res/raw resource name (no extension), or null for the system default. */
   raw: string | null;
-  /** res/raw filename WITH extension — Capacitor createChannel wants this. */
+  /** res/raw filename WITH extension - Capacitor createChannel wants this. */
   file: string | null;
   /** public/ path for tap-to-preview, or null when there's nothing to preview. */
   preview: string | null;
@@ -26,7 +26,7 @@ export const NOTIF_SOUNDS: NotifSound[] = [
   { id: "default", label: "System default", raw: null, file: null, preview: null },
 ];
 
-/** Capacitor channel id for a sound — kept identical to the native SmsNotifier
+/** Capacitor channel id for a sound - kept identical to the native SmsNotifier
  *  channel so app-open and closed-app paths share one system-settings entry. */
 export function channelIdForSound(id: NotifSoundId): string {
   return "allocat_txn_v5_" + nativeSoundKey(id);

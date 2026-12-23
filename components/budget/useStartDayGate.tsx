@@ -16,14 +16,14 @@ export interface StartDayGate<I> {
   resume: { intent: I } | null;
   /** Mark `resume` handled (call before replaying it). */
   clearResume(): void;
-  /** The picker sheet — render it where it survives the caller re-mounting. */
+  /** The picker sheet - render it where it survives the caller re-mounting. */
   sheet: ReactNode;
 }
 
 /**
  * New accounts choose their budget-cycle start day before their first budget
  * (existing users were back-filled with 1 and are never asked). Once a day is
- * stored — here, in onboarding or from Profile — `request` always passes.
+ * stored - here, in onboarding or from Profile - `request` always passes.
  *
  * The picker reuses `BudgetCycleSheet` in first-time mode. Saving changes the
  * current period (and possibly its label), which can re-mount the page that
@@ -38,7 +38,7 @@ export function useStartDayGate<I>(options?: { nested?: boolean }): StartDayGate
     try {
       choice = await getStartDayChoiceIDB();
     } catch {
-      /* IDB unavailable — ask; the sheet re-reads the server profile */
+      /* IDB unavailable - ask; the sheet re-reads the server profile */
     }
     if (choice !== null) return true;
     setPending({ intent });

@@ -5,7 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 /**
  * Firebase Cloud Messaging (HTTP v1) sender.
  *
- * The Android app is a Capacitor WebView, which has no Web Push API — so the
+ * The Android app is a Capacitor WebView, which has no Web Push API - so the
  * VAPID/web-push path in push-notify.ts cannot reach it. FCM is the only way a
  * server-side notification lands on the installed app.
  *
@@ -14,7 +14,7 @@ import { createServiceClient } from "@/lib/supabase/service";
  * google-auth-library dependency: it is ~40 lines against a documented, stable
  * endpoint, and this app already needed the primitive.
  *
- * Note v1 has no multicast — `messages:send` takes exactly one token, so a
+ * Note v1 has no multicast - `messages:send` takes exactly one token, so a
  * broadcast is N requests. They are chunked rather than fired all at once.
  */
 
@@ -27,7 +27,7 @@ export interface FcmPayload {
   body: string;
   /** In-app path opened when the notification is tapped. */
   url?: string;
-  /** Collapse key — a newer message with the same tag replaces the older one. */
+  /** Collapse key - a newer message with the same tag replaces the older one. */
   tag?: string;
 }
 
@@ -97,7 +97,7 @@ export function isFcmConfigured(): boolean {
   return Boolean(process.env.FCM_SA_JSON_B64 && process.env.FCM_PROJECT_ID);
 }
 
-/** `dead` means FCM said this token will never work again — the caller prunes it. */
+/** `dead` means FCM said this token will never work again - the caller prunes it. */
 type SendOutcome = { ok: true } | { ok: false; dead: boolean; reason: string };
 
 async function sendOne(
@@ -141,7 +141,7 @@ async function sendOne(
   //
   // A malformed payload also comes back 400 INVALID_ARGUMENT, so treating every
   // 400 as "dead token" would silently wipe the whole table the first time we
-  // ship a bad message body — a self-inflicted outage that looks like everyone
+  // ship a bad message body - a self-inflicted outage that looks like everyone
   // uninstalling. 404/UNREGISTERED is the unambiguous "app is gone" signal.
   const dead =
     res.status === 404 ||
@@ -159,7 +159,7 @@ export interface FcmResult {
 
 /**
  * Send to an explicit list of tokens, pruning any FCM reports as permanently
- * dead. Returns counts rather than throwing on partial failure — with a fan-out
+ * dead. Returns counts rather than throwing on partial failure - with a fan-out
  * some failures are normal and must not abort the rest.
  */
 export async function sendToTokens(tokens: string[], payload: FcmPayload): Promise<FcmResult> {
@@ -201,7 +201,7 @@ export async function sendToTokens(tokens: string[], payload: FcmPayload): Promi
   }
 
   if (sent > 0) {
-    // Best effort; a failed timestamp update must not fail the send. Chunked —
+    // Best effort; a failed timestamp update must not fail the send. Chunked -
     // slicing to the first 150 would leave every later token looking stale.
     const deadSet = new Set(dead);
     const live = tokens.filter((t) => !deadSet.has(t));

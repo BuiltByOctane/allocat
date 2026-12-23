@@ -9,13 +9,121 @@ import {
   splitPartsReducer,
   validateSplit,
   type SplitPartDraft,
+  type SplitPartsAction,
 } from "@/lib/sms/split";
 import {
   AllocateItemList,
   CategoryPickList,
+  ItemField,
   type AllocateCategory,
   type AllocatePickerItem,
 } from "@/components/sms/AllocateSheet";
+import { Icon } from "@/components/ui/Icon";
+
+interface SplitPartRowsProps {
+  total: number;
+  parts: SplitPartDraft[];
+  dispatch: (action: SplitPartsAction) => void;
+  items: AllocatePickerItem[];
+  /** Raw typed text per row so "12." and empty stay editable. */
+  texts: Record<number, string>;
+  setTexts: (next: Record<number, string>) => void;
+  onPickItem: (index: number) => void;
+  money: (n: number) => string;
+}
+
+/**
+ * The parts editor (kit `.split-parts` markup): item field + amount per part,
+ * the last part shows whatever is left. Stateless - the caller owns the
+ * `splitPartsReducer` state, so the log sheet can keep it while a sub-view or
+ * the item editor is open.
+ */
+export function SplitPartRows({
+  total,
+  parts,
+  dispatch,
+  items,
+  texts,
+  setTexts,
+  onPickItem,
+  money,
+}: SplitPartRowsProps) {
+  const { remainder } = validateSplit(total, parts);
+  const amounts = resolveSplitAmounts(total, parts);
+  const lastIdx = parts.length - 1;
+  const itemById = new Map(items.map((i) => [i.id, i]));
+
+  return (
+    <>
+      <ul className="split-parts">
+        {parts.map((p, i) => {
+          const it = p.budgetItemId ? itemById.get(p.budgetItemId) : undefined;
+          return (
+            <li key={i} className="split-part">
+              <ItemField item={it} label={`Part ${i + 1} budget item`} onClick={() => onPickItem(i)} />
+              {i === lastIdx ? (
+                <span className={`split-rest${remainder <= 0 ? " is-negative" : ""}`} aria-label="Rest of the total">
+                  {money(amounts[i] ?? 0)}
+                </span>
+              ) : (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  className="field-input split-amount"
+                  aria-label={`Part ${i + 1} amount`}
+                  placeholder="0"
+                  value={texts[i] ?? (p.amount != null ? String(p.amount) : "")}
+                  onChange={(e) => {
+                    const clean = sanitizeAmountInput(e.target.value);
+                    setTexts({ ...texts, [i]: clean });
+                    const n = parseFloat(clean);
+                    dispatch({ type: "setAmount", index: i, amount: Number.isFinite(n) ? n : null });
+                  }}
+                />
+              )}
+              {parts.length > 2 && (
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--sm icon-btn--plain"
+                  aria-label={`Remove part ${i + 1}`}
+                  onClick={() => {
+                    dispatch({ type: "remove", index: i });
+                    setTexts({});
+                  }}
+                >
+                  <Icon name="solar:close-linear" />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        type="button"
+        className="btn btn--tinted btn--sm split-add"
+        onClick={() => {
+          dispatch({ type: "add", total });
+          setTexts({});
+        }}
+      >
+        <Icon name="solar:add-circle-linear" />
+        Add another part
+      </button>
+    </>
+  );
+}
+
+/** User-facing message for the first split problem, or null when it is valid. */
+export function splitErrorText(total: number, parts: SplitPartDraft[]): string | null {
+  const { issues } = validateSplit(total, parts);
+  if (issues.includes("missing_item")) return "Pick a budget item for every part.";
+  if (issues.includes("duplicate_item")) return "Each part needs a different budget item.";
+  if (issues.includes("bad_amount")) return "Enter an amount for every part.";
+  if (issues.includes("remainder_not_positive")) return "The parts add up to more than the total.";
+  if (issues.length) return "Add at least two parts.";
+  return null;
+}
 
 interface SplitPartsProps {
   total: number;
@@ -37,8 +145,9 @@ interface SplitPartsProps {
 type View = { kind: "parts" } | { kind: "pick-item"; index: number } | { kind: "pick-category"; index: number };
 
 /**
- * Split view for the allocate sheet. Renders inside the parent's Drawer.Content
- * (no Drawer of its own). Stateful logic lives in `splitPartsReducer`.
+ * Split view for the SMS allocate sheet. Renders inside the parent's
+ * Drawer.Content (no Drawer of its own). Stateful logic lives in
+ * `splitPartsReducer`; the rows are `SplitPartRows` (shared with the log sheet).
  */
 export function SplitParts({
   total,
@@ -57,7 +166,6 @@ export function SplitParts({
   const [state, dispatch] = useReducer(splitPartsReducer, initialItemId, initSplitParts);
   const [view, setView] = useState<View>({ kind: "parts" });
   const [label, setLabel] = useState(initialLabel ?? "");
-  // Raw typed text per row so "12." and empty stay editable.
   const [texts, setTexts] = useState<Record<number, string>>({});
 
   // Apply a parent-supplied item once (adjust state during render, keyed by identity).
@@ -70,9 +178,6 @@ export function SplitParts({
 
   const money = (n: number) => formatCurrency(n, { code: currency });
   const { ok, remainder } = validateSplit(total, state.parts);
-  const amounts = resolveSplitAmounts(total, state.parts);
-  const lastIdx = state.parts.length - 1;
-  const itemById = new Map(items.map((i) => [i.id, i]));
   const labelTrimmed = label.trim();
 
   if (view.kind === "pick-item") {
@@ -83,18 +188,18 @@ export function SplitParts({
     return (
       <>
         <PickHeader title="Pick an item" onBack={() => setView({ kind: "parts" })} />
-        <div className="overflow-y-auto overscroll-contain flex-1 pb-safe">
-          <AllocateItemList
-            items={items.filter((i) => !usedElsewhere.has(i.id))}
-            chosenId={state.parts[idx]?.budgetItemId ?? ""}
-            onChoose={(id) => {
-              dispatch({ type: "setItem", index: idx, itemId: id });
-              setView({ kind: "parts" });
-            }}
-            onCreateNew={onCreateNew ? () => setView({ kind: "pick-category", index: idx }) : undefined}
-            currency={currency}
-          />
-        </div>
+        <AllocateItemList
+          items={items.filter((i) => !usedElsewhere.has(i.id))}
+          chosenId={state.parts[idx]?.budgetItemId ?? ""}
+          onChoose={(id) => {
+            dispatch({ type: "setItem", index: idx, itemId: id });
+            setView({ kind: "parts" });
+          }}
+          onCreateNew={onCreateNew ? () => setView({ kind: "pick-category", index: idx }) : undefined}
+          currency={currency}
+          searchable
+          fill
+        />
       </>
     );
   }
@@ -103,17 +208,13 @@ export function SplitParts({
     const idx = view.index;
     return (
       <>
-        <PickHeader
-          title="Add to which category?"
-          onBack={() => setView({ kind: "pick-item", index: idx })}
-        />
-        <div className="overflow-y-auto overscroll-contain flex-1 pb-safe">
+        <PickHeader title="Add to which category?" onBack={() => setView({ kind: "pick-item", index: idx })} />
+        <div className="mt-3">
           <CategoryPickList
             categories={categories}
             onPick={(categoryId) => onCreateNew?.(categoryId, idx)}
             emptyText="No categories yet. Create a budget first, then come back to split this transaction."
           />
-          <div className="h-6" />
         </div>
       </>
     );
@@ -121,153 +222,60 @@ export function SplitParts({
 
   return (
     <>
-      {/* Header: total + merchant + back */}
-      <div className="px-3 pt-2 pb-4 border-b border-border shrink-0">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onBack}
-            className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted/50 active:bg-muted transition-colors shrink-0"
-            aria-label="Back"
-          >
-            <span className="material-symbols-outlined text-[20px]">arrow_back</span>
-          </button>
-          <span className="figure min-w-0 flex-1 text-[26px] font-bold text-foreground">
-            {money(total)}
-          </span>
-          {merchant && (
-            <span className="shrink-0 truncate pr-2 text-[13px] font-bold text-foreground">
-              {merchant}
-            </span>
-          )}
-        </div>
-        <p className="mt-3 px-2 t-label text-muted-foreground m-0">Parts</p>
-      </div>
-
-      {/* Rows */}
-      <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3 space-y-2">
-        {state.parts.map((p, i) => {
-          const it = p.budgetItemId ? itemById.get(p.budgetItemId) : undefined;
-          const isLast = i === lastIdx;
-          const glyph = it?.emoji || it?.icon;
-          return (
-            <div key={i} className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setView({ kind: "pick-item", index: i })}
-                className="flex min-w-0 flex-1 items-center gap-2 h-[44px] rounded-tile border border-border bg-background px-3 text-left active:bg-muted transition-colors"
-              >
-                {glyph && <span className="text-lg leading-none shrink-0">{glyph}</span>}
-                <span
-                  className={`min-w-0 flex-1 truncate text-sm font-medium ${
-                    it ? "text-foreground" : "text-muted-foreground"
-                  }`}
-                >
-                  {it ? it.itemName : "Choose item"}
-                </span>
-                <span className="material-symbols-outlined text-[18px] text-muted-foreground shrink-0">
-                  expand_more
-                </span>
-              </button>
-              {isLast ? (
-                <div className="w-[112px] shrink-0 h-[44px] rounded-tile bg-muted px-3 flex flex-col items-end justify-center">
-                  <span
-                    className={`figure text-sm font-semibold ${
-                      remainder <= 0 ? "text-neg" : "text-foreground"
-                    }`}
-                  >
-                    {money(amounts[i] ?? 0)}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground leading-none">auto</span>
-                </div>
-              ) : (
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  aria-label={`Part ${i + 1} amount`}
-                  placeholder="0"
-                  value={texts[i] ?? (p.amount != null ? String(p.amount) : "")}
-                  onChange={(e) => {
-                    const clean = sanitizeAmountInput(e.target.value);
-                    setTexts((t) => ({ ...t, [i]: clean }));
-                    const n = parseFloat(clean);
-                    dispatch({
-                      type: "setAmount",
-                      index: i,
-                      amount: Number.isFinite(n) ? n : null,
-                    });
-                  }}
-                  className="figure w-[112px] shrink-0 h-[44px] rounded-tile border border-border bg-background px-3 text-right text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-strong"
-                />
-              )}
-              {state.parts.length > 2 && (
-                <button
-                  type="button"
-                  aria-label={`Remove part ${i + 1}`}
-                  onClick={() => {
-                    dispatch({ type: "remove", index: i });
-                    setTexts({});
-                  }}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted/50 active:bg-muted transition-colors shrink-0"
-                >
-                  <span className="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              )}
-            </div>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => {
-            dispatch({ type: "add", total });
-            setTexts({});
-          }}
-          className="w-full flex items-center justify-center gap-1 h-[44px] rounded-tile border border-dashed border-border text-sm font-medium text-foreground hover:bg-muted/50 active:bg-muted transition-colors"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          Add another part
+      <div className="sheet-header">
+        <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Back" onClick={onBack}>
+          <Icon name="solar:alt-arrow-left-linear" />
         </button>
+        <span className="sheet-title min-w-0 truncate">{money(total)}</span>
+        {merchant && <span className="chip chip--neutral max-w-[40%] truncate">{merchant}</span>}
       </div>
 
-      {/* Footer */}
-      <div className="shrink-0 border-t border-border px-5 pt-3 pb-safe">
-        <div className="flex items-center justify-between pb-2">
-          <span className="text-xs text-muted-foreground">Remaining</span>
-          <span
-            className={`figure flex items-center gap-1 text-sm font-semibold ${
-              remainder <= 0 ? "text-neg" : "text-foreground"
-            }`}
-          >
-            {money(remainder)}
-            {ok && (
-              <span className="material-symbols-outlined text-[16px] text-accent-strong">
-                check
-              </span>
-            )}
-          </span>
+      <div>
+        <section className="log-split">
+          <h3 className="section-caption">Parts</h3>
+          <div className="card log-split-card">
+            <SplitPartRows
+              total={total}
+              parts={state.parts}
+              dispatch={dispatch}
+              items={items}
+              texts={texts}
+              setTexts={setTexts}
+              onPickItem={(i) => setView({ kind: "pick-item", index: i })}
+              money={money}
+            />
+          </div>
+          <p className="section-footer">The last part gets whatever is left.</p>
+        </section>
+
+        <label className="field allocate-name">
+          <span className="field-label">Name</span>
+          <input
+            type="text"
+            className="field-input"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={80}
+            placeholder={`e.g. ${merchant ?? "Groceries"}`}
+          />
+        </label>
+
+        <div className="split-summary">
+          <span>Remaining</span>
+          <span className={remainder <= 0 ? "is-negative" : undefined}>{money(remainder)}</span>
         </div>
-        <input
-          type="text"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          maxLength={80}
-          placeholder={`Name this transaction (e.g. ${merchant ?? "Groceries"})`}
-          className="w-full h-[42px] rounded-tile border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent-strong"
-        />
-        <div className="flex gap-2 pt-3 pb-3">
+
+        <div className="sheet-actions">
           <button
             type="button"
+            className="btn btn--primary"
             disabled={!ok || isPending}
+            aria-busy={isPending || undefined}
             onClick={() => onSubmit(state.parts, labelTrimmed || null)}
-            className="flex-1 h-[48px] rounded-pill bg-[var(--pill)] text-[var(--pill-foreground)] text-sm font-bold disabled:opacity-40 active:scale-[0.98] transition-all"
           >
             {isPending ? "Allocating…" : "Allocate split"}
           </button>
-          <button
-            type="button"
-            onClick={onBack}
-            className="h-[48px] rounded-pill bg-muted px-5 text-sm font-semibold text-foreground active:scale-[0.98] transition-all"
-          >
+          <button type="button" className="btn btn--plain" onClick={onBack}>
             Cancel
           </button>
         </div>
@@ -278,16 +286,11 @@ export function SplitParts({
 
 function PickHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <div className="px-3 pt-2 pb-3 border-b border-border shrink-0 flex items-center gap-1">
-      <button
-        type="button"
-        onClick={onBack}
-        className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted/50 active:bg-muted transition-colors shrink-0"
-        aria-label="Back"
-      >
-        <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+    <div className="sheet-header picker-head">
+      <button type="button" className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Back" onClick={onBack}>
+        <Icon name="solar:alt-arrow-left-linear" />
       </button>
-      <span className="t-label text-muted-foreground">{title}</span>
+      <span className="sheet-title">{title}</span>
     </div>
   );
 }

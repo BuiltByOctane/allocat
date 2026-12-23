@@ -74,3 +74,9 @@ brag-output/
 brag-output-*/
 supabase/.temp/
 brag-final-videos/
+
+# copied from node_modules by scripts/lottie/copy-wasm.mjs
+/public/lottie/dotlottie-player.wasm
+
+# Private business planning docs (founder pack). Never commit: the repo is public.
+/founder/

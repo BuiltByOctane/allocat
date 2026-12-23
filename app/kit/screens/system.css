@@ -1,0 +1,339 @@
+/* System surfaces with no design mockup, drawn in the v2 kit language:
+   floating prompts (install, push), full-screen gates (force update, Android
+   web, native setup). */
+@layer components {
+  /* ---------- Floating prompt (InstallPrompt, PushPermissionPrompt) ---------- */
+
+  .float-prompt {
+    position: fixed;
+    z-index: 40;
+    left: max(12px, calc(50% - 228px));
+    right: max(12px, calc(50% - 228px));
+    bottom: calc(var(--tab-bar-bottom) + 96px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 12px 12px 14px;
+    border-radius: 22px;
+    background: var(--sheet-bg);
+    -webkit-backdrop-filter: var(--glass-thick-blur);
+    backdrop-filter: var(--glass-thick-blur);
+    box-shadow:
+      inset 0 0 0 0.5px var(--glass-border),
+      inset 0 1px 0 var(--glass-highlight),
+      0 18px 40px -16px rgba(0, 0, 0, 0.35);
+    transition:
+      opacity 0.3s ease,
+      transform 0.35s var(--ease-out);
+  }
+
+  .float-prompt[data-visible="false"] {
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+  }
+
+  @media (min-width: 768px) {
+    .float-prompt {
+      left: auto;
+      right: 24px;
+      bottom: 24px;
+      width: 380px;
+    }
+  }
+
+  .float-prompt-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .float-prompt-title {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+
+  .float-prompt-text {
+    margin-top: 1px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .float-prompt-text .ic {
+    vertical-align: -2px;
+    color: var(--link);
+  }
+
+  .float-prompt-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* ---------- Full-screen gate (ForceUpdateGate, AndroidWebGate, NativeSetup) ---------- */
+
+  .gate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 24px) var(--gutter) max(24px, var(--safe-bottom));
+    color: var(--text);
+    background: var(--screen-bg), var(--phone-bg);
+  }
+
+  .gate-inner {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .gate-art {
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    margin-bottom: 22px;
+    border-radius: 26px;
+    color: var(--brand);
+    background: var(--brand-tint);
+  }
+
+  .gate-art .brand-mark {
+    width: 52px;
+    height: auto;
+  }
+
+  .gate-art > .ic {
+    font-size: 44px;
+  }
+
+  .gate-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .gate-text {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 21px;
+    color: var(--muted);
+  }
+
+  .gate-inner > .btn-stack {
+    align-self: stretch;
+    margin-top: 28px;
+  }
+
+  .gate-foot {
+    margin-top: 16px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  /* Native setup: a top-aligned page of steps rather than a centred message. */
+  .gate--steps .gate-inner {
+    max-width: 480px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .gate--steps .gate-art {
+    margin-bottom: 16px;
+  }
+
+  .gate--steps .gate-head {
+    align-self: stretch;
+  }
+
+  .gate-steps {
+    align-self: stretch;
+    margin-top: 20px;
+  }
+
+  .gate-steps .row {
+    align-items: flex-start;
+  }
+
+  .gate-step-n {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .gate-step-action {
+    margin-top: 10px;
+  }
+
+  .gate-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 15px;
+    color: var(--link);
+  }
+
+  .gate--steps .gate-inner > .btn-stack {
+    margin-top: auto;
+    padding-top: 24px;
+  }
+}
+
+/* ---------- Shared controls not covered by ui.css (components/ui/*) ---------- */
+@layer components {
+  /* BottomSheetSelect trigger: a field that opens a picker sheet. */
+  .field-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .field-select:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .field-select-placeholder {
+    color: var(--placeholder);
+  }
+
+  .field-select-chevron {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  .sheet-select-list {
+    margin-top: 12px;
+  }
+
+  .sheet-select-emoji {
+    flex-shrink: 0;
+    width: 28px;
+    font-size: 22px;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .sheet-select-check {
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--link);
+  }
+
+  /* ColorPicker: Auto chip + palette swatches. */
+  .color-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .color-swatch {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+  }
+
+  .color-swatch:active {
+    transform: scale(0.9);
+  }
+
+  .color-swatch[aria-pressed="true"] {
+    box-shadow:
+      0 0 0 2px var(--sheet-bg),
+      0 0 0 4px var(--text);
+  }
+
+  /* EmojiPickerModal: a kit sheet holding emoji-picker-react. */
+  .emoji-picker-layer {
+    z-index: 100;
+    background: var(--backdrop);
+  }
+
+  .emoji-picker-panel {
+    z-index: 101;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 8px 14px 14px;
+    border-radius: 38px;
+    background: var(--sheet-bg);
+    -webkit-backdrop-filter: var(--glass-thick-blur);
+    backdrop-filter: var(--glass-thick-blur);
+    box-shadow:
+      inset 0 0 0 0.5px var(--glass-border),
+      inset 0 1px 0 var(--glass-highlight),
+      0 -10px 40px -10px rgba(0, 0, 0, 0.3);
+  }
+
+  .emoji-picker-panel--float {
+    position: fixed;
+    left: max(6px, calc(50% - 240px));
+    right: max(6px, calc(50% - 240px));
+    width: auto;
+  }
+
+  @media (min-width: 640px) {
+    .emoji-picker-panel--float {
+      position: static;
+      width: 100%;
+      max-height: 80vh;
+    }
+  }
+
+  .emoji-picker-body {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    min-height: 0;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .emoji-picker-panel .EmojiPickerReact {
+    --epr-bg-color: transparent;
+    --epr-category-label-bg-color: var(--sheet-bg);
+    --epr-search-input-bg-color: var(--sheet-group-bg);
+    --epr-search-input-border-radius: var(--r-control);
+    --epr-highlight-color: var(--brand);
+    border: 0;
+  }
+
+  /* Admin + legacy EmptyState wrapper: the kit .empty with a link-style second action. */
+  .empty-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+}
+
+@layer components {
+  /* Filter chips used as links (admin tabs): the current page reads as pressed. */
+  .chip-filter[aria-current="page"] {
+    color: var(--phone-bg);
+    background-color: var(--text);
+    box-shadow: none;
+  }
+}

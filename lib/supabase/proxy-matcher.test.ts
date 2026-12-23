@@ -11,14 +11,13 @@ async function matches(path: string): Promise<boolean> {
 describe("proxy matcher", () => {
   it("still runs auth on app pages", async () => {
     expect(await matches("/dashboard")).toBe(true);
-    expect(await matches("/wrapped")).toBe(true);
+    expect(await matches("/notifications")).toBe(true);
   });
-  it("skips audio files (Wrapped music, notification sounds)", async () => {
-    expect(await matches("/wrapped/music/wrapped-2026.mp3")).toBe(false);
+  it("skips audio files (notification sounds)", async () => {
     expect(await matches("/sounds/chime.wav")).toBe(false);
     expect(await matches("/sounds/meow.mp3")).toBe(false);
   });
   it("skips images", async () => {
-    expect(await matches("/wrapped/coins/rupee.png")).toBe(false);
+    expect(await matches("/brand/logo.png")).toBe(false);
   });
 });

@@ -159,7 +159,7 @@ function validateItemAllocationChange(
   otherItemsPlanned: number,
   newPlanned: number
 ) {
-  if (categoryAllocation <= 0) return; // No cap set — allow any amount
+  if (categoryAllocation <= 0) return; // No cap set - allow any amount
   const nextTotal = otherItemsPlanned + newPlanned;
   if (nextTotal > categoryAllocation) {
     throw new Error(
@@ -185,7 +185,7 @@ export async function getBudgetForPeriod(month: number, year: number) {
 
   if (!budget) {
     // The period trigger raises `budget_period_overlap` when this label's
-    // range collides with an existing budget — surface it, never format null.
+    // range collides with an existing budget - surface it, never format null.
     const { data: newBudget, error } = await supabase
       .from("budgets")
       .insert({ user_id: user.id, month, year, total_budget: 0 })
@@ -233,14 +233,13 @@ async function formatBudget(
     month: budget.month,
     year: budget.year,
     totalBudget: Number(budget.total_budget || 0),
-    templateId: budget.template_id ?? null,
     categories: formattedCategories,
   };
 }
 
 /**
  * Read-only budget fetch for the period. Returns null when no budget row exists
- * — unlike getBudgetForPeriod, it never inserts. Used by the Budget read path so
+ * - unlike getBudgetForPeriod, it never inserts. Used by the Budget read path so
  * merely viewing the page can't create a phantom zero-value budget row.
  */
 export async function getBudgetView(month: number, year: number) {
@@ -262,8 +261,8 @@ export async function getBudgetView(month: number, year: number) {
 
 /**
  * Create-or-get the raw budget row for the period. Called lazily from write/setup
- * paths (set total, add category, run template) so a real row exists before the
- * first mutation — without creating one on a passive read.
+ * paths (set total, add category, set up a plan) so a real row exists before the
+ * first mutation - without creating one on a passive read.
  */
 export async function ensureBudgetRow(
   month: number,
@@ -511,8 +510,7 @@ export async function addBudgetItem(
   name: string,
   planned: number = 0,
   link?: { link_type: LinkType; link_id: string } | null,
-  emoji: string | null = null,
-  template?: { template_id: string | null; template_item_id: string | null } | null
+  emoji: string | null = null
 ) {
   const supabase = await createClient();
   const user = await getAuthedUser();
@@ -542,8 +540,9 @@ export async function addBudgetItem(
       notes: null,
       link_type: link?.link_type ?? null,
       link_id: link?.link_id ?? null,
-      template_id: template?.template_id ?? null,
-      template_item_id: template?.template_item_id ?? null,
+      // Added directly → no durable identity until a carry mints one.
+      template_id: null,
+      template_item_id: null,
     })
     .select()
     .single();
@@ -580,8 +579,7 @@ export async function updateBudgetItem(
     notes?: string | null;
     link_type?: LinkType | null;
     link_id?: string | null;
-    // Nulled when "Edit template" removes a still-spent item — the row stays but
-    // is unlinked from the template so it no longer resolves SMS rules for it.
+    // Durable SMS identity (see lib/sms/resolveRuleItem.ts).
     template_id?: string | null;
     template_item_id?: string | null;
   }
@@ -805,7 +803,7 @@ export async function quickLogSpend(
   const { item, updatedItem } = await withCas(4, async () => {
     // maybeSingle: a missing row is `null` with no error, so any `error` here is
     // a real failure (e.g. "TypeError: fetch failed" reaching Supabase). Surface
-    // it as-is — reporting it as "Item not found" made SyncEngine treat a
+    // it as-is - reporting it as "Item not found" made SyncEngine treat a
     // transient blip as a permanent rejection and drop the queued spend.
     const { data: item, error: readError } = await supabase
       .from("budget_items")
@@ -833,7 +831,7 @@ export async function quickLogSpend(
       .select()
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!updatedItem) return null; // lost the race — re-read
+    if (!updatedItem) return null; // lost the race - re-read
     return { item, updatedItem };
   });
 
@@ -960,7 +958,7 @@ export async function quickLogSpend(
 }
 
 /**
- * Inverse of quickLogSpend — decrements actual_amount and reverses the
+ * Inverse of quickLogSpend - decrements actual_amount and reverses the
  * asset/debt cascade. Used when deleting / unallocating / re-categorizing an
  * SMS txn. No-ops (returns reversed:false) when the item was already deleted,
  * so callers can still drop the txn.
@@ -981,7 +979,7 @@ export async function reverseSpend(
     .eq("user_id", user.id)
     .maybeSingle();
 
-  // Item gone — nothing to decrement. Caller still removes the txn.
+  // Item gone - nothing to decrement. Caller still removes the txn.
   if (!item) return { reversed: false as const };
 
   const previousActual = Number(item.actual_amount);
@@ -1067,9 +1065,9 @@ export async function reverseSpend(
   };
 }
 
-// ─── Bulk template setup ─────────────────────────────────────────────────────
+// ─── Bulk budget setup ───────────────────────────────────────────────────────────
 
-type TemplateSetupCategoryInput = {
+type SetupPlanCategoryInput = {
   tempId: string;
   name: string;
   icon: string | null;
@@ -1081,18 +1079,18 @@ type TemplateSetupCategoryInput = {
     planned: number;
     linkType?: LinkType | null;
     linkId?: string | null;
-    /** Durable template-item identity stamped onto the created budget_item. */
+    /** Durable item identity (SMS rules) stamped onto the created budget_item. */
     templateItemId?: string | null;
   }>;
 };
 
-export async function setupBudgetFromTemplate(
+export async function setupBudgetPlan(
   budgetId: string,
   totalBudget: number,
-  categories: TemplateSetupCategoryInput[],
-  // The template this budget was built from. Stamped onto the budget and each
-  // item so SMS merchant rules can re-allocate across months. Null for manual
-  // budgets. See lib/sms/resolveRuleItem.ts.
+  categories: SetupPlanCategoryInput[],
+  // Durable identity stamped onto the budget and each item so SMS merchant
+  // rules can re-allocate across months. Null for a fresh plan (a later carry
+  // mints one). See lib/sms/resolveRuleItem.ts.
   templateId: string | null = null
 ) {
   const supabase = await createClient();
@@ -1111,12 +1109,12 @@ export async function setupBudgetFromTemplate(
     );
   }
 
-  // Currency is only needed for the closing activity log — read it now so it
+  // Currency is only needed for the closing activity log - read it now so it
   // overlaps every write below instead of adding a round trip at the end.
   const curPromise = getUserCurrency(supabase, user.id);
 
-  // 1. Update budget total (only if non-zero) + stamp the originating template
-  //    so cross-month SMS rules can tell which budget identity this month has.
+  // 1. Update budget total (only if non-zero) + stamp the durable identity so
+  //    cross-month SMS rules can tell which budget identity this month has.
   const budgetUpdate: Database["public"]["Tables"]["budgets"]["Update"] = {
     template_id: templateId,
   };
@@ -1163,8 +1161,8 @@ export async function setupBudgetFromTemplate(
     categoryIdMap.map((m) => [m.tempId, m.realId])
   );
 
-  // Validate any cross-section links once — drop links whose target no longer
-  // exists (asset/debt deleted since the template was saved). Best-effort: a
+  // Validate any cross-section links once - drop links whose target no longer
+  // exists (asset/debt deleted since the plan was made). Best-effort: a
   // stale link never blocks budget creation. link_id has no FK constraint.
   const hasLinks = categories.some((c) =>
     c.items.some((i) => i.linkType && i.linkId)
@@ -1328,10 +1326,10 @@ export async function carryBudgetForward(input: CarryPayload): Promise<{
       if (created) {
         budget = created;
       } else if (error && error.code !== "23505") {
-        // A real refusal (e.g. budget_period_overlap) — no row to reselect.
+        // A real refusal (e.g. budget_period_overlap) - no row to reselect.
         throw new Error(error.message);
       } else {
-        // Unique violation — another writer inserted concurrently; reselect.
+        // Unique violation - another writer inserted concurrently; reselect.
         const { data: raced, error: reselectErr } = await supabase
           .from("budgets")
           .select("*")
@@ -1483,7 +1481,7 @@ export async function carryBudgetForward(input: CarryPayload): Promise<{
   }));
 
   // 8. Back-stamp minted identity onto source items + their merchant rules
-  //    (per-item stampBudgetTemplateIdentity logic) so legacy rules go durable.
+  //    so legacy rules go durable.
   const toStamp = filteredCats.flatMap((c) =>
     c.items.filter((i) => i.stampSourceItemId && i.templateItemId)
   );
@@ -1543,7 +1541,7 @@ async function sourceMonthName(
 /**
  * Undo a carried budget: wipe its categories/items and reset the row. Refuses
  * when any item already has spend logged (SMS auto-allocation can land seconds
- * after a carry) — undo must never destroy spend history.
+ * after a carry) - undo must never destroy spend history.
  */
 export async function undoCarriedBudget(
   budgetId: string

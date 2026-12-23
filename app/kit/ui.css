@@ -1,0 +1,1627 @@
+/* AlloCat v2 components - ported from allocat-design/ui.css. iconify-icon → .ic (components/ui/Icon.tsx). */
+@layer components {
+/* ==========================================================================
+   AlloCat v2 UI kit - iOS-style components shared by every screen.
+   Load order on every page: styles.css → native-shell.css → screen-transitions.css → ui.css → page CSS.
+   Page CSS should only hold layout/content that is unique to that screen.
+   ========================================================================== */
+
+/* ---------- Glass surfaces ---------- */
+
+.glass,
+.card,
+.list,
+.icon-btn,
+.btn--glass,
+.chip-filter,
+.empty {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+/* ---------- Page scroll container ---------- */
+
+.page {
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(var(--status-height) - 4px) var(--gutter) 40px;
+}
+
+.page::-webkit-scrollbar {
+  display: none;
+}
+
+/* Root tab screens leave room for the floating tab bar. */
+.page--tabbed {
+  padding-bottom: 120px;
+}
+
+.page [hidden] {
+  display: none !important;
+}
+
+/* ---------- Display font for titles (brand: Bricolage Grotesque) ---------- */
+
+.page-title,
+.section-title,
+.sheet-title,
+.budget-sheet-title,
+.nav-title,
+.empty-title,
+.card-title,
+.activity-sheet-title,
+.offline-title,
+.step-title,
+.me-name,
+.ob-title,
+.ob-q-title,
+.feedback-done-title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+/* ---------- Navigation bar + large title ---------- */
+
+.nav {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 4px;
+}
+
+.nav-spacer {
+  flex: 1;
+}
+
+/* iOS nav bar: plain blue "‹ Back" and plain blue icon actions, no bubbles. */
+.nav-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 0 8px 0 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--link);
+  transition: opacity 0.15s ease;
+}
+
+.nav-back .ic {
+  font-size: 28px;
+}
+
+.nav .icon-btn {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  font-size: 26px;
+  color: var(--link);
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: opacity 0.15s ease;
+}
+
+.nav-back:active,
+.nav .icon-btn:active,
+.nav .icon-btn[aria-expanded="true"] {
+  opacity: 0.45;
+  transform: none;
+}
+
+.nav-action {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--link);
+  text-decoration: none;
+}
+
+.nav-action--bold {
+  font-weight: 600;
+}
+
+
+
+.nav-action:disabled {
+  opacity: 0.35;
+}
+
+/* Compact inline title (used when a nav bar has no large title below it). */
+.nav-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.page-head-text {
+  min-width: 0;
+}
+
+.page-title {
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.page-head-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-bottom: 2px;
+}
+
+/* ---------- Icon buttons ---------- */
+
+.icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.2s var(--ease-out), background-color 0.2s ease;
+}
+
+.icon-btn--sm {
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+}
+
+.icon-btn--plain {
+  background: var(--fill-subtle);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.icon-btn .badge-dot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--phone-bg);
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  margin-top: 28px;
+}
+
+.section:first-child {
+  margin-top: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.section-title {
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.section-link {
+  font-size: 15px;
+  color: var(--link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Small grouped-list caption, iOS Settings style. */
+.section-caption {
+  display: block;
+  margin: 0 0 7px;
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.section-footer {
+  margin-top: 7px;
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  position: relative;
+  padding: 18px;
+  border-radius: var(--r-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.card + .card {
+  margin-top: 12px;
+}
+
+/* Hero card: brighter glass with a soft brand glow. */
+.card--hero {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.card--hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--brand) 26%, transparent), transparent 60%);
+}
+
+.card-label {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.card-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.card-text {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text-soft);
+}
+
+/* Big money figure. */
+.figure {
+  font-size: 44px;
+  line-height: 50px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.figure--md {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.025em;
+}
+
+/* ---------- Inset grouped list ---------- */
+
+.list {
+  list-style: none;
+  border-radius: var(--r-list);
+  overflow: hidden;
+}
+
+.list > li {
+  position: relative;
+}
+
+/* Hairline separator inset past the leading icon, iOS style. */
+.list > li + li::before,
+.list > .row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--sep-inset, 60px);
+  height: 0.5px;
+  background: var(--separator);
+  z-index: 1;
+}
+
+.list--flush {
+  --sep-inset: 16px;
+}
+
+/* Rows with the larger tinted tile: separator starts at the text. */
+.list:has(.row-icon--tint) {
+  --sep-inset: 68px;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 11px 16px;
+  font-size: 17px;
+  line-height: 22px;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+a.row,
+button.row,
+label.row {
+  cursor: pointer;
+}
+
+a.row:active,
+button.row:active {
+  background-color: var(--fill-subtle);
+}
+
+.row-icon {
+  --row-color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-tile);
+  font-size: 19px;
+  color: #fff;
+  background: var(--row-color);
+}
+
+/* Tinted tile for content rows (budget items, transactions). */
+.row-icon--tint {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 21px;
+  color: color-mix(in srgb, var(--row-color) 80%, var(--text));
+  background: color-mix(in srgb, var(--row-color) 18%, transparent);
+}
+
+.row-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.row-title--strong {
+  font-weight: 600;
+}
+
+.row-subtitle {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.row-trail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.row-value {
+  flex-shrink: 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.row-amount {
+  flex-shrink: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.row-chevron {
+  flex-shrink: 0;
+  margin-right: -4px;
+  font-size: 17px;
+  color: var(--placeholder);
+}
+
+.row--danger,
+.row--danger .row-title {
+  color: var(--danger);
+}
+
+.row--center {
+  justify-content: center;
+}
+
+/* Row icon colour presets (iOS system palette). */
+.tone-blue   { --row-color: #0a84ff; }
+.tone-indigo { --row-color: #5e5ce6; }
+.tone-purple { --row-color: #bf5af2; }
+.tone-pink   { --row-color: #ff375f; }
+.tone-red    { --row-color: #ff453a; }
+.tone-orange { --row-color: #ff9f0a; }
+.tone-yellow { --row-color: #ffcc00; }
+.tone-green  { --row-color: #30d158; }
+.tone-mint   { --row-color: #00c7be; }
+.tone-teal   { --row-color: #40c8e0; }
+.tone-gray   { --row-color: #8e8e93; }
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 100px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease-out), opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.btn .ic {
+  font-size: 20px;
+}
+
+.btn--primary {
+  color: #fff;
+  background: var(--brand);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 24px -12px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+
+.btn--tinted {
+  color: var(--link);
+  background: var(--brand-tint);
+}
+
+.btn--danger {
+  color: #fff;
+  background: var(--danger);
+}
+
+.btn--danger-tinted {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.btn--plain {
+  color: var(--link);
+  background: none;
+}
+
+.btn--gray {
+  color: var(--text);
+  background: var(--fill-subtle);
+}
+
+.btn--sm {
+  width: auto;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.btn--sm .ic {
+  font-size: 17px;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- Press feedback ---------- */
+
+.btn:active,
+.icon-btn:active,
+.chip-filter:active,
+a.card:active,
+button.card:active,
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Chips ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 100px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-soft);
+  background: var(--fill-subtle);
+}
+
+.chip .ic {
+  font-size: 14px;
+}
+
+.chip--positive {
+  color: var(--positive-text);
+  background: color-mix(in srgb, var(--positive) 18%, transparent);
+}
+
+.chip--danger {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+}
+
+.chip--warning {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+}
+
+.chip--brand {
+  color: var(--link);
+  background: var(--brand-tint);
+}
+
+.chip--neutral {
+  color: var(--muted);
+  background: var(--fill-subtle);
+}
+
+/* Scrolling filter chips (aria-pressed toggles). */
+.chip-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 2px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  transition: transform 0.2s var(--ease-out), background-color 0.2s ease, color 0.2s ease;
+}
+
+.chip-filter[aria-pressed="true"],
+.chip-filter[aria-selected="true"] {
+  color: var(--phone-bg);
+  background-color: var(--text);
+  box-shadow: none;
+}
+
+/* ---------- Meter ---------- */
+
+.meter {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--fill-subtle);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--brand);
+  transition: width 0.6s var(--ease-out);
+}
+
+.meter--lg {
+  height: 8px;
+}
+
+/* ---------- Stat tiles ---------- */
+
+.stat-tiles {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: var(--r-list);
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+.stat-label {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.stat-value {
+  display: block;
+  margin-top: 2px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Segmented control ---------- */
+
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  position: relative;
+  margin-top: 16px;
+  padding: 3px;
+  border-radius: 100px;
+  background: var(--fill-subtle);
+}
+
+.segmented::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc((100% - 6px - (var(--option-count, 2) - 1) * 2px) / var(--option-count, 2));
+  height: 34px;
+  border-radius: 100px;
+  background: var(--raised);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.12),
+    0 3px 1px rgba(0, 0, 0, 0.04);
+  transform: translateX(calc(var(--selected-index, 0) * (100% + 2px)));
+  transition: transform 0.38s var(--ease-spring);
+}
+
+.segmented-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 0.25s ease;
+}
+
+.segmented-option span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--placeholder);
+}
+
+.segmented-option[aria-selected="true"],
+.segmented-option[aria-pressed="true"] {
+  color: var(--text);
+}
+
+/* Panel swap animation for segmented content. */
+.segmented-panel {
+  animation: segmented-panel-in 0.34s var(--ease-out) backwards;
+}
+
+@keyframes segmented-panel-in {
+  from { opacity: 0; transform: translateX(var(--slide-from, 0)); }
+}
+
+/* ---------- Search field ---------- */
+
+.search-field {
+  position: relative;
+  display: block;
+}
+
+.search-field > .ic {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-field .field-input {
+  height: 40px;
+  padding-left: 38px;
+  border-radius: 12px;
+  font-size: 17px;
+}
+
+/* ---------- Form fields ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.field-label span {
+  font-weight: 400;
+  color: var(--placeholder);
+}
+
+.field-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-control);
+  outline: 0;
+  font: inherit;
+  font-size: 17px;
+  color: var(--text);
+  background: var(--fill-subtle);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+textarea.field-input {
+  height: auto;
+  min-height: 110px;
+  padding: 14px 16px;
+  line-height: 22px;
+  resize: none;
+}
+
+.field-input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.field-input::placeholder {
+  color: var(--placeholder);
+}
+
+.field-hint {
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.field-amount {
+  position: relative;
+}
+
+.field-amount-symbol {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.field-amount .field-input {
+  padding-left: 34px;
+}
+
+/* ---------- Switch (iOS) ---------- */
+
+.switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 51px;
+  height: 31px;
+  border-radius: 100px;
+  background: var(--fill-strong);
+  cursor: pointer;
+  transition: background 0.25s ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06);
+  transition: transform 0.3s var(--ease-spring);
+}
+
+.switch:checked {
+  background: var(--positive);
+}
+
+.switch:checked::after {
+  transform: translateX(20px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 60%, transparent);
+  outline-offset: 2px;
+}
+
+/* ---------- Bottom sheet ---------- */
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--backdrop);
+  animation: sheet-backdrop-in 0.25s ease;
+}
+
+.sheet-backdrop[hidden],
+.sheet[hidden],
+.budget-sheet[hidden],
+.sheet [hidden],
+.budget-sheet [hidden] {
+  display: none !important;
+}
+
+.sheet-note:empty,
+.sheet-error:empty {
+  display: none;
+}
+
+@keyframes sheet-backdrop-in {
+  from { opacity: 0; }
+}
+
+.sheet,
+.budget-sheet {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  z-index: 31;
+  max-height: calc(100% - var(--status-height) - 12px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 8px 18px max(22px, var(--safe-bottom));
+  border-radius: 38px;
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: var(--glass-thick-blur);
+  backdrop-filter: var(--glass-thick-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    0 -10px 40px -10px rgba(0, 0, 0, 0.3);
+  animation: sheet-in 0.42s var(--ease-out);
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(105%); }
+}
+
+/* Inside sheets, fields and grouped lists sit one step above the sheet (iOS grouped style). */
+.sheet .field-input,
+.budget-sheet .field-input,
+.sheet .item-field,
+.budget-sheet .item-field,
+.sheet .list,
+.budget-sheet .list {
+  background-color: var(--sheet-group-bg);
+}
+
+.sheet-handle {
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 5px;
+  background: var(--fill-strong);
+}
+
+.sheet-header,
+.budget-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.sheet-title,
+.budget-sheet-title {
+  flex: 1;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sheet-text {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+/* Legacy sheet controls, restyled to the kit. */
+.round-button {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 17px;
+  color: var(--muted);
+  background: var(--fill-subtle);
+}
+
+.sheet-save {
+  width: 100%;
+  height: 52px;
+  margin-top: 24px;
+  border-radius: 100px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--brand);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 24px -12px color-mix(in srgb, var(--brand) 70%, transparent);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.sheet-save:active,
+.round-button:active {
+  transform: scale(0.97);
+}
+
+.sheet-note {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.sheet-error {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--danger);
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px;
+  border-radius: var(--r-card);
+  text-align: center;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  font-size: 28px;
+  color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.empty-title {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.empty-text {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.empty .btn {
+  margin-top: 18px;
+  width: auto;
+}
+
+/* ---------- Long-form copy (Apple legal-page rhythm) ---------- */
+
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 34em;
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--text-soft);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.prose strong,
+.prose b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.prose a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.prose code,
+.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.86em;
+}
+
+.prose code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--fill-subtle);
+}
+
+.section-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.prose > .list {
+  margin-top: 4px;
+}
+
+/* Bulleted list inside prose. */
+.bullets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bullets li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.bullets li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--placeholder);
+}
+
+/* Numbered sub-steps inside a step card. */
+.num-list {
+  list-style: none;
+  counter-reset: num;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.num-list li {
+  counter-increment: num;
+  position: relative;
+  padding-left: 34px;
+}
+
+.num-list li::before {
+  content: counter(num);
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--brand);
+  background: var(--brand-tint);
+}
+
+/* ---------- Content helpers ---------- */
+
+/* Wrapping chip cloud (kit .chip-row only scrolls). */
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+a.chip-filter {
+  text-decoration: none;
+}
+
+/* Rows whose title/subtitle must wrap instead of truncating. */
+.row--wrap .row-title,
+.row--wrap .row-subtitle {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.row--wrap {
+  align-items: flex-start;
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.row--wrap .row-icon {
+  margin-top: -5px;
+}
+
+.row--wrap .row-subtitle {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* Disclosure row: <details><summary class="row">. Chevron rotates open. */
+details > summary.row {
+  list-style: none;
+  cursor: pointer;
+}
+
+details > summary.row::-webkit-details-marker {
+  display: none;
+}
+
+details > summary.row:active {
+  background-color: var(--fill-subtle);
+}
+
+details > summary .row-chevron {
+  align-self: center;
+  transition: transform 0.3s var(--ease-spring);
+}
+
+details[open] > summary .row-chevron {
+  transform: rotate(90deg);
+}
+
+.disclosure-body {
+  padding: 0 16px 16px;
+  font-size: 15px;
+  line-height: 22px;
+  gap: 10px;
+}
+
+.list + .list,
+.prose + .list {
+  margin-top: 16px;
+}
+
+/* Inline note / callout. */
+.callout {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--text-soft);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+.callout > .ic {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 19px;
+  color: var(--brand);
+}
+
+.callout b,
+.callout strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.callout--warning {
+  background: color-mix(in srgb, var(--warning) 13%, transparent);
+}
+
+.callout--warning > .ic {
+  color: var(--warning);
+}
+
+.callout--danger {
+  background: color-mix(in srgb, var(--danger) 11%, transparent);
+}
+
+.callout--danger > .ic {
+  color: var(--danger);
+}
+
+.section > .callout,
+.list + .callout {
+  margin-top: 12px;
+}
+
+/* Busy button: keep full opacity while disabled, spin the icon. */
+.btn[aria-busy="true"]:disabled {
+  opacity: 1;
+}
+
+.btn[aria-busy="true"] .ic {
+  animation: kit-spin 0.9s linear infinite;
+}
+
+@keyframes kit-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Caption row with trailing meta ---------- */
+
+.section-head--caption {
+  align-items: center;
+  margin-bottom: 7px;
+  padding: 0 16px;
+}
+
+.section-head--caption .section-caption {
+  margin: 0;
+  padding: 0;
+}
+
+.section-meta {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.section-meta--danger {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* ---------- Context menu (glass popover) ---------- */
+
+.menu-anchor {
+  position: relative;
+  z-index: 30;
+}
+
+/* iOS context-menu style popover. */
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: var(--glass-thick-blur);
+  backdrop-filter: var(--glass-thick-blur);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    0 20px 50px -12px rgba(0, 0, 0, 0.38);
+  z-index: 40;
+  transform-origin: top right;
+  animation: menu-in 0.32s var(--ease-spring);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 16px;
+  font-size: 17px;
+  line-height: 22px;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.menu-item + .menu-item {
+  box-shadow: inset 0 0.5px 0 var(--separator);
+}
+
+.menu-item .ic {
+  font-size: 20px;
+}
+
+.menu-item:active {
+  background-color: var(--fill-subtle);
+}
+
+.menu-item--danger {
+  color: var(--danger);
+}
+
+.menu-item--danger.is-confirming {
+  font-weight: 600;
+  background-color: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.action-bar {
+  flex-shrink: 0;
+  padding: 12px var(--gutter) 30px;
+}
+
+.action-bar {
+  flex-shrink: 0;
+  padding: 12px var(--gutter) 30px;
+}
+
+/* ---------- Busy state ---------- */
+
+.btn[aria-busy="true"] {
+  pointer-events: none;
+}
+
+.btn[aria-busy="true"] .btn-hide-busy {
+  display: none;
+}
+
+.spinner {
+  display: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: kit-spin 0.7s linear infinite;
+}
+
+[aria-busy="true"] > .spinner {
+  display: block;
+}
+
+/* Small uppercase source badge (SMS / Manual). */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--fill-subtle);
+}
+
+/* Detail sheet */
+.sheet:focus {
+  outline: none;
+}
+
+.sheet-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sheet-kicker .row-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.history-sheet-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.history-sheet-amount .tag {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.history-sheet-title {
+  margin-top: 2px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.detail-list {
+  margin-top: 20px;
+}
+
+.detail-list .row-value {
+  max-width: 62%;
+  text-align: right;
+  color: var(--text);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Misc ---------- */
+
+.muted {
+  color: var(--muted);
+}
+
+.text-positive {
+  color: var(--positive-text);
+}
+
+.text-danger {
+  color: var(--danger);
+}
+
+.divider {
+  height: 0.5px;
+  margin: 14px 0;
+  border: 0;
+  background: var(--separator);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .budget-sheet,
+  .sheet-backdrop {
+    animation: none;
+  }
+
+  .segmented::before {
+    transition: none;
+  }
+
+  .segmented-panel,
+  .menu {
+    animation: none;
+  }
+}
+}

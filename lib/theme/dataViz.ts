@@ -4,7 +4,7 @@
  * Colors are stored as palette KEYS ("cat-1".."cat-8"), never raw hex, so a
  * palette retint reflows everywhere and stays theme-consistent. The CSS custom
  * properties (--cat-1..8) are defined in app/globals.css and switch with
- * dark/light mode. These are orthogonal to ThemeProvider — it never overrides
+ * dark/light mode. These are orthogonal to ThemeProvider - it never overrides
  * them, so category identity stays stable across user hue choices.
  */
 
@@ -21,7 +21,7 @@ export const CAT_KEYS = [
 
 export type CatKey = (typeof CAT_KEYS)[number];
 
-/** Dark-mode reference hex — for <canvas>/SSR contexts where CSS vars can't resolve. */
+/** Dark-mode reference hex - for <canvas>/SSR contexts where CSS vars can't resolve. */
 export const CAT_HEX_DARK: Record<CatKey, string> = {
   "cat-1": "#22d3ee",
   "cat-2": "#4ade80",
@@ -51,7 +51,7 @@ function hashString(input: string): number {
   return Math.abs(h);
 }
 
-/** Deterministic fallback palette key for an id — every row gets a stable distinct color. */
+/** Deterministic fallback palette key for an id - every row gets a stable distinct color. */
 export function paletteKeyFor(id: string): CatKey {
   return CAT_KEYS[hashString(id) % CAT_KEYS.length];
 }

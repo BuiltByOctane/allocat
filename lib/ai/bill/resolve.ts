@@ -36,11 +36,13 @@ export function resolveLines(
   candidates: BillCandidate[],
   fallbackDate: ISODate,
   startDay: number,
+  /** Put every line in this cycle (the user chose where a past bill goes). */
+  into?: CycleItems,
 ): ResolvedLine[] {
   const byId = new Map(candidates.map((c) => [c.id, c]));
   return parse.lines.map((line) => {
     const date = line.date ?? fallbackDate;
-    const cycle = cycles.find((c) => c.start <= date && date <= c.end) ?? null;
+    const cycle = into ?? cycles.find((c) => c.start <= date && date <= c.end) ?? null;
     const candidate = line.candidateId ? byId.get(line.candidateId) : undefined;
     const item =
       cycle && candidate
@@ -64,6 +66,9 @@ export function resolveLines(
 
     return {
       ...line,
+      // A matched item this cycle lacks becomes a new item with the matched
+      // name, so the lines still group together (not one item per dish).
+      newItemName: line.newItemName ?? (!itemId && candidate ? candidate.name : null),
       date,
       cycle,
       noBudgetLabel: cycle ? null : labelForDate(date, startDay),

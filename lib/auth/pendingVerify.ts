@@ -5,7 +5,18 @@
  */
 const KEY = "allocat:verify-email";
 
-export function setPendingVerifyEmail(email: string): void {
+/**
+ * The password typed at signup, saved to the account once the code is entered.
+ * Memory only, never storage: after a reload the verify page asks for it again.
+ */
+let pendingPassword: string | null = null;
+
+export function getPendingPassword(): string | null {
+  return pendingPassword;
+}
+
+export function setPendingVerify(email: string, password: string): void {
+  pendingPassword = password;
   try {
     sessionStorage.setItem(KEY, email);
   } catch {
@@ -21,7 +32,8 @@ export function getPendingVerifyEmail(): string | null {
   }
 }
 
-export function clearPendingVerifyEmail(): void {
+export function clearPendingVerify(): void {
+  pendingPassword = null;
   try {
     sessionStorage.removeItem(KEY);
   } catch {

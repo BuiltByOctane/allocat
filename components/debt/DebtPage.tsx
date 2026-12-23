@@ -120,7 +120,7 @@ export default function DebtPage({ data }: { data: Debt[] }) {
 
   return (
     <>
-      <div className="card card--hero paw-watermark" role="group" aria-label="Total outstanding" id="debt-hero-section">
+      <div className="card card--hero" role="group" aria-label="Total outstanding" id="debt-hero-section">
         <div className="card-head">
           <span className="card-label">Total outstanding</span>
           {totalPrincipal > 0 && (

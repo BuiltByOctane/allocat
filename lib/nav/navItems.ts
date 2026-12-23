@@ -11,8 +11,8 @@ export type NavItem = {
 };
 
 // The 5 primary tabs, in order (allocat-design v2 tab bar). Shared by the bottom
-// tab bar (BottomNav), the desktop sidebar (SidebarNav) and the native swipe
-// pager (TabPager) so tab order + active-tab resolution stay in one place.
+// tab bar (BottomNav), the desktop sidebar (SidebarNav) and the tab screen host
+// (TabHost) so tab order + active-tab resolution stay in one place.
 export const navItems: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: "solar:home-2-linear", iconActive: "solar:home-2-bold" },
   { label: "Budget", href: "/budget", icon: "solar:wallet-linear", iconActive: "solar:wallet-bold" },
@@ -21,9 +21,8 @@ export const navItems: NavItem[] = [
   { label: "Profile", href: "/profile", icon: "solar:user-rounded-linear", iconActive: "solar:user-rounded-bold" },
 ];
 
-/** Tabs the native swipe pager moves between. The AI chat owns its own full
- *  screen (composer pinned to the bottom), so it is reached by tap only. */
-export const PAGER_TABS: NavItem[] = navItems.filter((item) => !item.raised);
+/** True on the five tab screens themselves (not their sub-routes). */
+export const isTabRoot = (pathname: string) => navItems.some((item) => item.href === pathname);
 
 // Secondary routes that don't have their own tab but are reached *through*
 // Profile. Keep the Profile tab active on these so the bar doesn't jump to

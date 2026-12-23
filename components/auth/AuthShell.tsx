@@ -55,6 +55,7 @@ export function AuthShell({
         </p>
         <p className="auth-legal">
           By continuing, you agree to AlloCat&apos;s{" "}
+          <Link href="/legal/terms">Terms of Service</Link> and{" "}
           <Link href="/legal/privacy-policy">Privacy Policy</Link>.
         </p>
       </div>

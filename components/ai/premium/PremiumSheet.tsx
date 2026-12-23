@@ -1,20 +1,152 @@
 "use client";
 
 import { useState } from "react";
-import { Sheet } from "@/components/kit";
-import { Icon } from "@/components/ui/Icon";
+import { Capacitor } from "@capacitor/core";
+import { Callout, Sheet } from "@/components/kit";
 import { submitFeedback } from "@/lib/actions/feedback";
 import { track } from "@/lib/analytics/client";
+import { useAppFlags } from "@/lib/hooks/useAppFlags";
+import { useNativeBuild } from "@/lib/hooks/useNativeBuild";
+import { BILLING_MIN_BUILD } from "@/lib/native/billing";
+import { offerPacks } from "@/lib/premium/plans";
+import { CreditsPanel, PlanPanel, PremiumBenefits } from "./PremiumPanels";
+import { useAiAccess } from "./useAiAccess";
+import { usePacks, usePlans, usePurchase } from "./useBilling";
 
 const REQUESTED_KEY = "allocat:premium-requested";
+const STORE_URL = "https://play.google.com/store/apps/details?id=com.octane.allocat";
+const MANAGE_URL =
+  "https://play.google.com/store/account/subscriptions?sku=allocat_premium&package=com.octane.allocat";
 
 /**
- * AI Premium sheet: what Premium includes and, while there is no billing,
- * "Request access" (a feedback row the admin sees in the support inbox).
- * Spec: docs/superpowers/specs/2026-12-21-ai-premium-and-planner-design.md.
+ * AlloCat Premium. A free account sees the plans; a Premium one sees its
+ * credits and, when they run low, credit packs. Opened by any AI request that
+ * ran out (402), a locked AI card, or Profile. Plans and packs are sold only
+ * in the Android app, through Google Play.
  */
 export function PremiumSheet({ open, onOpenChange }: { open: boolean; onOpenChange(open: boolean): void }) {
-  // Sheet content renders only when open (client side), so reading storage here is safe.
+  const access = useAiAccess();
+  const flags = useAppFlags();
+  const premium = !!access.data?.premium;
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title={premium ? "Your Premium" : "AlloCat Premium"} className="premium-sheet">
+      {access.data ? (
+        premium ? (
+          <Subscriber />
+        ) : flags.billing_enabled ? (
+          <Buy />
+        ) : (
+          <RequestAccess />
+        )
+      ) : access.isError ? (
+        <Failed text="Couldn't load Premium. Check your connection." onRetry={() => void access.refetch()} />
+      ) : (
+        <p className="premium-note" role="status">
+          Loading…
+        </p>
+      )}
+    </Sheet>
+  );
+}
+
+function Failed({ text, onRetry }: { text: string; onRetry(): void }) {
+  return (
+    <>
+      <Callout tone="warning" icon="solar:danger-triangle-bold">
+        {text}
+      </Callout>
+      <div className="sheet-actions">
+        <button type="button" className="btn btn--gray" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Whether this device can buy: only an Android build that ships Play billing. */
+function useCanBuy(): "yes" | "update" | "web" | "loading" {
+  const build = useNativeBuild();
+  if (!Capacitor.isNativePlatform()) return "web";
+  if (build === undefined) return "loading";
+  return build !== null && build >= BILLING_MIN_BUILD ? "yes" : "update";
+}
+
+function Buy() {
+  const { data: access } = useAiAccess();
+  const canBuy = useCanBuy();
+  const plans = usePlans(access!, canBuy === "yes");
+  const purchase = usePurchase(access!.userId);
+
+  if (canBuy === "web")
+    return (
+      <>
+        <PremiumBenefits />
+        <Callout icon="solar:smartphone-2-bold">
+          Premium is sold in the AlloCat Android app. Subscribe there with this account and it works here too.
+        </Callout>
+      </>
+    );
+  if (canBuy === "update")
+    return (
+      <>
+        <PremiumBenefits />
+        <Callout icon="solar:smartphone-2-bold">Update AlloCat to get Premium.</Callout>
+        <div className="sheet-actions">
+          <a className="btn btn--primary" href={STORE_URL} target="_blank" rel="noopener noreferrer">
+            Update the app
+          </a>
+        </div>
+      </>
+    );
+  if (plans.isError)
+    return <Failed text="Couldn't load prices from Google Play." onRetry={() => void plans.refetch()} />;
+  return (
+    <PlanPanel
+      offers={plans.data}
+      founder={access!.founder}
+      busy={purchase.busy}
+      message={purchase.message}
+      onBuy={purchase.plan}
+      onRestore={purchase.restore}
+    />
+  );
+}
+
+function Subscriber() {
+  const { data: access } = useAiAccess();
+  const { billing_enabled } = useAppFlags();
+  const canBuy = useCanBuy();
+  const credits = access!.credits!;
+  const wantPacks = billing_enabled && offerPacks(credits);
+  const packs = usePacks(access!.userId, wantPacks && canBuy === "yes");
+  const purchase = usePurchase(access!.userId);
+  return (
+    <CreditsPanel
+      credits={credits}
+      subscription={access!.subscription}
+      manageUrl={MANAGE_URL}
+      packs={
+        !wantPacks
+          ? { show: "no" }
+          : canBuy === "web"
+            ? { show: "web" }
+            : canBuy === "update"
+              ? { show: "update" }
+              : packs.isError
+                ? { show: "failed", retry: () => void packs.refetch() }
+                : { show: "yes", items: packs.data }
+      }
+      busy={purchase.busy}
+      message={purchase.message}
+      onBuy={purchase.pack}
+    />
+  );
+}
+
+/** While nothing is on sale: a feedback row the admin sees in the support inbox. */
+function RequestAccess() {
+  // Rendered only in an open sheet (client side), so reading storage here is safe.
   const [requested, setRequested] = useState(
     () => typeof window !== "undefined" && localStorage.getItem(REQUESTED_KEY) === "1",
   );
@@ -38,68 +170,19 @@ export function PremiumSheet({ open, onOpenChange }: { open: boolean; onOpenChan
   };
 
   return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="AlloCat Premium"
-      description="Premium is invite-only while we test it."
-      actions={
-        <button type="button" className="btn btn--primary" disabled={requested || sending} onClick={() => void request()}>
-          {requested ? "Requested" : sending ? "Sending…" : "Request access"}
-        </button>
-      }
-    >
-      <ul className="list premium-list">
-        <li>
-          <div className="row">
-            <span className="row-icon tone-blue">
-              <Icon name="solar:chat-round-dots-bold" />
-            </span>
-            <span className="row-body">
-              <span className="row-title">Planner chat</span>
-              <span className="row-subtitle">Ask about your money and change your budget by talking</span>
-            </span>
-          </div>
-        </li>
-        <li>
-          <div className="row">
-            <span className="row-icon tone-pink">
-              <Icon name="solar:microphone-bold" />
-            </span>
-            <span className="row-body">
-              <span className="row-title">Voice log</span>
-              <span className="row-subtitle">Say what you spent, in any language</span>
-            </span>
-          </div>
-        </li>
-        <li>
-          <div className="row">
-            <span className="row-icon tone-orange">
-              <Icon name="solar:bill-list-bold" />
-            </span>
-            <span className="row-body">
-              <span className="row-title">Bill and statement log</span>
-              <span className="row-subtitle">Snap a bill or upload a statement</span>
-            </span>
-          </div>
-        </li>
-        <li>
-          <div className="row">
-            <span className="row-icon tone-green">
-              <Icon name="solar:stars-bold" />
-            </span>
-            <span className="row-body">
-              <span className="row-title">More coming</span>
-              <span className="row-subtitle">Month reviews, what-ifs and more</span>
-            </span>
-          </div>
-        </li>
-      </ul>
+    <>
+      <p className="sheet-text">Premium is invite-only while we test it.</p>
+      <PremiumBenefits />
       {error ? (
         <p className="premium-error" role="alert">
           {error}
         </p>
       ) : null}
-    </Sheet>
+      <div className="sheet-actions">
+        <button type="button" className="btn btn--primary" disabled={requested || sending} onClick={() => void request()}>
+          {requested ? "Requested" : sending ? "Sending…" : "Request access"}
+        </button>
+      </div>
+    </>
   );
 }

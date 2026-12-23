@@ -71,6 +71,14 @@ export async function clearClientSession(): Promise<void> {
     /* best effort - never block sign-out on this */
   }
 
+  // The next account on this device must not inherit this one's purchases.
+  try {
+    const { logoutBilling } = await import("@/lib/native/billing");
+    await logoutBilling();
+  } catch {
+    /* best effort */
+  }
+
   try {
     await clearDB();
   } catch {

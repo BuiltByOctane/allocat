@@ -17,6 +17,7 @@ import { useVoiceRows } from "./useVoiceRows";
 import { voiceGate } from "./voiceGate";
 import { createCoalescer } from "./coalesce";
 import { VoiceRow } from "./VoiceRow";
+import { useNativeBuild } from "@/lib/hooks/useNativeBuild";
 import { PremiumSheet } from "../premium/PremiumSheet";
 import { useRefreshAiAccess } from "../premium/useAiAccess";
 import { Sheet } from "@/components/kit";
@@ -24,36 +25,20 @@ import { VOICE_LANGUAGES, voiceLanguageName, type VoiceLanguageCode } from "@/li
 import { saveVoiceLanguage, useVoiceLanguage } from "./voiceLanguage";
 import { cueForTransition, playVoiceCue, unlockVoiceSounds } from "./voiceSounds";
 import { buildParseBody, type ParseRequest } from "./parseBody";
+import { SmsReader } from "@/lib/native/SmsReader";
+
+/** Android: the system prompt will not show again once denied, so send the user to Settings. */
+const NATIVE_MIC_DENIED = "AlloCat isn't allowed to use the microphone. Turn it on in Settings, then tap to try again.";
 
 const ERROR_TEXT: Record<CaptureError, string> = {
-  "mic-denied": "Allow the microphone to use Voice log.",
+  "mic-denied": "Allow the microphone for this site in your browser, then tap to try again.",
+  "mic-insecure": "The microphone only works on a secure (https) page. Open AlloCat over https to use Voice log.",
+  "mic-unavailable": "Couldn't open the microphone. Check that no other app is using it, then try again.",
   busy: "Give it a minute and try again.",
   offline: "You're offline. Connect and try again.",
   failed: "Couldn't hear that. Try again.",
-  premium: "Voice log is part of AlloCat Premium. Your free try is used.",
+  premium: "You're out of Voice log recordings right now. Open Premium to see your options.",
 };
-
-/** Android build number (null on the web, undefined while loading). */
-function useNativeBuild(): number | null | undefined {
-  const native = Capacitor.isNativePlatform();
-  const [build, setBuild] = useState<number | null | undefined>(native ? undefined : null);
-  useEffect(() => {
-    if (!native) return;
-    let cancelled = false;
-    import("@capacitor/app")
-      .then(({ App }) => App.getInfo())
-      .then((info) => {
-        if (!cancelled) setBuild(Number(info.build) || null);
-      })
-      .catch(() => {
-        if (!cancelled) setBuild(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [native]);
-  return build;
-}
 
 /**
  * Voice log (allocat-design chat.html?mode=voice): tap the orb, say what you
@@ -150,18 +135,20 @@ export default function VoiceScreen({
   const [premiumDismissed, setPremiumDismissed] = useState(false);
   const premiumOpen = capture.error === "premium" && !premiumDismissed;
 
-  // Cues: chime when the stream is live and when it stops, a low tone on an
-  // error. Leaving the screen disposes the capture without a status change,
-  // so it stays silent.
+  // Cues: the start chime plays in the tap (below); this plays the end note
+  // when listening stops by itself, and a low tone on an error. Leaving the
+  // screen disposes the capture without a status change, so it stays silent.
   const prevStatusRef = useRef(capture.status);
+  /** A tap already played the end note; the status change must not play it again. */
+  const tapStoppedRef = useRef(false);
   useEffect(() => {
     const cue = cueForTransition(prevStatusRef.current, capture.status);
     prevStatusRef.current = capture.status;
-    if (!cue) return;
+    const tapStopped = tapStoppedRef.current;
+    tapStoppedRef.current = false;
+    if (!cue || (cue === "stop" && tapStopped)) return;
     playVoiceCue(cue);
-    // The tap already vibrated for a stop; start and errors get their own.
-    if (cue === "start") haptic.light();
-    else if (cue === "error") haptic.error();
+    if (cue === "error") haptic.error();
   }, [capture.status, haptic]);
 
   // A recording spends the free try (or is refused): refresh the card badges.
@@ -184,8 +171,15 @@ export default function VoiceScreen({
   const onOrb = () => {
     unlockVoiceSounds();
     haptic.light();
-    if (listening) capture.stop();
-    else {
+    if (listening) {
+      // Played here, inside the tap, so it is heard even while the mic is
+      // still flushing the last phrase (that can take a second or two).
+      playVoiceCue("stop");
+      tapStoppedRef.current = capture.status === "listening";
+      capture.stop();
+    } else {
+      // Before the mic opens, so Android switching it on does not cut it off.
+      playVoiceCue("start");
       setParseNotice(null);
       setPremiumDismissed(false);
       recordingLangRef.current = language;
@@ -293,7 +287,20 @@ export default function VoiceScreen({
             <p className="voice-transcript">
               {spoken || "Say what you spent, like “240 on coffee and 90 for the metro”."}
             </p>
-            {capture.error ? (
+            {capture.error === "mic-denied" && Capacitor.isNativePlatform() ? (
+              <>
+                <p className="voice-error" role="alert">
+                  {NATIVE_MIC_DENIED}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--tinted btn--sm voice-settings-btn"
+                  onClick={() => void SmsReader.openAppSettings().catch(() => {})}
+                >
+                  Open settings
+                </button>
+              </>
+            ) : capture.error ? (
               <p className="voice-error" role="alert">
                 {ERROR_TEXT[capture.error]}
               </p>

@@ -1,14 +1,14 @@
 /**
  * Device-local notification inbox recorder.
  *
- * Notifications are generated on-device (native SMS/budget alerts via
- * `notifyLocal`), so their history lives on-device too - in the local-only
- * `notifications` IDB table. Nothing here syncs to the server.
+ * The Notifications section holds admin broadcasts only. A received broadcast
+ * is written with `recordNotification` to the local-only `notifications` IDB
+ * table. Nothing here syncs to the server.
  *
- * `emitNotification` is the single entry point that replaces bare `notifyLocal`
- * calls: it always records history, and fires the OS notification unless the
- * caller passes `{ silent: true }` (the closed-app drain path, where native
- * already showed the notification and we only need to backfill history).
+ * App alerts (spend, allocation, budget limit, budget reminder) are raised
+ * with `emitNotification`: an OS notification only, never an inbox row. It is
+ * a no-op with `{ silent: true }` (the closed-app drain path, where native
+ * already showed the notification).
  */
 import { getDB } from "@/lib/db";
 import type { NotifKind } from "@/lib/db/AllocatDB";
@@ -66,13 +66,11 @@ export async function pruneNotifications(now = Date.now()): Promise<void> {
   if (excess.length) await db.notifications.bulkDelete(excess as string[]);
 }
 
-/** Record history, then fire the OS notification unless silent. */
+/** Fire the OS notification for an app alert unless silent. Not kept in the inbox. */
 export async function emitNotification(
   entry: NotificationInput,
   opts?: { silent?: boolean },
 ): Promise<void> {
-  await recordNotification(entry);
-  if (!opts?.silent) {
-    await notifyLocal({ title: entry.title, body: entry.body, url: entry.url });
-  }
+  if (opts?.silent) return;
+  await notifyLocal({ title: entry.title, body: entry.body, url: entry.url });
 }

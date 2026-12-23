@@ -1,11 +1,13 @@
 import type { AiChatRow } from "@/lib/db";
 import type { PlannerMessage } from "@/lib/ai/planner/events";
+import { uploadMessage } from "@/lib/ai/bill/summary";
 
 /**
  * AI Planner: what the model is told about this device. The server reads
  * Supabase, which lags changes still in the sync queue, so the latest turn
  * carries a short list of them; and the conversation goes back as the last
- * 20 messages, with each card reduced to one line saying what happened to it.
+ * 20 messages, with each card reduced to one line saying what happened to it
+ * and each bill or statement sent in Chat to a short note of what it holds.
  */
 const PENDING_MAX = 1000;
 const HISTORY_WINDOW = 20;
@@ -59,6 +61,6 @@ function cardLine(row: AiChatRow): string {
 export function toModelMessages(rows: AiChatRow[]): PlannerMessage[] {
   return rows
     .slice(-HISTORY_WINDOW)
-    .map((r) => ({ role: r.role, text: r.card ? cardLine(r) : r.text }))
+    .map((r) => ({ role: r.role, text: r.card ? cardLine(r) : r.upload ? uploadMessage(r.upload) : r.text }))
     .filter((m) => m.text.trim());
 }

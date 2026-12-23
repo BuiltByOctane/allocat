@@ -4,9 +4,19 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { resendSignupCode, verifySignupCode } from "@/lib/actions/auth";
 import { normalizeCode } from "@/lib/auth/email";
-import { clearPendingVerifyEmail, getPendingVerifyEmail } from "@/lib/auth/pendingVerify";
+import {
+  clearPendingVerify,
+  getPendingPassword,
+  getPendingVerifyEmail,
+} from "@/lib/auth/pendingVerify";
 import { useHaptic } from "@/lib/hooks/useHaptic";
-import { AuthShell, AuthField, AuthError, AuthSubmit } from "@/components/auth/AuthShell";
+import {
+  AuthShell,
+  AuthField,
+  AuthError,
+  AuthSubmit,
+  PasswordField,
+} from "@/components/auth/AuthShell";
 
 const FORM_ID = "verify-form";
 /** Supabase's default gap between two signup emails to one address. */
@@ -17,14 +27,15 @@ const MAX_CODE = 10;
 /**
  * "Enter the code we emailed": the last step of email signup.
  *
- * Supabase ("Confirm email" on) creates the account without a session; the
- * code proves the address is real and signs the user in. Reached from signup,
- * and from login when the address was never confirmed.
+ * The code proves the address is real, signs the user in and saves the password
+ * they chose. Reached from signup, and from login when the address was never
+ * confirmed. The password is held in memory, so a reload asks for it again.
  */
 export default function VerifyEmailPage() {
   const router = useRouter();
   const haptic = useHaptic();
   const [email, setEmail] = useState<string | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
   const [code, setCode] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,6 +51,7 @@ export default function VerifyEmailPage() {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from sessionStorage after mount
     setEmail(pending);
+    setNeedsPassword(!getPendingPassword());
   }, [router]);
 
   useEffect(() => {
@@ -58,6 +70,8 @@ export default function VerifyEmailPage() {
     setIsPending(true);
     setErrorMsg(null);
     setNotice(null);
+    const password = getPendingPassword();
+    if (password) formData.set("password", password);
     const res = await verifySignupCode(formData);
     if (res && "error" in res) {
       haptic.error();
@@ -66,7 +80,7 @@ export default function VerifyEmailPage() {
     } else {
       // Success redirects to onboarding on the server.
       haptic.success();
-      clearPendingVerifyEmail();
+      clearPendingVerify();
     }
   }
 
@@ -139,6 +153,17 @@ export default function VerifyEmailPage() {
             placeholder="6-digit code"
           />
         </AuthField>
+        {needsPassword && (
+          <PasswordField
+            id="verify-password"
+            form={FORM_ID}
+            label="Password"
+            autoComplete="new-password"
+            placeholder="Password"
+            minLength={6}
+            hint="Choose your password. At least 6 characters."
+          />
+        )}
         <p className="page-subtitle">Can&apos;t find it? Check spam, or wait a minute and send a new code.</p>
       </form>
     </AuthShell>

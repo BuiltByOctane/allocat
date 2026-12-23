@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveLines } from "./resolve";
 import { billLine, candidates, dec, nov } from "./testFixtures";
-import type { BillLine } from "./lines";
+import type { BillLine, BillParse } from "./lines";
 
 function run(lines: BillLine[]) {
   return resolveLines({ docType: "statement", merchant: null, lines }, [nov, dec], candidates, "2026-12-21", 1);
@@ -66,6 +66,25 @@ describe("resolveLines", () => {
   it("fills a missing date from the fallback", () => {
     const [a] = run([billLine({ date: null })]);
     expect(a.date).toBe("2026-12-21");
+    expect(a.cycle?.budgetId).toBe("b-dec");
+  });
+
+  it("names a new item after the matched item when the line's cycle lacks it", () => {
+    // SIP is a December item; a November bill matched to it makes a new "SIP" in November.
+    const out = run([
+      billLine({ date: "2026-11-15", candidateId: "c2", category: "Savings", description: "Paneer Tikka" }),
+      billLine({ date: "2026-11-15", candidateId: "c2", category: "Savings", description: "Naan" }),
+    ]);
+    expect(out.map((l) => [l.cycle?.budgetId, l.itemId, l.newItemName])).toEqual([
+      ["b-nov", null, "SIP"],
+      ["b-nov", null, "SIP"],
+    ]);
+  });
+
+  it("puts every line in the cycle it is given", () => {
+    const parse: BillParse = { docType: "bill", merchant: null, lines: [billLine({ date: "2026-11-15" })] };
+    const [a] = resolveLines(parse, [nov, dec], candidates, "2026-12-21", 1, dec);
+    expect(a).toMatchObject({ date: "2026-11-15", itemId: "dec-groc", noBudgetLabel: null });
     expect(a.cycle?.budgetId).toBe("b-dec");
   });
 });

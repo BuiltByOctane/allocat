@@ -8,12 +8,13 @@ import { redirect } from "next/navigation";
 import { INVALID_EMAIL_MSG, isValidEmail, normalizeCode, normalizeEmail } from "@/lib/auth/email";
 
 /**
- * `verifyEmail`: the account exists but its address is not confirmed yet: the
- * page sends the user to `/auth/verify` to type the emailed code. Supabase
- * ("Confirm email" on) gives no session until then. Success redirects instead.
+ * `verifyEmail`: a code was emailed and nobody is signed in yet: the page sends
+ * the user to `/auth/verify` to type it. Success redirects instead.
  */
 export type AuthActionResult = { error: string } | { verifyEmail: string } | undefined;
 
+const MIN_PASSWORD = 6;
+const SHORT_PASSWORD_MSG = "Password must be at least 6 characters.";
 const CODE_ERROR_MSG = "That code is wrong or has expired. Check the latest email or send a new code.";
 
 /** The confirmation email's fallback link lands on this site's /auth/callback. */
@@ -50,72 +51,87 @@ export async function login(formData: FormData): Promise<AuthActionResult> {
   redirect("/dashboard");
 }
 
+/**
+ * Email a one-time code, creating the account if the address is new. A new
+ * account has no usable password until the code is entered, so a made-up
+ * address can never sign in. Works whether or not "Confirm email" is on:
+ * `signUp` with a password would hand out a session while it is off.
+ */
+async function sendCode(email: string, fullName?: string): Promise<{ ok: true } | { error: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: true,
+      ...(fullName ? { data: { full_name: fullName } } : {}),
+      emailRedirectTo: await emailRedirectTo(),
+    },
+  });
+  return error ? { error: error.message } : { ok: true };
+}
+
+/** Step 1 of signup: check the form and email the code. The password is set in step 2. */
 export async function signup(formData: FormData): Promise<AuthActionResult> {
   const email = normalizeEmail((formData.get("email") as string) ?? "");
-  const password = formData.get("password") as string;
+  const password = (formData.get("password") as string) ?? "";
   const fullName = ((formData.get("full_name") as string) ?? "").trim();
 
   if (!isValidEmail(email)) {
     return { error: INVALID_EMAIL_MSG };
   }
-
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName,
-      },
-      emailRedirectTo: await emailRedirectTo(),
-    },
-  });
-
-  if (error) {
-    return { error: error.message };
+  if (password.length < MIN_PASSWORD) {
+    return { error: SHORT_PASSWORD_MSG };
   }
 
-  // No session = "Confirm email" is on: prove the address with the emailed code.
-  if (!data.session) {
-    return { verifyEmail: email };
-  }
-
-  revalidatePath("/", "layout");
-  redirect("/onboarding");
+  const res = await sendCode(email, fullName);
+  return "error" in res ? res : { verifyEmail: email };
 }
 
-/** Confirm a new account with the code from the signup email; signs the user in. */
+/** Step 2 of signup: the code proves the address, then the password is saved. */
 export async function verifySignupCode(formData: FormData): Promise<AuthActionResult> {
   const email = normalizeEmail((formData.get("email") as string) ?? "");
   const code = normalizeCode((formData.get("code") as string) ?? "");
+  const password = (formData.get("password") as string) ?? "";
   if (code.length < 6) {
     return { error: "Enter the code from the email." };
+  }
+  // Checked before the code is spent: a code works only once.
+  if (password.length < MIN_PASSWORD) {
+    return { error: SHORT_PASSWORD_MSG };
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
 
-  if (error || !data.session) {
+  if (error || !data.session || !data.user) {
     return { error: CODE_ERROR_MSG };
   }
 
+  const { error: passwordError } = await supabase.auth.updateUser({ password });
+  if (passwordError && passwordError.code !== "same_password") {
+    // Without a password the user could not sign in again, so do not go on.
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: `${passwordError.message} Send a new code to try again.` };
+  }
+
+  // The address may already have had an account (e.g. from Google sign-in).
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("is_onboarded")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
   revalidatePath("/", "layout");
-  redirect("/onboarding");
+  redirect(profile?.is_onboarded ? "/dashboard" : "/onboarding");
 }
 
 /** Email a new signup code. Supabase rate-limits resends per address. */
 export async function resendSignupCode(email: string): Promise<{ ok: true } | { error: string }> {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resend({
-    type: "signup",
-    email: normalizeEmail(email),
-    options: { emailRedirectTo: await emailRedirectTo() },
-  });
-  if (error) {
-    return { error: error.message };
+  const address = normalizeEmail(email);
+  if (!isValidEmail(address)) {
+    return { error: INVALID_EMAIL_MSG };
   }
-  return { ok: true };
+  return sendCode(address);
 }
 
 /**

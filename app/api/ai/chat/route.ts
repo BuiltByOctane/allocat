@@ -98,35 +98,22 @@ export async function POST(req: Request) {
 
   // Budget planning: the questions call already spent this flow's try.
   const viaPlan = !!body.planToken && takePlanUse(body.planToken, user.id);
+  let refund = async () => {};
   if (!viaPlan) {
     const access = await requireAi("chat");
     if (!access.ok) return access.response;
+    refund = access.refund;
   }
 
-  try {
-    await createServiceClient().rpc("increment_ai_usage", { p_user: user.id });
-  } catch {
-    // The message counter is optional.
-  }
+  // The message counter is optional and nobody waits for it.
+  void Promise.resolve()
+    .then(() => createServiceClient().rpc("increment_ai_usage", { p_user: user.id }))
+    .catch(() => {});
 
-  const supabase = await createClient();
-  const currency = await getUserCurrency(supabase, user.id).catch(() => "INR");
-  const baseCtx = { supabase, userId: user.id, today: body.today };
-  const owned = await loadOwned(baseCtx);
-  const ctx = { ...baseCtx, owned };
   const model = aiModel("chat");
-
-  const messages: Anthropic.Beta.BetaMessageParam[] = body.messages.map((m, i) =>
-    i === body.messages.length - 1
-      ? {
-          role: "user",
-          content: [
-            { type: "text", text: buildTurnPreamble({ today: body.today, currency, pending: body.pending }) },
-            { type: "text", text: m.content },
-          ],
-        }
-      : { role: m.role, content: m.content },
-  );
+  // Plain questions run at low effort (less thinking before the first word);
+  // Budget planning keeps medium because it writes a whole plan.
+  const effort = viaPlan ? "medium" : "low";
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -135,9 +122,31 @@ export async function POST(req: Request) {
       const total = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
       let said = "";
       let leaked = false;
+      let failed = false;
       const startedAt = Date.now();
 
       try {
+        // Set up inside the stream so the response (and the loading bubble)
+        // starts at once; currency and the owned ids load side by side.
+        const supabase = await createClient();
+        const baseCtx = { supabase, userId: user.id, today: body.today };
+        const [currency, owned] = await Promise.all([
+          getUserCurrency(supabase, user.id).catch(() => "INR"),
+          loadOwned(baseCtx),
+        ]);
+        const ctx = { ...baseCtx, owned };
+        const messages: Anthropic.Beta.BetaMessageParam[] = body.messages.map((m, i) =>
+          i === body.messages.length - 1
+            ? {
+                role: "user",
+                content: [
+                  { type: "text", text: buildTurnPreamble({ today: body.today, currency, pending: body.pending }) },
+                  { type: "text", text: m.content },
+                ],
+              }
+            : { role: m.role, content: m.content },
+        );
+
         for (let round = 0; ; round++) {
           if (round > 0 && Date.now() - startedAt > DEADLINE_MS) {
             send({ type: "text", delta: (said ? "\n\n" : "") + TOO_SLOW });
@@ -151,7 +160,7 @@ export async function POST(req: Request) {
             tools: TOOLS,
             messages,
             cache_control: { type: "ephemeral" },
-            output_config: { effort: "medium" },
+            output_config: { effort },
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
           });
@@ -175,6 +184,7 @@ export async function POST(req: Request) {
             return;
           }
           if (message.stop_reason === "refusal") {
+            failed = true;
             send({ type: "error", code: "model" });
             return;
           }
@@ -188,6 +198,7 @@ export async function POST(req: Request) {
             return;
           }
           if (message.stop_reason === "max_tokens") {
+            failed = true;
             send({ type: "error", code: "model" });
             return;
           }
@@ -198,30 +209,29 @@ export async function POST(req: Request) {
           }
 
           messages.push({ role: "assistant", content: message.content });
-          const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
-          for (const use of toolUses) {
-            const status = TOOL_STATUS[use.name];
-            if (status) send({ type: "status", text: status });
-            if (use.name === PROPOSE_CHANGES_TOOL.name) {
-              const checked = validateChangeSet(use.input, ctx.owned);
-              if (checked.ok) {
+          // Read tools run side by side; results go back in the model's order.
+          const results = await Promise.all(
+            toolUses.map(async (use): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
+              const status = TOOL_STATUS[use.name];
+              if (status) send({ type: "status", text: status });
+              if (use.name === PROPOSE_CHANGES_TOOL.name) {
+                const checked = validateChangeSet(use.input, ctx.owned);
+                if (!checked.ok) return { type: "tool_result", tool_use_id: use.id, is_error: true, content: checked.error };
                 send({ type: "card", card: { id: crypto.randomUUID(), ...checked.card } });
-                results.push({
+                return {
                   type: "tool_result",
                   tool_use_id: use.id,
                   content: "Shown to the user as a card. It is not applied: the user decides. Do not say it was changed.",
-                });
-              } else {
-                results.push({ type: "tool_result", tool_use_id: use.id, is_error: true, content: checked.error });
+                };
               }
-              continue;
-            }
-            const r = await runReadTool(use.name, use.input, ctx);
-            results.push({ type: "tool_result", tool_use_id: use.id, content: r.content, ...(r.isError ? { is_error: true } : {}) });
-          }
+              const r = await runReadTool(use.name, use.input, ctx);
+              return { type: "tool_result", tool_use_id: use.id, content: r.content, ...(r.isError ? { is_error: true } : {}) };
+            }),
+          );
           messages.push({ role: "user", content: results });
         }
       } catch (error) {
+        failed = true;
         if (error instanceof Anthropic.RateLimitError) send({ type: "error", code: "busy" });
         else {
           if (error instanceof Anthropic.APIError) console.error("[ai/chat] model error", error.status);
@@ -229,6 +239,8 @@ export async function POST(req: Request) {
           send({ type: "error", code: "model" });
         }
       } finally {
+        // No answer reached the user: the credits go back.
+        if (failed && !said) await refund();
         void recordAiCost(user.id, "chat", model, total);
         controller.close();
       }

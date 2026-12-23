@@ -46,6 +46,7 @@ export type AnalyticsEvent =
   | "ai_locked_tapped"
   | "ai_trial_used"
   | "premium_requested"
+  | "premium_purchase"
   | "planner_card_applied"
   | "planner_card_applied_edited"
   | "planner_card_undone"

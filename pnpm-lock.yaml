@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@adapty/capacitor':
+        specifier: ~4.6.0
+        version: 4.6.0(@capacitor/core@8.4.0)
       '@anthropic-ai/sdk':
         specifier: ^1.23.0
         version: 1.23.0(zod@4.3.6)
@@ -146,6 +149,15 @@ importers:
         version: 4.1.8(@opentelemetry/api@1.10.0)(@types/node@20.19.37)(vite@8.0.16(@types/node@20.19.37)(esbuild@0.28.0)(jiti@2.6.1))
 
 packages:
+
+  '@adapty/capacitor@4.6.0':
+    resolution: {integrity: sha512-AuaYEZDBA1KcbTHeMR9+OXNULmKW3+Ra1tgOHooNWC1+Wx8V/4VfUMhqQw6VIA0T0sNdQhfLBQXdkjlQV5sx9w==}
+    hasBin: true
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@adapty/core@4.6.0':
+    resolution: {integrity: sha512-FKj/eL8wl9ixkzsAQy5FqycpJhkL6DSgCG20NPtts+QajZfOhwrVz1T2DPAshuRgHGgoxHfvLSIEvWenkJeMAA==}
 
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
@@ -4265,6 +4277,16 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
+  '@adapty/capacitor@4.6.0(@capacitor/core@8.4.0)':
+    dependencies:
+      '@adapty/core': 4.6.0
+      '@capacitor/core': 8.4.0
+      tslib: 2.8.1
+
+  '@adapty/core@4.6.0':
+    dependencies:
+      tslib: 2.8.1
 
   '@alloc/quick-lru@5.2.0': {}
 

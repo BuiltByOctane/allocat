@@ -1,3 +1,4 @@
+import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 
 /**
@@ -6,7 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
  */
 export type ClaudeFeature = "chat" | "voice" | "bill" | "notify";
 
-const DEFAULT_MODEL = "claude-opus-5-5";
+const DEFAULT_MODEL = "claude-sonnet-5-5";
 
 const ENV: Record<ClaudeFeature, string> = {
   chat: "ANTHROPIC_CHAT_MODEL",

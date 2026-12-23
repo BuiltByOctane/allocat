@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { track } from "@/lib/analytics/client";
+import { useAppFlags } from "@/lib/hooks/useAppFlags";
+import { uploadNote } from "@/lib/ai/bill/summary";
 import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
 import type { PlannerErrorCode } from "@/lib/ai/planner/events";
 import ChatInput from "../ChatInput";
 import ChatMessage from "../ChatMessage";
 import SuggestedPrompts from "../SuggestedPrompts";
+import { RetryText } from "../RetryText";
 import { ChatGreeting, ChatHeader, useFirstName } from "../ChatChrome";
 import { PremiumSheet } from "../premium/PremiumSheet";
 import { useRefreshAiAccess } from "../premium/useAiAccess";
@@ -20,11 +23,17 @@ import { cardReducer } from "./cardState";
 import { ChangeCardView } from "./ChangeCardView";
 import { ReviewSheet } from "./ReviewSheet";
 import type { PlannerThread } from "./threads";
+import { fileKind } from "../bill/readFile";
+import { AttachmentCard } from "../bill/AttachmentCard";
+import { BillReadBubble } from "../bill/BillReadBubble";
+import { PasswordSheet } from "../bill/PasswordSheet";
+import { useBillReader } from "../bill/useBillReader";
+import { useBillRows } from "../bill/useBillRows";
 
 const ERROR_TEXT: Record<PlannerErrorCode, string> = {
   busy: "Give it a minute.",
-  model: "Couldn't reach AlloCat AI. Try again.",
-  premium_required: "That was the last of your free messages. AlloCat AI is part of Premium.",
+  model: "Couldn't reach AlloCat AI.",
+  premium_required: "You're out of AI messages right now. Open Premium to see your options.",
   off: "AlloCat AI is switched off for now. Try again later.",
 };
 
@@ -59,6 +68,20 @@ export default function PlannerScreen({
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const planner = usePlanner({ thread, onPremiumRequired: () => setPremiumOpen(true), onReplied: refreshAccess });
+  // Chat takes a bill or statement too: read like Bill log, its card shown in
+  // the conversation, and a note about it sent with the next message.
+  const flags = useAppFlags();
+  const canAttach = thread === "chat" && flags.bill_enabled && flags.ai_enabled;
+  const billRows = useBillRows();
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const reader = useBillReader({
+    onPremiumRequired: () => setPremiumOpen(true),
+    onSettled: (id, read) =>
+      planner.setUpload(
+        id,
+        read.status === "card" ? { status: "done", note: uploadNote(read.card) } : { status: "failed", note: null },
+      ),
+  });
   const cards = useApplyCard();
   const bodyRef = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
@@ -85,7 +108,7 @@ export default function PlannerScreen({
   useEffect(() => {
     const el = bodyRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [planner.rows, planner.status]);
+  }, [planner.rows, planner.status, reader.reads]);
 
   const applyCard = async (rowId: string, card: ChangeCard, edited: boolean) => {
     const row = planner.rows.find((r) => r.id === rowId);
@@ -147,12 +170,48 @@ export default function PlannerScreen({
       <div className="chat-body" ref={bodyRef} role="log" aria-live="polite" aria-label="Conversation">
         {empty && !seed ? (
           <div className="chat-empty">
-            <ChatGreeting name={firstName}>Ask about your money, or tell me what to change.</ChatGreeting>
+            <ChatGreeting name={firstName}>
+              {canAttach
+                ? "Ask about your money, tell me what to change, or send a bill."
+                : "Ask about your money, or tell me what to change."}
+            </ChatGreeting>
             <SuggestedPrompts onSelect={(p) => void planner.send(p)} />
           </div>
         ) : (
           planner.rows.map((row) =>
-            row.card && row.cardState ? (
+            row.upload ? (
+              <Fragment key={row.id}>
+                <div className="msg-group msg-group--out">
+                  <AttachmentCard
+                    name={row.upload.name}
+                    kind={row.upload.kind}
+                    size={row.upload.size}
+                    preview={previews[row.id] ?? null}
+                    status={
+                      reader.reads[row.id]?.status === "reading"
+                        ? "reading"
+                        : row.upload.status === "reading"
+                          ? "failed"
+                          : row.upload.status
+                    }
+                  />
+                </div>
+                {reader.reads[row.id] ? (
+                  <BillReadBubble
+                    id={row.id}
+                    read={reader.reads[row.id]}
+                    rows={billRows}
+                    onChange={(change) => reader.updateCard(row.id, change)}
+                    onChooseCycle={(which) => reader.chooseCycle(row.id, which)}
+                    onRetry={() => {
+                      haptic.light();
+                      planner.setUpload(row.id, { status: "reading", note: null });
+                      reader.retry(row.id);
+                    }}
+                  />
+                ) : null}
+              </Fragment>
+            ) : row.card && row.cardState ? (
               <div key={row.id} className="msg-group msg-group--in change-card-group">
                 <ChangeCardView
                   card={row.card}
@@ -194,7 +253,19 @@ export default function PlannerScreen({
         ) : null}
         {planner.error ? (
           <div className="msg-group msg-group--in">
-            <div className="bubble">{ERROR_TEXT[planner.error]}</div>
+            <div className="bubble">
+              <RetryText
+                text={ERROR_TEXT[planner.error]}
+                onRetry={
+                  planner.error === "model" && planner.canRetry && online
+                    ? () => {
+                        haptic.light();
+                        void planner.retry();
+                      }
+                    : undefined
+                }
+              />
+            </div>
           </div>
         ) : null}
       </div>
@@ -203,7 +274,24 @@ export default function PlannerScreen({
       <ChatInput
         value={input}
         onChange={setInput}
-        busy={planner.streaming || !online}
+        // A message waits for a file still being read, so it goes with the file's note.
+        busy={planner.streaming || !online || reader.reading}
+        onAttach={
+          canAttach
+            ? (files) => {
+                haptic.light();
+                for (const file of files) {
+                  const kind = fileKind(file);
+                  const id = planner.addUpload({ name: file.name, kind, size: file.size, status: "reading", note: null });
+                  if (kind === "image") {
+                    const url = URL.createObjectURL(file);
+                    setPreviews((p) => ({ ...p, [id]: url }));
+                  }
+                  reader.read(id, file);
+                }
+              }
+            : undefined
+        }
         onSend={() => {
           const text = input;
           setInput("");
@@ -221,6 +309,15 @@ export default function PlannerScreen({
           if (reviewRow) void applyCard(reviewRow.id, card, edited);
         }}
       />
+      {reader.password ? (
+        <PasswordSheet
+          key={`${reader.password.name}-${reader.password.wrong}`}
+          fileName={reader.password.name}
+          wrong={reader.password.wrong}
+          onSubmit={(v) => reader.password?.resolve(v)}
+          onCancel={() => reader.password?.resolve(null)}
+        />
+      ) : null}
       <PremiumSheet open={premiumOpen} onOpenChange={setPremiumOpen} />
     </div>
   );

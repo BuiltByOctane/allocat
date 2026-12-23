@@ -227,6 +227,16 @@
   transition: transform 0.2s var(--ease-out);
 }
 
+/* Fewer tiles than fit (e.g. Needs, Wants, Savings): centre them. Auto
+   margins take the spare room and fall to 0 once the row scrolls. */
+.quick-cat:first-child {
+  margin-left: auto;
+}
+
+.quick-cat:last-child {
+  margin-right: auto;
+}
+
 .quick-cat:active {
   transform: scale(0.94);
 }

@@ -73,13 +73,6 @@ export interface AdminUserDetail {
   counts: Record<string, number>;
   ai_usage_7d: Array<{ day: string; count: number }>;
   supporter: Record<string, unknown> | null;
-  recent_activity: Array<{
-    action_type: string;
-    category: string | null;
-    title: string;
-    description: string | null;
-    created_at: string;
-  }>;
   feedback: Array<{
     id: string;
     kind: string;

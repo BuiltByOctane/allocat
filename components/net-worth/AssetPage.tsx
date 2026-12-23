@@ -122,7 +122,7 @@ function AssetContent({ asset }: { asset: Asset }) {
       </div>
 
       <section className="section">
-        <div className="card card--hero paw-watermark" role="group" aria-label="Current value">
+        <div className="card card--hero" role="group" aria-label="Current value">
           <div className="card-head">
             <span className="card-label">Current value</span>
             {hasGain && (

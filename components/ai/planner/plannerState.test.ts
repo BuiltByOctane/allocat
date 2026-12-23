@@ -26,6 +26,16 @@ describe("applyEvent", () => {
     ]);
   });
 
+  it("clears the status line once words arrive", () => {
+    let s = initialPlannerState("c1", []);
+    s = applyEvent(s, { type: "status", text: "Checking your budget…" }, ids, at);
+    s = applyEvent(s, { type: "text", delta: "Food " }, ids, at);
+    expect(s.status).toBeNull();
+    s = applyEvent(s, { type: "status", text: "Looking at past months…" }, ids, at);
+    s = applyEvent(s, { type: "text", delta: "is fine." }, ids, at);
+    expect(s.status).toBeNull();
+  });
+
   it("shows the status line until done", () => {
     let s = initialPlannerState("c1", []);
     s = applyEvent(s, { type: "status", text: "Checking your budget…" }, ids, at);

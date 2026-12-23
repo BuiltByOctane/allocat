@@ -4,6 +4,8 @@
  * 20261221000000_ai_premium.sql). Shared by the server check and the client
  * card badges. See docs/superpowers/specs/2026-12-21-ai-premium-and-planner-design.md.
  */
+import type { CreditState, PremiumPlan } from "@/lib/premium/plans";
+
 export type AiFeature = "chat" | "voice" | "bill";
 
 export const AI_FEATURES: AiFeature[] = ["chat", "voice", "bill"];
@@ -20,6 +22,17 @@ export interface TrialRow {
 export interface AiAccess {
   premium: boolean;
   trials: Record<AiFeature, { used: number; limit: number }>;
+}
+
+/** What the app shows: access plus the plan and credits (from /api/ai/access). */
+export interface PremiumState extends AiAccess {
+  /** Also the Adapty customer user id. */
+  userId: string;
+  /** The Play subscription; null when an admin granted Premium, or for a free account. */
+  subscription: { plan: PremiumPlan; expiresAt: string; willRenew: boolean } | null;
+  credits: CreditState | null;
+  /** Founding members see their own first-year price. */
+  founder: boolean;
 }
 
 /**

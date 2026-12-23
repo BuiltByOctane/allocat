@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { VoiceCaptureController, type CaptureDeps, type CaptureState } from "./captureController";
+import { VoiceCaptureController, micError, type CaptureDeps, type CaptureState } from "./captureController";
 
 const Events = {
   SESSION_STARTED: "session_started",
@@ -61,6 +61,28 @@ describe("VoiceCaptureController", () => {
     });
     await ctl.start();
     expect(last()).toMatchObject({ status: "error", error: "mic-denied" });
+    expect(deps.fetchSession).not.toHaveBeenCalled();
+  });
+
+  it("an http page is not a denial: says https is needed and spends no session", async () => {
+    const { ctl, deps, last } = setup({
+      probeMic: vi.fn(async () => {
+        throw Object.assign(new Error("insecure"), { name: "InsecureContextError" });
+      }),
+    });
+    await ctl.start();
+    expect(last()).toMatchObject({ status: "error", error: "mic-insecure" });
+    expect(deps.fetchSession).not.toHaveBeenCalled();
+  });
+
+  it("a missing or busy mic is not a denial", async () => {
+    const { ctl, deps, last } = setup({
+      probeMic: vi.fn(async () => {
+        throw Object.assign(new Error("busy"), { name: "NotReadableError" });
+      }),
+    });
+    await ctl.start();
+    expect(last()).toMatchObject({ status: "error", error: "mic-unavailable" });
     expect(deps.fetchSession).not.toHaveBeenCalled();
   });
 
@@ -152,5 +174,27 @@ describe("VoiceCaptureController", () => {
     const { ctl, last } = setup({ fetchSession: vi.fn(async () => new Response("", { status: 429 })) });
     await ctl.start();
     expect(last()).toMatchObject({ status: "error", error: "busy" });
+  });
+});
+
+describe("micError", () => {
+  const named = (name: string) => Object.assign(new Error("x"), { name });
+
+  it("only a refusal reads as denied", () => {
+    expect(micError(named("NotAllowedError"))).toBe("mic-denied");
+    expect(micError(named("SecurityError"))).toBe("mic-denied");
+    expect(micError({ error: "Permission denied" }, "failed")).toBe("mic-denied");
+  });
+
+  it("an insecure page and device trouble get their own errors", () => {
+    expect(micError(named("InsecureContextError"))).toBe("mic-insecure");
+    expect(micError(named("NotFoundError"))).toBe("mic-unavailable");
+    expect(micError(named("NotSupportedError"))).toBe("mic-unavailable");
+    expect(micError(named("NotReadableError"))).toBe("mic-unavailable");
+  });
+
+  it("an unknown error falls back to the call site's choice", () => {
+    expect(micError(new Error("socket"), "failed")).toBe("failed");
+    expect(micError(new Error("odd"))).toBe("mic-denied");
   });
 });

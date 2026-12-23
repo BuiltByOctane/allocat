@@ -23,7 +23,8 @@ export type BillRowsAction =
   | { type: "failed"; key: string }
   | { type: "undone"; key: string }
   | { type: "category"; key: string; categoryId: string }
-  | { type: "created"; key: string; itemId: string };
+  | { type: "created"; key: string; itemId: string }
+  | { type: "retarget"; key: string };
 
 const IDLE: GroupState = { state: "idle", txnIds: [], smsIds: [], createCategoryId: null, createdItemId: null };
 
@@ -46,5 +47,8 @@ export function billRowsReducer(s: BillRowsState, a: BillRowsAction): BillRowsSt
       return { ...s, [a.key]: { ...cur, createCategoryId: a.categoryId } };
     case "created":
       return { ...s, [a.key]: { ...cur, createdItemId: a.itemId } };
+    case "retarget":
+      // A row moved to another item forgets the new item it was set to make.
+      return cur.state === "idle" ? { ...s, [a.key]: { ...cur, createCategoryId: null, createdItemId: null } } : s;
   }
 }

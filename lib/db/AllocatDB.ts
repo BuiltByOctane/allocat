@@ -1,4 +1,5 @@
 import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
+import type { ChatUpload } from "@/lib/ai/bill/summary";
 import Dexie, { type Table } from "dexie";
 import type { Database } from "@/lib/types/database";
 
@@ -33,7 +34,9 @@ export type SmsBlocklistRow =
 export type FeedbackRow = Database["public"]["Tables"]["feedback"]["Row"];
 
 // ─── Local-only notification inbox ────────────────────────────────────────────
-// Device-local history of notifications shown to the user. Never synced to the
+// Device-local inbox of admin broadcasts received on this device (kind
+// "broadcast"; "other" on rows written before that kind existed). The alert
+// kinds label OS notifications and are no longer stored. Never synced to the
 // server (absent from SyncTable / hydrate / prefetch), so it lives only in IDB
 // on the device that fired the notification. See lib/notify/history.ts.
 export type NotifKind =
@@ -43,6 +46,7 @@ export type NotifKind =
   | "pace"
   | "auto-allocate"
   | "budget-reminder"
+  | "broadcast"
   | "other";
 
 export interface NotificationRow {
@@ -147,6 +151,8 @@ export interface AiChatRow {
   card: ChangeCard | null;
   cardState: CardState | null;
   createdAt: string;
+  /** A bill or statement sent in Chat (role "user"; not an indexed field, so no schema bump). */
+  upload?: ChatUpload | null;
 }
 
 export class AllocatDB extends Dexie {

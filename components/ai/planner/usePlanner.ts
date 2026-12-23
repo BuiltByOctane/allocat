@@ -7,7 +7,8 @@ import { noEmDash } from "@/lib/text/noEmDash";
 import type { AiChatRow } from "@/lib/db";
 import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
 import { parseEvents, type PlannerErrorCode } from "@/lib/ai/planner/events";
-import { appendRow, loadConversation, newConversation, pendingQueue, updateCard, updateCardState } from "./chatStore";
+import type { ChatUpload } from "@/lib/ai/bill/summary";
+import { appendRow, loadConversation, newConversation, pendingQueue, updateCard, updateCardState, updateUpload } from "./chatStore";
 import { summarizePending, toModelMessages } from "./pending";
 import { applyEvent, initialPlannerState, type PlannerState } from "./plannerState";
 import { restoreCardState } from "./cardState";
@@ -29,6 +30,7 @@ export function usePlanner(
   const stateRef = useRef(state);
   const optsRef = useRef(opts);
   const abortRef = useRef<AbortController | null>(null);
+  const lastOpts = useRef<{ planToken?: string } | undefined>(undefined);
 
   useEffect(() => {
     stateRef.current = state;
@@ -63,25 +65,10 @@ export function usePlanner(
     setState(next);
   }, []);
 
-  const send = useCallback(
-    async (raw: string, opts?: { planToken?: string }) => {
-      const text = raw.trim();
-      if (!text || abortRef.current) return;
+  /** One request for this history (its last row is the user's message), streamed into the rows. */
+  const run = useCallback(
+    async (history: AiChatRow[], opts?: { planToken?: string }) => {
       const now = () => new Date().toISOString();
-      const userRow: AiChatRow = {
-        id: crypto.randomUUID(),
-        conversationId: stateRef.current.conversationId,
-        role: "user",
-        text,
-        card: null,
-        cardState: null,
-        createdAt: now(),
-      };
-      const history = [...stateRef.current.rows, userRow];
-      update((s) => ({ ...s, rows: history, error: null }));
-      void appendRow(userRow);
-      track("ai_chat_sent", { first_in_session: stateRef.current.rows.length === 0 });
-
       const controller = new AbortController();
       abortRef.current = controller;
       setStreaming(true);
@@ -138,6 +125,42 @@ export function usePlanner(
     [update],
   );
 
+  const send = useCallback(
+    async (raw: string, opts?: { planToken?: string }) => {
+      const text = raw.trim();
+      if (!text || abortRef.current) return;
+      const now = () => new Date().toISOString();
+      const userRow: AiChatRow = {
+        id: crypto.randomUUID(),
+        conversationId: stateRef.current.conversationId,
+        role: "user",
+        text,
+        card: null,
+        cardState: null,
+        createdAt: now(),
+      };
+      const history = [...stateRef.current.rows, userRow];
+      update((s) => ({ ...s, rows: history, error: null }));
+      void appendRow(userRow);
+      track("ai_chat_sent", { first_in_session: stateRef.current.rows.length === 0 });
+
+      lastOpts.current = opts;
+      await run(history, opts);
+    },
+    [run, update],
+  );
+
+  /**
+   * "Try again" after a failed reply: the same conversation goes again, so
+   * the user's message is not added twice. Only when no reply arrived.
+   */
+  const retry = useCallback(async () => {
+    const rows = stateRef.current.rows;
+    if (abortRef.current || rows[rows.length - 1]?.role !== "user") return;
+    update((s) => ({ ...s, error: null }));
+    await run(rows, lastOpts.current);
+  }, [run, update]);
+
   const setCardState = useCallback(
     (rowId: string, cardState: CardState) => {
       update((s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, cardState } : r)) }));
@@ -155,6 +178,38 @@ export function usePlanner(
     [update],
   );
 
+  /** A bill or statement sent in the conversation: a user row the next message carries to the model. */
+  const addUpload = useCallback(
+    (upload: ChatUpload): string => {
+      const row: AiChatRow = {
+        id: crypto.randomUUID(),
+        conversationId: stateRef.current.conversationId,
+        role: "user",
+        text: "",
+        card: null,
+        cardState: null,
+        createdAt: new Date().toISOString(),
+        upload,
+      };
+      update((s) => ({ ...s, rows: [...s.rows, row], error: null }));
+      void appendRow(row);
+      return row.id;
+    },
+    [update],
+  );
+
+  /** Records what became of an upload; a row cleared by New chat meanwhile is left alone. */
+  const setUpload = useCallback(
+    (rowId: string, patch: Partial<ChatUpload>) => {
+      const cur = stateRef.current.rows.find((r) => r.id === rowId)?.upload;
+      if (!cur) return;
+      const upload = { ...cur, ...patch };
+      update((s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, upload } : r)) }));
+      void updateUpload(rowId, upload);
+    },
+    [update],
+  );
+
   const newChat = useCallback(async () => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -163,5 +218,7 @@ export function usePlanner(
     update(() => initialPlannerState(id, []));
   }, [thread, update]);
 
-  return { ...state, loaded, streaming, send, newChat, setCardState, setCard };
+  const last = state.rows[state.rows.length - 1];
+  const canRetry = !streaming && !!state.error && last?.role === "user" && !last.upload;
+  return { ...state, loaded, streaming, send, retry, canRetry, newChat, setCardState, setCard, addUpload, setUpload };
 }

@@ -10,7 +10,14 @@
 import type { VoiceLanguageCode } from "@/lib/ai/voice/languages";
 
 export type CaptureStatus = "idle" | "connecting" | "listening" | "stopped" | "error";
-export type CaptureError = "mic-denied" | "busy" | "offline" | "failed" | "premium";
+export type CaptureError =
+  | "mic-denied"
+  | "mic-insecure"
+  | "mic-unavailable"
+  | "busy"
+  | "offline"
+  | "failed"
+  | "premium";
 
 export interface CaptureState {
   status: CaptureStatus;
@@ -41,7 +48,11 @@ export interface ScribeLib {
 }
 
 export interface CaptureDeps {
-  /** Ask for the microphone (and release it); throws a DOMException when denied. */
+  /**
+   * Ask for the microphone (and release it); throws a DOMException when it
+   * cannot be had. An error named "InsecureContextError" means the page is not
+   * a secure context (http on a LAN address), where the browser hides the API.
+   */
   probeMic(): Promise<void>;
   fetchSession(): Promise<Response>;
   loadScribe(): Promise<ScribeLib>;
@@ -53,11 +64,34 @@ const FLUSH_MS = 1_500;
 /** Errors the server sends that do not end the session. */
 const NON_FATAL = new Set(["commit_throttled", "insufficient_audio_activity"]);
 
+/** Device trouble, not a refusal: no input, held by another app, or no API. */
+const MIC_UNAVAILABLE = new Set([
+  "NotFoundError",
+  "NotReadableError",
+  "OverconstrainedError",
+  "NotSupportedError",
+  "AbortError",
+]);
+
 function isMicDenied(error: unknown): boolean {
   const e = error as { name?: unknown; error?: unknown; message?: unknown } | null;
-  if (e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.name === "NotFoundError")) return true;
+  if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) return true;
   const text = `${typeof e?.error === "string" ? e.error : ""} ${typeof e?.message === "string" ? e.message : ""}`;
   return /permission|notallowed|denied/i.test(text);
+}
+
+/**
+ * Why the mic could not be opened. Only a real refusal is "mic-denied": an
+ * http page (no mediaDevices at all) or a missing device used to read as a
+ * denial too, which told users with the permission on to go and allow it.
+ * `otherwise` is what an unrecognised error means at the call site.
+ */
+export function micError(error: unknown, otherwise: CaptureError = "mic-denied"): CaptureError {
+  const name = (error as { name?: unknown } | null)?.name;
+  if (name === "InsecureContextError") return "mic-insecure";
+  if (isMicDenied(error)) return "mic-denied";
+  if (typeof name === "string" && MIC_UNAVAILABLE.has(name)) return "mic-unavailable";
+  return otherwise;
 }
 
 export class VoiceCaptureController {
@@ -122,8 +156,8 @@ export class VoiceCaptureController {
 
     try {
       await this.deps.probeMic();
-    } catch {
-      if (live()) this.fail("mic-denied");
+    } catch (e) {
+      if (live()) this.fail(micError(e));
       return;
     }
     if (!live()) return;
@@ -160,7 +194,7 @@ export class VoiceCaptureController {
     try {
       conn = lib.connect(token, language === "auto" ? undefined : language);
     } catch (e) {
-      this.fail(isMicDenied(e) ? "mic-denied" : "failed");
+      this.fail(micError(e, "failed"));
       return;
     }
     this.conn = conn;
@@ -195,7 +229,7 @@ export class VoiceCaptureController {
       if (!mine()) return;
       const type = (data as { message_type?: unknown } | undefined)?.message_type;
       if (typeof type === "string" && NON_FATAL.has(type)) return;
-      this.fail(isMicDenied(data) ? "mic-denied" : "failed");
+      this.fail(micError(data, "failed"));
     };
     conn.on(ev.ERROR, onError);
     conn.on(ev.AUTH_ERROR, onError);

@@ -12,11 +12,12 @@ const openVoiceSession = vi.fn(() => "sess-1");
 vi.mock("@/lib/server/voiceSessions", () => ({ openVoiceSession: (...a: unknown[]) => openVoiceSession(...(a as [])) }));
 
 const access = { ok: true, premium: false };
+const refund = vi.fn(async () => {});
 const requireAi = vi.fn(async (feature: string, opts?: { ref?: string }) =>
   !opts?.ref || !user
     ? { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) }
     : access.ok
-      ? { ok: true, premium: access.premium, userId: user.id }
+      ? { ok: true, premium: access.premium, userId: user.id, refund }
       : { ok: false, response: Response.json({ error: "premium_required", feature }, { status: 402 }) },
 );
 const recordAiCost = vi.fn(async () => {});
@@ -41,6 +42,7 @@ describe("POST /api/ai/voice/session", () => {
     fetchMock.mockReset();
     openVoiceSession.mockClear();
     requireAi.mockClear();
+    refund.mockClear();
     recordAiCost.mockClear();
     access.ok = true;
     access.premium = false;
@@ -81,6 +83,7 @@ describe("POST /api/ai/voice/session", () => {
     const res = await POST();
     expect(res.status).toBe(502);
     expect((await res.json()).sessionId).toBeUndefined();
+    expect(refund).toHaveBeenCalledTimes(1);
   });
 
   it("429 on the 7th session in 10 minutes", async () => {

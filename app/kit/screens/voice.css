@@ -378,6 +378,10 @@
   color: var(--danger);
 }
 
+.voice-settings-btn {
+  margin-top: 12px;
+}
+
 /* "Make a budget first" / "Update the app" in place of the orb. */
 .voice-gate {
   display: flex;

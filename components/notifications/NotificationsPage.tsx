@@ -17,6 +17,7 @@ const KIND_TILE: Record<NotifKind, { icon: SolarIconName; tone: RowTone }> = {
   pace: { icon: "solar:speedometer-middle-bold", tone: "yellow" },
   "auto-allocate": { icon: "solar:magic-stick-3-bold", tone: "green" },
   "budget-reminder": { icon: "solar:calendar-mark-bold", tone: "blue" },
+  broadcast: { icon: "solar:bell-bold", tone: "blue" },
   other: { icon: "solar:bell-bold", tone: "gray" },
 };
 
@@ -47,7 +48,7 @@ export default function NotificationsPage() {
           </NavAction>
         }
       />
-      <PageHead title="Notifications" subtitle="Alerts sent to this device" />
+      <PageHead title="Notifications" subtitle="Updates from AlloCat" />
 
       {isLoading && (
         <Section>
@@ -62,7 +63,7 @@ export default function NotificationsPage() {
           <Empty
             icon="solar:bell-off-linear"
             title="No notifications"
-            text="Spend and budget alerts will show up here."
+            text="Updates from AlloCat will show up here."
           />
         </Section>
       )}

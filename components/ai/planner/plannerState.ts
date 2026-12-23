@@ -22,15 +22,17 @@ export function initialPlannerState(conversationId: string, rows: AiChatRow[]): 
 export function applyEvent(s: PlannerState, e: PlannerEvent, newId: () => string, now: string): PlannerState {
   switch (e.type) {
     case "text": {
+      // Words arriving replace the "Looking at your budget…" line.
       if (s.streamingId) {
         return {
           ...s,
+          status: null,
           rows: s.rows.map((r) => (r.id === s.streamingId ? { ...r, text: r.text + e.delta } : r)),
         };
       }
       const id = newId();
       const row: AiChatRow = { id, conversationId: s.conversationId, role: "assistant", text: e.delta, card: null, cardState: null, createdAt: now };
-      return { ...s, rows: [...s.rows, row], streamingId: id };
+      return { ...s, status: null, rows: [...s.rows, row], streamingId: id };
     }
     case "card": {
       const row: AiChatRow = {

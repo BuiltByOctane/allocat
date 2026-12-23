@@ -31,6 +31,10 @@ const FLAG_COPY: Record<keyof AppFlags, { label: string; hint: string }> = {
     label: "Bill log",
     hint: "Bill and statement upload in the AI tab. Off shows \"Bill log is switched off\" and refuses new reads.",
   },
+  billing_enabled: {
+    label: "Premium sales",
+    hint: "On sells Premium and credit packs through Google Play in the Android app. Off shows Request access. Existing subscribers keep Premium either way.",
+  },
   planner_enabled: {
     label: "AI Planner",
     hint: "The AI chat that reads the budget and proposes changes. Off refuses new chat messages.",

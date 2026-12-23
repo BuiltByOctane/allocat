@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 /**
  * Regression tests for the compare-and-swap retry in `quickLogSpend` and
  * `makePayment` (see lib/actions/concurrency.ts). Both functions read a money

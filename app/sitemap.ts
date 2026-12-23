@@ -22,6 +22,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
+      url: "https://allocat.xyz/legal/privacy-policy",
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: "https://allocat.xyz/legal/terms",
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
       url: "https://allocat.xyz/guides/iphone-sms",
       lastModified: now,
       changeFrequency: "monthly",

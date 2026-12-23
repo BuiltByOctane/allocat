@@ -100,7 +100,7 @@ export default async function AdminUsersPage({
           name="q"
           defaultValue={q}
           placeholder="Email, name or user id"
-          className="field-input flex-1"
+          className="field-input flex-1 min-w-0"
         />
         {/* A new search resets to page 1; sort is worth carrying over. */}
         {sort !== "created_at" && <input type="hidden" name="sort" value={sort} />}
@@ -108,6 +108,8 @@ export default async function AdminUsersPage({
         <button
           type="submit"
           className="btn btn--primary"
+          // .btn is full width by default; here it sits beside the input.
+          style={{ width: "auto", flex: "none" }}
         >
           Search
         </button>

@@ -11,9 +11,10 @@ vi.mock("@/lib/supabase/service", () => ({ createServiceClient: () => ({ rpc: as
 vi.mock("@/lib/server/activity-logger", () => ({ getUserCurrency: async () => "INR" }));
 
 const access = { ok: true };
+const refund = vi.fn(async () => {});
 const requireAi = vi.fn(async () =>
   access.ok
-    ? { ok: true, premium: true, userId: "u1" }
+    ? { ok: true, premium: true, userId: "u1", refund }
     : { ok: false, response: Response.json({ error: "premium_required", feature: "chat" }, { status: 402 }) },
 );
 const recordAiCost = vi.fn(async () => {});
@@ -103,6 +104,7 @@ beforeEach(() => {
   planTokenValid = false;
   turns = [];
   requireAi.mockClear();
+  refund.mockClear();
   recordAiCost.mockClear();
   runReadTool.mockClear();
   stream.mockClear();
@@ -169,6 +171,50 @@ describe("POST /api/ai/chat (Planner)", () => {
     });
   });
 
+  it("runs several read tools at once and returns results in the model's order", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    runReadTool.mockImplementation(async (...a: unknown[]) => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, a[0] === "first" ? 20 : 1));
+      inFlight--;
+      return { content: String(a[0]), isError: false };
+    });
+    turns = [
+      {
+        message: {
+          stop_reason: "tool_use",
+          content: [
+            { type: "tool_use", id: "a", name: "first", input: {} },
+            { type: "tool_use", id: "b", name: "second", input: {} },
+          ],
+          usage,
+        },
+      },
+      textTurn("Done."),
+    ];
+    await events(await POST(req("compare")));
+    runReadTool.mockImplementation(async () => ({ content: "{}", isError: false }));
+    expect(peak).toBe(2);
+    const second = stream.mock.calls[1][0] as unknown as { messages: { content: unknown }[] };
+    const results = second.messages.at(-1)!.content as { tool_use_id: string; content: string }[];
+    expect(results.map((r) => [r.tool_use_id, r.content])).toEqual([
+      ["a", "first"],
+      ["b", "second"],
+    ]);
+  });
+
+  it("answers plain chat at low effort and budget planning at medium", async () => {
+    turns = [textTurn("Hi.")];
+    await events(await POST(req("hi")));
+    expect((stream.mock.calls[0][0] as { output_config: { effort: string } }).output_config.effort).toBe("low");
+    planTokenValid = true;
+    turns = [textTurn("Plan.")];
+    await events(await POST(reqWith("Make a plan", { planToken: "plan-1" })));
+    expect((stream.mock.calls[1][0] as { output_config: { effort: string } }).output_config.effort).toBe("medium");
+  });
+
   it("turns a valid proposal into a card and tells the model it is only shown", async () => {
     const change = {
       type: "move_money", budgetId: null, categoryId: null, itemId: null, goalId: null, name: null, amount: 2000,
@@ -206,6 +252,13 @@ describe("POST /api/ai/chat (Planner)", () => {
   it("reports a refusal as a model error", async () => {
     turns = [{ message: { stop_reason: "refusal", content: [], usage } }];
     expect((await events(await POST(req("how much on food?")))).at(-1)).toEqual({ type: "error", code: "model" });
+    expect(refund).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the credits when the answer arrived", async () => {
+    turns = [textTurn("Food is at 4,000.")];
+    await events(await POST(req("how much on food?")));
+    expect(refund).not.toHaveBeenCalled();
   });
 
   it("cuts the stream if the answer starts leaking the prompt", async () => {

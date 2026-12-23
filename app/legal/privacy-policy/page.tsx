@@ -9,7 +9,7 @@ export const metadata = {
   alternates: { canonical: "https://allocat.xyz/legal/privacy-policy" },
 };
 
-const UPDATED = "21 December 2026";
+const UPDATED = "24 December 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -53,6 +53,7 @@ export default function PrivacyPolicyPage() {
           <a className="chip-filter" href="#sms-android">SMS on Android</a>
           <a className="chip-filter" href="#sms-iphone">SMS on iPhone</a>
           <a className="chip-filter" href="#data-stored">Data we store</a>
+          <a className="chip-filter" href="#retention">Retention</a>
           <a className="chip-filter" href="#authentication">Sign-in</a>
           <a className="chip-filter" href="#use">How we use data</a>
           <a className="chip-filter" href="#analytics">Analytics</a>
@@ -147,7 +148,20 @@ export default function PrivacyPolicyPage() {
           categories, goals, debts, assets, net-worth snapshots, and the extracted
           transaction fields described above. This is kept in our managed database
           (Supabase) and is associated with your account so it can sync across your
-          devices. It is transmitted over encrypted connections.
+          devices. It is transmitted over encrypted connections. Our database and
+          our servers (Vercel) are in Mumbai, India.
+        </p>
+      </Section>
+
+      <Section id="retention" title="How long we keep data">
+        <p>
+          We keep your account data for as long as you have an account, so it
+          can sync across your devices. When you delete your account, your
+          budgets, spends, goals, debts, assets, AI and Premium records and
+          device notification tokens are deleted with it. Anonymous analytics
+          are not linked to your account and are kept by PostHog for a limited
+          time. Google Play keeps its own purchase records under Google&rsquo;s
+          policies.
         </p>
       </Section>
 
@@ -210,14 +224,17 @@ export default function PrivacyPolicyPage() {
 
       <Section id="ai" title="AI features">
         <p>
-          Some AlloCat features use AI, including the AI chat, weekly insights,
-          and certain alert messages. To generate these, we send the relevant
-          financial data to our AI provider, <strong>Anthropic</strong> (Claude),
-          which processes the request and returns a response. In the AI chat,
-          your messages and the parts of your budget, spends, goals, debts and
-          net worth the AI looks up to answer are sent with each request; the
-          conversation itself is kept only on your device. Changes the AI
-          suggests are applied only when you tap Apply. We do{" "}
+          Some AlloCat features use AI, including the AI chat, Budget planning,
+          weekly insights, and certain alert messages. To generate these, we
+          send the relevant financial data to our AI provider,{" "}
+          <strong>Anthropic</strong> (Claude), which processes the request and
+          returns a response. In the AI chat, your messages and the parts of
+          your budget, spends, goals, debts and net worth the AI looks up to
+          answer are sent with each request; the conversation itself is kept
+          only on your device. Budget planning sends your recent budget cycles,
+          spending history, goals and debts to write its questions, then your
+          answers to make a plan. Changes the AI suggests are applied only when
+          you tap Apply. We do{" "}
           <strong>not</strong> send the raw content of your SMS messages to any
           AI provider. This data is used only to produce the feature you asked
           for; it is not used for advertising or marketing, and we do not sell
@@ -261,6 +278,11 @@ export default function PrivacyPolicyPage() {
           spends you confirm by tapping Allocate or Create are saved, with the
           date from the bill or statement.
         </p>
+        <p>
+          If you ask a question about a bill or statement you have read, your
+          message and the lines on that review card are sent to Anthropic
+          (Claude) to answer it. The conversation is not stored by AlloCat.
+        </p>
       </Section>
 
       <Section id="payments" title="Premium, payments and founding members">
@@ -268,9 +290,19 @@ export default function PrivacyPolicyPage() {
           Budgeting, SMS tracking, wealth and everything else that is not AI is
           free. The AI features (chat, Voice log, Bill log and the AI-written
           insight and overspend notifications) are <strong>AlloCat
-          Premium</strong>. Premium is invite-only for now and there are no
-          payments in the app; every account gets one small free try of each AI
-          feature.
+          Premium</strong>, a monthly or yearly subscription with a set number
+          of AI credits, plus optional credit packs. Every account gets one small
+          free try of each AI feature.
+        </p>
+        <p>
+          Premium and credit packs are bought in the Android app through{" "}
+          <strong>Google Play</strong>, which handles the payment; we never see
+          your card, UPI or bank details. Purchases are processed by{" "}
+          <strong>Adapty</strong>, which receives your AlloCat account ID and
+          your purchase records from Google Play so we can confirm what you
+          bought. From Adapty we keep your plan, when it started and ends,
+          whether it renews, the credit packs you bought, and how many credits
+          you have used each month and day.
         </p>
         <p>
           For Premium we keep: whether your account is Premium, who granted it
@@ -294,7 +326,13 @@ export default function PrivacyPolicyPage() {
         <p>
           With your permission, AlloCat sends local and push notifications - for
           example, when a new transaction needs categorizing or a budget nears its
-          limit. You can disable these in your device settings at any time.
+          limit. To deliver push notifications we store a notification token for
+          each device: on Android it comes from <strong>Google Firebase Cloud
+          Messaging</strong>, and in a browser or installed web app from your
+          browser&rsquo;s push service. The token identifies the device, not
+          you, and the notification text passes through that service to reach
+          your device. You can disable notifications in your device settings at
+          any time.
         </p>
       </Section>
 
@@ -316,13 +354,18 @@ export default function PrivacyPolicyPage() {
       </Section>
 
       <Section id="children" title="Children">
-        <p>AlloCat is not directed to children under 13.</p>
+        <p>
+          AlloCat is meant for adults and is not directed to anyone under 18. We
+          do not knowingly collect data from children. If you believe a child
+          has created an account, email us and we will delete it.
+        </p>
       </Section>
 
       <Section id="changes" title="Changes">
         <p>
           We may update this policy; material changes will be reflected by the
-          &ldquo;Last updated&rdquo; date above.
+          &ldquo;Last updated&rdquo; date above. Use of AlloCat is also governed
+          by our <Link href="/legal/terms">Terms of Service</Link>.
         </p>
       </Section>
 

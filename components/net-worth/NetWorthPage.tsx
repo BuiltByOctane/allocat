@@ -91,7 +91,7 @@ export default function NetWorthPage({ data }: { data: NetWorthData }) {
 
   return (
     <>
-      <div className="card card--hero paw-watermark" role="group" aria-label="Total net worth" id="net-worth-hero">
+      <div className="card card--hero" role="group" aria-label="Total net worth" id="net-worth-hero">
         <div className="card-head">
           <span className="card-label">Total net worth</span>
           {Math.abs(change) >= 0.5 && (

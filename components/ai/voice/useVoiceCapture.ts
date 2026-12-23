@@ -12,11 +12,27 @@ import type { VoiceLanguageCode } from "@/lib/ai/voice/languages";
 
 export type { CaptureError, CaptureStatus } from "./captureController";
 
+/**
+ * No echo cancellation: nothing plays through the speaker while recording
+ * except the short cues, and on Android echo cancellation puts the audio in
+ * call mode, whose switch on and off cuts off the start and end chimes.
+ */
+const MIC_CONSTRAINTS = { echoCancellation: false, noiseSuppression: true, autoGainControl: true };
+
 async function probeMic(): Promise<void> {
-  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-    throw Object.assign(new Error("No microphone API"), { name: "NotFoundError" });
+  // An http page that is not localhost (the LAN dev-server test build) is not a
+  // secure context: the browser and the Android WebView hide mediaDevices, so
+  // no permission prompt can ever show. Say so instead of "not allowed".
+  if (typeof window !== "undefined" && window.isSecureContext === false) {
+    throw Object.assign(new Error("Microphone needs a secure (https) page"), { name: "InsecureContextError" });
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+    throw Object.assign(new Error("No microphone API"), { name: "NotSupportedError" });
+  }
+  // On Android, Capacitor's WebChromeClient turns this into the RECORD_AUDIO
+  // runtime prompt when the app does not hold it yet, and grants the page
+  // capture once it does.
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: MIC_CONSTRAINTS });
   for (const t of stream.getTracks()) t.stop();
 }
 
@@ -33,7 +49,7 @@ const deps: CaptureDeps = {
           ...(languageCode ? { languageCode } : {}),
           commitStrategy: CommitStrategy.VAD,
           vadSilenceThresholdSecs: 1,
-          microphone: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          microphone: MIC_CONSTRAINTS,
         }) as unknown as ScribeConn,
       events: RealtimeEvents,
     };

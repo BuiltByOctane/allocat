@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Fragment,
   useCallback,
@@ -45,6 +45,7 @@ import { fitFontSize } from "@/lib/utils/fitText";
 import { CategoryRing, categoryTone } from "@/components/budget/CategoryRing";
 import { BudgetHero } from "@/components/budget/BudgetHero";
 import { BudgetMonthSheet } from "@/components/budget/BudgetMonthSheet";
+import { budgetCategoryHref, budgetCycleHref, showBudgetUrl } from "@/components/budget/budgetUrl";
 import { useSyncCategoryAllocation } from "@/components/budget/useBudgetEdits";
 import { SwipeRow } from "@/components/budget/SwipeRow";
 import { useCopyPlan } from "@/components/budget/useCopyPlan";
@@ -188,8 +189,6 @@ function categoryPaint(
 }
 
 export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGate }: BudgetPageProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const haptic = useHaptic();
   const fmt = useFormatCurrency();
@@ -267,8 +266,10 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   // (periodLabel) stays for the details, since cycles may not be calendar months.
   const cycleMonth = MONTHS[defaultMonth - 1];
 
+  // Through browser history, not the router: see budgetUrl.ts (the URL may
+  // still be another tab's, and a router push waits on the server).
   function pushPeriod(month: number, year: number) {
-    router.push(`?month=${month}&year=${year}`);
+    showBudgetUrl(budgetCycleHref(month, year));
   }
 
   // ─── Creating a plan for an empty cycle ────────────────────────────────────
@@ -485,7 +486,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
 
   const categoryParam = searchParams.get("category");
   // The tapped card is selected at once; the URL (?category=) follows a beat
-  // later via router.replace. Waiting for it delayed the selection animation.
+  // later via history.replaceState. Waiting for it delayed the selection animation.
   // Any URL change (the catch-up, or back/forward) hands control back to it.
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [seenParam, setSeenParam] = useState(categoryParam);
@@ -503,9 +504,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   function selectCategory(id: string) {
     haptic.selection();
     setPickedId(id);
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("category", id);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    showBudgetUrl(budgetCategoryHref(searchParams.toString(), id), "replace");
   }
 
   // ─── Edit mode ─────────────────────────────────────────────────────────────

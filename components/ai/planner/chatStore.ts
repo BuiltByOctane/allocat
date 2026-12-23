@@ -2,6 +2,7 @@
 
 import { getDB, type AiChatRow } from "@/lib/db";
 import type { CardState, ChangeCard } from "@/lib/ai/planner/changes";
+import type { ChatUpload } from "@/lib/ai/bill/summary";
 import { inThread, newThreadId, threadRows, type PlannerThread } from "./threads";
 
 /**
@@ -30,6 +31,11 @@ export async function updateCardState(id: string, state: CardState): Promise<voi
 /** The card as the user edited it in the review sheet, before applying. */
 export async function updateCard(id: string, card: ChangeCard): Promise<void> {
   await getDB().ai_chat.update(id, { card });
+}
+
+/** A sent bill or statement once it has been read (or failed). */
+export async function updateUpload(id: string, upload: ChatUpload): Promise<void> {
+  await getDB().ai_chat.update(id, { upload });
 }
 
 /** Deletes this thread's old conversation (the other thread stays) and returns a new id. */

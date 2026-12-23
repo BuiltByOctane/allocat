@@ -262,7 +262,7 @@ function ItemContent({
       </div>
 
       <section className="section">
-        <div className={`card card--hero paw-watermark${over ? " is-over" : ""}`} role="group" aria-label="Budget for this item">
+        <div className={`card card--hero${over ? " is-over" : ""}`} role="group" aria-label="Budget for this item">
           <div className="card-head">
             <span className="card-label">{over ? "Over budget" : "Left"}</span>
             <span className="chip chip--neutral">{category.name}</span>

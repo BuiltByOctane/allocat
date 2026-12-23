@@ -2,17 +2,17 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import type { AiAccess } from "@/lib/ai/access";
+import type { PremiumState } from "@/lib/ai/access";
 
 export const AI_ACCESS_KEY = ["ai-access"] as const;
 
-async function fetchAccess(): Promise<AiAccess> {
+async function fetchAccess(): Promise<PremiumState> {
   const res = await fetch("/api/ai/access", { cache: "no-store" });
   if (!res.ok) throw new Error(`access ${res.status}`);
-  return (await res.json()) as AiAccess;
+  return (await res.json()) as PremiumState;
 }
 
-/** AI Premium state and free tries; refetched on focus and after any AI request. */
+/** Premium state, credits and free tries; refetched on focus and after any AI request. */
 export function useAiAccess() {
   return useQuery({ queryKey: AI_ACCESS_KEY, queryFn: fetchAccess, staleTime: 30_000, refetchOnWindowFocus: true });
 }

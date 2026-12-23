@@ -72,8 +72,8 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     // Yield off the interaction path. On a long-background resume the user often
     // taps the bottom nav the instant the app foregrounds; running the heavy
     // 15-table hydrate + a query refetch synchronously here starves the
-    // low-priority router transition that drives the native pager, so the page
-    // slide stalls for seconds even though the nav pill (optimistic state) moves.
+    // tab switch and its low-priority router transition, so the page stalls
+    // for seconds even though the nav pill (optimistic state) moves.
     // Deferring to idle lets the pending navigation commit first.
     const runRefresh = async () => {
       try {

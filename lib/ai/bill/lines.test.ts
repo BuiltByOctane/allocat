@@ -31,6 +31,23 @@ function parse(lines: unknown[], over: Record<string, unknown> = {}) {
 }
 
 describe("validateParse", () => {
+  it("keeps a printed quantity and unit price, and nulls anything odd", () => {
+    const out = parse([
+      line({ quantity: 3, unitPrice: 20, amount: 63 }),
+      line({ quantity: 1.5, unitPrice: 79.999, amount: 126 }),
+      line({ quantity: 0, unitPrice: -2, amount: 10 }),
+      line({ quantity: "2", unitPrice: null, amount: 11 }),
+      line({ amount: 12 }),
+    ]);
+    expect(out.lines.map((l) => [l.quantity, l.unitPrice])).toEqual([
+      [3, 20],
+      [1.5, 80],
+      [null, null],
+      [null, null],
+      [null, null],
+    ]);
+  });
+
   it("drops non-positive, non-finite and non-number amounts", () => {
     const out = parse([
       line({ amount: 0 }),

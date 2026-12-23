@@ -27,6 +27,8 @@ import {
 import { scheduleWeeklyRecap } from "@/lib/sms/recap";
 import { SmsReader } from "@/lib/native/SmsReader";
 import { APP_VERSION, FeedbackSheet } from "@/components/feedback/FeedbackSheet";
+import { PremiumSheet } from "@/components/ai/premium/PremiumSheet";
+import { useAiAccess } from "@/components/ai/premium/useAiAccess";
 import { track } from "@/lib/analytics/client";
 import { IOS_SETUP_HREF, useIosShortcut } from "@/lib/shortcut/useIosShortcut";
 import { usePendingSms } from "@/lib/hooks/useSmsTransactions";
@@ -110,6 +112,12 @@ export default function ProfilePage() {
           </span>
           <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
         </button>
+      </Section>
+
+      <Section>
+        <List>
+          <PremiumRow />
+        </List>
       </Section>
 
       <Section>
@@ -212,6 +220,7 @@ export default function ProfilePage() {
         <Caption>Legal</Caption>
         <List>
           <Row href="/legal/privacy-policy" icon="solar:shield-check-bold" tone="gray" title="Privacy policy" chevron />
+          <Row href="/legal/terms" icon="solar:document-text-bold" tone="gray" title="Terms of service" chevron />
           <Row
             href="/legal/delete-account"
             icon="solar:document-bold"
@@ -325,6 +334,27 @@ function AppearanceRow() {
         track("theme_changed", { theme: value });
       }}
     />
+  );
+}
+
+/** AlloCat Premium: credits left for a Premium account, else the way in. */
+function PremiumRow() {
+  const { data } = useAiAccess();
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const [open, setOpen] = useState(false);
+  const credits = mounted ? data?.credits : null;
+  return (
+    <>
+      <Row
+        icon="solar:stars-bold"
+        tone="purple"
+        title="AlloCat Premium"
+        value={credits ? `${credits.monthlyLeft + credits.pack} credits left` : undefined}
+        onClick={() => setOpen(true)}
+        chevron
+      />
+      <PremiumSheet open={open} onOpenChange={setOpen} />
+    </>
   );
 }
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signup } from "@/lib/actions/auth";
 import { useHaptic } from "@/lib/hooks/useHaptic";
-import { setPendingVerifyEmail } from "@/lib/auth/pendingVerify";
+import { setPendingVerify } from "@/lib/auth/pendingVerify";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import {
   AuthShell,
@@ -39,8 +39,8 @@ export default function SignupPage() {
       showError(res.error);
       setIsPending(false);
     } else if (res && "verifyEmail" in res) {
-      // Address not confirmed yet: no session, so the code page takes over.
-      setPendingVerifyEmail(res.verifyEmail);
+      // Code emailed, nobody signed in yet: the code page takes over.
+      setPendingVerify(res.verifyEmail, String(formData.get("password") ?? ""));
       router.push("/auth/verify");
     } else {
       haptic.success();

@@ -8,6 +8,7 @@
  * a config system: keep the list short and the semantics boolean-obvious.
  *
  * Defaults are "everything on", so a missing or corrupt row can never dark the app.
+ * The one exception is billing_enabled: nothing is sold until it is switched on.
  */
 export interface AppFlags {
   ai_enabled: boolean;
@@ -22,6 +23,8 @@ export interface AppFlags {
   bill_enabled: boolean;
   /** AI Planner chat (Claude with read tools and change cards). Kill switch - defaults on. */
   planner_enabled: boolean;
+  /** Selling Premium and credit packs in the Android app. Off (default) shows "Request access" instead. */
+  billing_enabled: boolean;
 }
 
 export const DEFAULT_FLAGS: AppFlags = {
@@ -32,6 +35,7 @@ export const DEFAULT_FLAGS: AppFlags = {
   voice_enabled: true,
   bill_enabled: true,
   planner_enabled: true,
+  billing_enabled: false,
 };
 
 export const FLAG_KEYS = Object.keys(DEFAULT_FLAGS) as Array<keyof AppFlags>;

@@ -95,7 +95,7 @@ export default function GoalsPage() {
 
   return (
     <>
-      <div className="card card--hero paw-watermark" role="group" aria-label="Saved toward goals" id="goals-hero">
+      <div className="card card--hero" role="group" aria-label="Saved toward goals" id="goals-hero">
         <div className="card-head">
           <span className="card-label">Saved toward goals</span>
           <span className="chip chip--positive">Counted in net worth</span>

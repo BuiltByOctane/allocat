@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 /**
  * Unit tests for the reverse-spend primitives (the riskiest part of SMS autolog
  * delete/unallocate). The repo has no fake-indexeddb / supabase test infra, so

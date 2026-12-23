@@ -14,7 +14,7 @@ import { CurrencyProvider } from "@/lib/providers/CurrencyProvider";
 import { CarryController } from "@/components/budget/CarryController";
 import { BudgetReminderController } from "@/components/budget/BudgetReminderController";
 import { PullToRefresh } from "@/components/PullToRefresh";
-import { PagerGate } from "@/components/pager/PagerGate";
+import { TabHost } from "@/components/nav/TabHost";
 
 export default async function AppLayout({
   children,
@@ -34,7 +34,7 @@ export default async function AppLayout({
             page content behind it. Desktop keeps its own h-screen scroller. */}
         <main className="flex-1 no-scrollbar md:h-screen md:overflow-y-auto w-full relative">
           <PullToRefresh>
-            <PagerGate>{children}</PagerGate>
+            <TabHost>{children}</TabHost>
           </PullToRefresh>
         </main>
         <InstallPrompt />

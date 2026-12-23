@@ -9,7 +9,7 @@ import { recordAiCost, requireAi } from "@/lib/server/aiAccess";
  * realtime speech to text so the browser can stream the mic straight to
  * ElevenLabs without ever holding the API key. No daily limit (product
  * decision); the burst limiter and the 120 s token cap keep cost bounded.
- * Premium only: a free account's one try is this recording (ref = the new
+ * Premium spends a credit; a free account's one try is this recording (ref = the new
  * session id, so its parses don't count again).
  */
 export const runtime = "nodejs";
@@ -42,20 +42,24 @@ export async function POST() {
   const sessionId = openVoiceSession(user.id);
   const access = await requireAi("voice", { ref: sessionId });
   if (!access.ok) return access.response;
+  const failed = async () => {
+    await access.refund();
+    return Response.json({ error: "provider" }, { status: 502 });
+  };
 
   try {
     const res = await fetch(TOKEN_URL, { method: "POST", headers: { "xi-api-key": key } });
     if (!res.ok) {
       console.error("[voice/session] token failed", res.status);
-      return Response.json({ error: "provider" }, { status: 502 });
+      return failed();
     }
     const data = (await res.json()) as { token?: unknown };
-    if (typeof data.token !== "string" || !data.token) return Response.json({ error: "provider" }, { status: 502 });
+    if (typeof data.token !== "string" || !data.token) return failed();
     // ElevenLabs bills by audio time; the recording stops at MAX_SECONDS.
     void recordAiCost(user.id, "voice", "elevenlabs-scribe", null, MAX_SECONDS);
     return Response.json({ token: data.token, sessionId, maxSeconds: MAX_SECONDS });
   } catch (error) {
     console.error("[voice/session] token error", error instanceof Error ? error.message : error);
-    return Response.json({ error: "provider" }, { status: 502 });
+    return failed();
   }
 }

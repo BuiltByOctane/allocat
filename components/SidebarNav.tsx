@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { navItems, hrefForPath } from "@/lib/nav/navItems";
+import { announceTabTap, usePendingTab } from "@/lib/nav/pendingTab";
 import { Icon } from "@/components/ui/Icon";
 import { BrandLockup } from "@/components/brand/Brand";
 
@@ -19,7 +20,7 @@ const subscribeHint = (cb: () => void) => {
 /** Desktop (md+) navigation: a glass sidebar in the v2 kit style. */
 export default function SidebarNav() {
   const pathname = usePathname();
-  const activeHref = hrefForPath(pathname);
+  const activeHref = usePendingTab() ?? hrefForPath(pathname);
   const haptic = useHaptic();
   const router = useRouter();
   const showMobileHint = useSyncExternalStore(subscribeHint, readHintVisible, () => false);
@@ -46,7 +47,10 @@ export default function SidebarNav() {
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => haptic.light()}
+              onClick={(e) => {
+                announceTabTap(e, item.href, pathname);
+                haptic.light();
+              }}
               aria-current={isActive ? "page" : undefined}
               className={`sidebar-link${isActive ? " is-active" : ""}`}
             >

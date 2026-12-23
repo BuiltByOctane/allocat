@@ -38,6 +38,10 @@ export interface BillLine {
   category: VoiceCategory;
   newItemName: string | null;
   kind: LineKind;
+  /** How many were bought, as printed on a bill (null when not shown, and on statements). */
+  quantity?: number | null;
+  /** Price of one, as printed (before tax and charges are folded into amount). */
+  unitPrice?: number | null;
 }
 
 export interface BillParse {
@@ -80,11 +84,13 @@ export const BILL_SCHEMA: Record<string, unknown> = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["date", "description", "amount", "candidateId", "category", "newItemName", "kind"],
+        required: ["date", "description", "amount", "quantity", "unitPrice", "candidateId", "category", "newItemName", "kind"],
         properties: {
           date: { type: ["string", "null"] },
           description: { type: "string" },
           amount: { type: "number" },
+          quantity: { type: ["number", "null"] },
+          unitPrice: { type: ["number", "null"] },
           candidateId: { type: ["string", "null"] },
           category: { type: "string", enum: CATEGORIES },
           newItemName: { type: ["string", "null"] },
@@ -106,6 +112,13 @@ function lineKey(date: string | null, description: string, amount: number): stri
   let hash = 5381;
   for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
   return `b${(hash >>> 0).toString(36)}`;
+}
+
+/** A positive number below max, rounded; anything else is null. */
+function positive(raw: unknown, max: number, decimals: number): number | null {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0 || raw > max) return null;
+  const f = 10 ** decimals;
+  return Math.round(raw * f) / f;
 }
 
 export function validateParse(raw: unknown, candidates: BillCandidate[]): BillParse {
@@ -139,6 +152,8 @@ export function validateParse(raw: unknown, candidates: BillCandidate[]): BillPa
       category: CATEGORIES.includes(e.category as VoiceCategory) ? (e.category as VoiceCategory) : "Other",
       newItemName,
       kind: KINDS.includes(e.kind as LineKind) ? (e.kind as LineKind) : "spend",
+      quantity: positive(e.quantity, 10000, 3),
+      unitPrice: positive(e.unitPrice, 1e8, 2),
     });
   }
   return { docType, merchant, lines };
@@ -155,20 +170,22 @@ export function buildBillSystemPrompt(currency: string, today: string): string {
     "- One line per purchased item. kind is always spend.",
     "- Fold tax, service charge, delivery fee and tip into the item lines in proportion, and apply discounts the same way, so the lines add up exactly to the amount paid.",
     "- Every line takes the bill date. merchant is the store name.",
+    "- quantity and unitPrice: as printed for the item (3 and 20 for \"Chapati 3 x 20\"), null when the bill does not show them. amount stays the line's share of the amount paid.",
     "",
     "Statements:",
     "- One line per debit (money going out). Never return credits.",
     "- kind: spend (shops, UPI to a merchant or a person, bill payments), cash (ATM withdrawal), investment (SIP, mutual fund, stocks), loan (EMI, loan repayment), card_bill (credit card bill payment), self_transfer (to the person's own account), reversed (a debit that a credit in the same statement refunds, like a failed UPI payment).",
     "- Use credits only to spot reversed debits.",
     "- Ignore opening and closing balances and the running balance column.",
-    "- merchant is the bank name if shown.",
+    "- merchant is the bank name if shown. quantity and unitPrice are null.",
     "",
     "Every line:",
     "- date: YYYY-MM-DD, or null if it cannot be read. Indian statements usually write dates day first.",
     '- Read Indian number formats: "1,23,456.00" is 123456, lakh is 100,000, crore is 10,000,000.',
     "- description: short and plain, in English, Title Case (\"Swiggy\", \"Milk\", \"Uber Ride\").",
     "- candidateId: the id of the budget item it clearly belongs to, only from the list given. If none clearly fits, null.",
-    "- When candidateId is null, newItemName is a short name for a new budget item; otherwise null.",
+    "- When candidateId is null, newItemName is a short name for a new budget item; otherwise null. It names a kind of spending (\"Dining Out\", \"Groceries\"), never a product or dish.",
+    "- Lines of one bill that are the same kind of spending get the same candidateId, or the same newItemName: a restaurant bill's dishes all go to one item.",
     "- category: Needs, Wants, Savings or Other. Use the matched item's category when there is one; otherwise your best guess.",
     "- Never invent lines or amounts.",
     "",

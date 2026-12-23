@@ -7,13 +7,17 @@ import { NOTIF_EVENT } from "@/lib/notify/history";
 
 export const NOTIFICATIONS_KEY = ["notifications"] as const;
 
+/** Broadcasts are the only thing the inbox shows ("other" = older broadcast rows). */
+const isBroadcast = (n: NotificationRow) => n.kind === "broadcast" || n.kind === "other";
+
 /** Newest-first read of the device-local notification inbox. */
 export async function getNotificationsFromIDB(): Promise<NotificationRow[]> {
   const db = getDB();
   const rows = await db.notifications.orderBy("createdAt").reverse().toArray();
   // Rows left by the removed What's new feature point at a deleted route; hide
   // them until the inbox TTL prunes them.
-  return rows.filter((n) => !n.id.startsWith("whats-new:"));
+  // App alerts recorded by older builds are hidden the same way.
+  return rows.filter((n) => isBroadcast(n) && !n.id.startsWith("whats-new:"));
 }
 
 /**

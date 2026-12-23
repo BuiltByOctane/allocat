@@ -183,8 +183,7 @@ export async function loadOwned(ctx: Omit<ReadCtx, "owned">): Promise<OwnedData>
       .eq("is_goal", true)
       .is("achieved_at", null),
   ]);
-  await remember(ctx, owned, current);
-  await remember(ctx, owned, next);
+  await Promise.all([remember(ctx, owned, current), remember(ctx, owned, next)]);
   if (current.budgetId) owned.cycleOffsets[0] = current.budgetId;
   if (next.budgetId) owned.cycleOffsets[1] = next.budgetId;
   for (const g of goals.data ?? []) owned.goals[g.id] = { name: g.name, target: Number(g.target_amount) || 0 };

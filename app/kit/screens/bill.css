@@ -191,8 +191,8 @@
   color: var(--danger);
 }
 
-/* Composer: two attach buttons, no text field. */
-.chat-screen.is-bill .composer-add {
+/* Composer attach buttons: Bill log has a paperclip and a camera, Chat a paperclip. */
+.chat-screen .composer-add {
   display: inline-grid;
   place-items: center;
   width: 44px;
@@ -200,11 +200,6 @@
   font-size: 21px;
 }
 
-.bill-composer-hint {
-  margin-left: 4px;
-  font-size: 15px;
-  color: var(--muted);
-}
 
 /* Review card: full width inside an incoming group. */
 .bill-card-group {
@@ -359,4 +354,111 @@
   font-weight: 600;
   color: var(--danger);
 }
+}
+
+/* Ungroup under an opened row. */
+.bill-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 16px 12px;
+}
+
+/* A split row's item: blue with a pencil, like an editable amount. */
+.bill-row-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--link);
+}
+
+/* Edit payment: an amount that cannot change, shown like a field. */
+.bill-edit-static {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+/* A past bill: which budget it goes to, asked before the rows. */
+.bill-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--fill-subtle);
+}
+
+.bill-ask-text {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.bill-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bill-chosen {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bill-chosen-change {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--link);
+  cursor: pointer;
+}
+
+/* Bill log chat: a reply and the card changes it made. */
+.bill-chat-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bill-chat-done {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.bill-chat-done li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.bill-chat-done .ic {
+  flex: none;
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--positive-text);
+}
+
+/* Keep the bottom margin of what sits under a row (category picker, payments,
+   Ungroup) inside the row, so the list's panel gets the space, not the card. */
+.bill-row {
+  display: flow-root;
+}
+
+/* One option per category the budget has (often three), full width. */
+.bill-row .type-selector {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }

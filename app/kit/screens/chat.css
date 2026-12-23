@@ -659,6 +659,11 @@
   transition: transform 0.2s var(--ease-out), background-color 0.2s ease, color 0.2s ease;
 }
 
+/* The paper plane is a duotone icon: one solid shape on the send button. */
+.composer-send svg [opacity] {
+  opacity: 1;
+}
+
 .composer-send:active {
   transform: scale(0.9);
 }
@@ -712,4 +717,16 @@
    Unlayered next to .tab-bar on purpose: a layered rule would lose to it. */
 html:has(.ai-mode:not([hidden]) .chat-screen) .tab-bar {
   display: none;
+}
+
+/* "Try again" inside an AI error bubble: an inline link. */
+.chat-retry {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--link);
+  cursor: pointer;
 }

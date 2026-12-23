@@ -159,25 +159,6 @@ export default async function AdminUserDetailPage({
           </div>
         </section>
       )}
-
-      <section>
-        <h3 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Recent activity</h3>
-        {detail.recent_activity.length === 0 ? (
-          <p className="text-[13px] leading-[18px] text-muted-foreground">No logged activity.</p>
-        ) : (
-          <div className="card p-0 divide-y divide-border">
-            {detail.recent_activity.map((a, i) => (
-              <div key={`${a.created_at}-${i}`} className="flex justify-between gap-4 px-4 py-2.5">
-                <div className="min-w-0">
-                  <div className="text-[13px] leading-[18px] font-semibold truncate">{a.title}</div>
-                  <div className="text-[13px] leading-[18px] text-muted-foreground font-mono">{a.action_type}</div>
-                </div>
-                <div className="text-[13px] leading-[18px] text-muted-foreground whitespace-nowrap">{ago(a.created_at)}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

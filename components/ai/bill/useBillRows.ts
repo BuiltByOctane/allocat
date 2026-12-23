@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useReducer, useRef } from "react";
+import { useCallback, useReducer, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEnqueue } from "@/lib/hooks/useSync";
 import { invalidateAfterSpend } from "@/lib/hooks/useDashboard";
@@ -14,6 +14,13 @@ import { billRowsReducer, stateOf, type GroupState } from "./billRows";
 import { writePlan } from "./writePlan";
 import { loadLedger } from "./billContext";
 
+export interface MadeItem {
+  budgetId: string;
+  id: string;
+  name: string;
+  categoryName: string;
+}
+
 /**
  * Bill log row actions. Allocate writes through the offline-first spend path
  * with each line's own date (see writePlan: a bill's rows share the card's
@@ -24,6 +31,8 @@ import { loadLedger } from "./billContext";
  */
 export function useBillRows() {
   const [rows, dispatch] = useReducer(billRowsReducer, {});
+  /** Items Create made on this screen, so a split row can be moved onto one too. */
+  const [madeItems, setMadeItems] = useState<MadeItem[]>([]);
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
   const inFlight = useRef(new Set<string>());
@@ -38,6 +47,9 @@ export function useBillRows() {
   const haptic = useHaptic();
 
   const stateOfKey = useCallback((key: string): GroupState => stateOf(rows, key), [rows]);
+
+  /** A row moved to another item forgets the new item it was set to make. */
+  const retarget = useCallback((key: string) => dispatch({ type: "retarget", key }), []);
 
   const setCategory = useCallback(
     (key: string, categoryId: string) => dispatch({ type: "category", key, categoryId }),
@@ -74,6 +86,13 @@ export function useBillRows() {
           });
           itemId = created.id;
           dispatch({ type: "created", key, itemId });
+          const made: MadeItem = {
+            budgetId: group.budgetId,
+            id: created.id,
+            name: group.name,
+            categoryName: group.lines[0]?.cycle?.categories.find((c) => c.id === createIn)?.name ?? group.category,
+          };
+          setMadeItems((list) => [...list, made]);
         }
         let cardGroup = cardGroups.current.get(cardId);
         if (!cardGroup) {
@@ -113,10 +132,13 @@ export function useBillRows() {
     [addItem, categorize, categoryFor, enqueue, haptic],
   );
 
+  /** True when the row was written (a new item with no category picked is not). */
   const allocate = useCallback(
-    async (cardId: string, card: BillCard, group: BillGroup) => {
-      if (await allocateOne(cardId, card, group)) haptic.success();
+    async (cardId: string, card: BillCard, group: BillGroup): Promise<boolean> => {
+      const ok = await allocateOne(cardId, card, group);
+      if (ok) haptic.success();
       invalidateAfterSpend(qc);
+      return ok;
     },
     [allocateOne, haptic, qc],
   );
@@ -151,5 +173,5 @@ export function useBillRows() {
     [deleteTxn, haptic, qc, unallocate],
   );
 
-  return { stateOf: stateOfKey, categoryFor, allocate, allocateAll, undo, setCategory };
+  return { stateOf: stateOfKey, categoryFor, allocate, allocateAll, undo, setCategory, retarget, madeItems };
 }

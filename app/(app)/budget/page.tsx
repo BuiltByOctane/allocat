@@ -2,9 +2,10 @@
 
 import { Suspense, useEffect } from "react";
 import { Empty, Page } from "@/components/kit";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import BudgetPage, { type BudgetCreateIntent } from "@/components/budget/BudgetPage";
 import { useStartDayGate } from "@/components/budget/useStartDayGate";
+import { budgetCycleHref, showBudgetUrl } from "@/components/budget/budgetUrl";
 import { useBudgetData } from "@/lib/hooks/useBudget";
 import { useCurrentPeriod } from "@/lib/hooks/useCurrentPeriod";
 import { useSync } from "@/lib/hooks/useSync";
@@ -45,7 +46,6 @@ function BudgetSkeleton() {
 function BudgetContent() {
   const searchParams = useSearchParams();
 
-  const router = useRouter();
   const { isHydrated } = useSync();
   // Held here, not in BudgetPage: picking a start day can change the current
   // label, which shows the skeleton and re-mounts BudgetPage - the picker and
@@ -73,12 +73,12 @@ function BudgetContent() {
       if (cancelled) return;
       const range = rangeForLabel({ month: selectedMonth, year: selectedYear }, budgets, startDay);
       const cover = findCoveringBudget(range, budgets);
-      if (cover) router.replace(`/budget?month=${cover.month}&year=${cover.year}`);
+      if (cover) showBudgetUrl(budgetCycleHref(cover.month, cover.year), "replace");
     })();
     return () => {
       cancelled = true;
     };
-  }, [hasParams, isHydrated, selectedMonth, selectedYear, router]);
+  }, [hasParams, isHydrated, selectedMonth, selectedYear]);
 
   const waitForPeriod = !hasParams && periodLoading;
   const { data, isLoading, isError, refetch } = useBudgetData(selectedMonth, selectedYear, {

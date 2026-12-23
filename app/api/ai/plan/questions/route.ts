@@ -1,3 +1,4 @@
+import { CREDIT_COST } from "@/lib/premium/plans";
 import type Anthropic from "@anthropic-ai/sdk";
 import { createClient, getAuthedUser } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/server/rateLimit";
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
   if (body.token && takePlanUse(body.token, user.id)) token = body.token;
   else {
     token = openPlan(user.id);
-    const access = await requireAi("chat", { ref: token });
+    const access = await requireAi("chat", { ref: token, cost: CREDIT_COST.plan });
     if (!access.ok) return access.response;
   }
 

@@ -1,0 +1,82 @@
+/* AlloCat Premium sheet: plans, credits and packs (components/ai/premium). */
+.premium-plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+.premium-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 124px;
+  padding: 14px;
+  border-radius: var(--r-list);
+  background: var(--sheet-group-bg);
+  box-shadow: inset 0 0 0 1px var(--surface-border);
+  cursor: pointer;
+}
+.premium-plan:has(input:checked) {
+  background: var(--brand-tint);
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.premium-plan:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.premium-plan-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.premium-plan-price {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
+}
+.premium-plan-terms {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.premium-plan--loading {
+  opacity: 0.5;
+  cursor: default;
+}
+.premium-credits {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+.premium-credits-left {
+  font-size: 15px;
+  color: var(--muted);
+}
+.premium-credits-left b {
+  font-size: 28px;
+  line-height: 32px;
+  color: var(--text);
+}
+.premium-note {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.premium-note a {
+  color: var(--link);
+  white-space: nowrap;
+}
+.premium-sheet > .premium-note {
+  margin-top: 12px;
+  text-align: center;
+}
+.premium-sheet > .callout {
+  margin-top: 12px;
+}
+.premium-error {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--danger);
+}
+.premium-sheet .section-caption {
+  margin-top: 20px;
+}

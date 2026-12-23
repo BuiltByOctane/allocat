@@ -19,15 +19,16 @@ vi.mock("@anthropic-ai/sdk", () => {
 });
 
 const access = { ok: true, premium: true };
-const requireAi = vi.fn(async () =>
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const requireAi = vi.fn(async (..._args: unknown[]) =>
   !user
     ? { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) }
     : access.ok
-      ? { ok: true, premium: access.premium, userId: user.id }
+      ? { ok: true, premium: access.premium, userId: user.id, refund: async () => {} }
       : { ok: false, response: Response.json({ error: "premium_required", feature: "bill" }, { status: 402 }) },
 );
 vi.mock("@/lib/server/aiAccess", () => ({
-  requireAi: () => requireAi(),
+  requireAi: (...a: unknown[]) => requireAi(...a),
   recordAiCost: async () => {},
 }));
 let tokenValid = false;
@@ -146,6 +147,15 @@ describe("POST /api/ai/bill/parse", () => {
   it("Premium reads need no document token", async () => {
     const res = await POST(req(textBody));
     expect((await res.json()).docToken).toBeUndefined();
+  });
+
+  it("a bill costs 2 credits and a long statement 15, which keeps its token for later chunks", async () => {
+    let res = await POST(req(textBody));
+    expect(requireAi).toHaveBeenLastCalledWith("bill", { cost: 2 });
+    expect((await res.json()).docToken).toBeUndefined();
+    res = await POST(req({ ...textBody, text: "x".repeat(5000) }));
+    expect(requireAi).toHaveBeenLastCalledWith("bill", { cost: 15 });
+    expect((await res.json()).docToken).toBe("doc-1");
   });
 
   it("a free try returns a document token for the later chunks", async () => {

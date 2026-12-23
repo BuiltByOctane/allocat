@@ -49,4 +49,21 @@ describe("billRowsReducer", () => {
     const s2 = billRowsReducer(s1, { type: "failed", key: "k" });
     expect(stateOf(s2, "k")).toMatchObject({ state: "idle", createdItemId: "item9" });
   });
+
+  it("forgets the new-item choices of an idle row moved to another item", () => {
+    const s1 = billRowsReducer(billRowsReducer(empty, { type: "category", key: "k", categoryId: "cat1" }), {
+      type: "created",
+      key: "k",
+      itemId: "item9",
+    });
+    const s2 = billRowsReducer(s1, { type: "retarget", key: "k" });
+    expect(stateOf(s2, "k")).toMatchObject({ state: "idle", createCategoryId: null, createdItemId: null });
+  });
+
+  it("never retargets a row that is pending or allocated", () => {
+    const pending = billRowsReducer(empty, { type: "pending", key: "k" });
+    expect(billRowsReducer(pending, { type: "retarget", key: "k" })).toBe(pending);
+    const allocated = billRowsReducer(pending, { type: "allocated", key: "k", txnIds: ["t"], smsIds: [] });
+    expect(billRowsReducer(allocated, { type: "retarget", key: "k" })).toBe(allocated);
+  });
 });

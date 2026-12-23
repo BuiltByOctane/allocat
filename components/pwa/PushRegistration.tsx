@@ -52,7 +52,7 @@ type RemoteNotification = {
   data?: Record<string, unknown>;
 };
 
-/** Store a received admin broadcast in the same local inbox as app alerts. */
+/** Store a received admin broadcast in the local inbox (the Notifications section). */
 async function recordBroadcast(notification: RemoteNotification): Promise<void> {
   const data = notification.data ?? {};
   if (data.inbox !== "broadcast") return;
@@ -76,7 +76,7 @@ async function recordBroadcast(notification: RemoteNotification): Promise<void> 
 
   await recordNotification({
     ...(messageId ? { id: `fcm:${messageId}` } : {}),
-    kind: "other",
+    kind: "broadcast",
     title,
     body,
     url,

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { aiModel, claude } from "@/lib/server/claude";
 import { recordAiCost, requireAi } from "@/lib/server/aiAccess";
 import { openBillDoc, takeBillDocRead } from "@/lib/server/billDocs";
+import { billCost, CREDIT_COST } from "@/lib/premium/plans";
 import { getAuthedUser } from "@/lib/supabase/server";
 import { getServerFlags } from "@/lib/config/serverFlags";
 import { rateLimit } from "@/lib/server/rateLimit";
@@ -87,19 +88,20 @@ export async function POST(request: Request) {
     return Response.json({ error: "busy" }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
   }
 
-  // Premium, or this document's free-try token, or spend the try now (one
-  // document: the token returned below covers its later chunks).
+  // This document's token, or spend credits (or the free try) now. The token
+  // returned below covers a statement's later chunks and a retry after a
+  // failed read; a Premium bill read in one go needs none.
   let docToken: string | undefined;
+  let keepToken = false;
   if (!(body.docToken && takeBillDocRead(body.docToken, user.id))) {
-    const access = await requireAi("bill");
+    const access = await requireAi("bill", { cost: billCost(body.text) });
     if (!access.ok) return access.response;
-    if (!access.premium) {
-      docToken = openBillDoc(user.id);
-      takeBillDocRead(docToken, user.id);
-    }
+    docToken = openBillDoc(user.id);
+    takeBillDocRead(docToken, user.id);
+    keepToken = !access.premium || billCost(body.text) === CREDIT_COST.statement;
   }
 
-  // A failed read keeps the free try's token, so the retry isn't refused.
+  // A failed read hands the token back, so the retry costs nothing.
   const failed = (error: "model" | "too_long") =>
     Response.json(docToken ? { error, docToken } : { error }, { status: 502 });
 
@@ -128,7 +130,7 @@ export async function POST(request: Request) {
     const text = response.content.find((b) => b.type === "text");
     if (!text || text.type !== "text") return failed("model");
     const parse = validateParse(JSON.parse(text.text), body.candidates);
-    return Response.json(docToken ? { parse, docToken } : { parse });
+    return Response.json(docToken && keepToken ? { parse, docToken } : { parse });
   } catch (error) {
     if (error instanceof Anthropic.APIError) console.error("[bill/parse] model error", error.status);
     else console.error("[bill/parse] failed", error instanceof Error ? error.message : error);

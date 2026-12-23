@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hrefForPath, navItems, PAGER_TABS, PROFILE_OWNED } from "./navItems";
+import { hrefForPath, isTabRoot, navItems, PROFILE_OWNED } from "./navItems";
 
 describe("hrefForPath", () => {
   it("resolves primary tabs and their sub-routes", () => {
@@ -34,8 +34,14 @@ describe("hrefForPath", () => {
     }
   });
 
-  it("puts the AI tab in the middle and keeps it out of the swipe pager", () => {
+  it("puts the AI tab in the middle", () => {
     expect(navItems.map((i) => i.href)).toEqual(["/dashboard", "/budget", "/chat", "/wealth", "/profile"]);
-    expect(PAGER_TABS.map((i) => i.href)).toEqual(["/dashboard", "/budget", "/wealth", "/profile"]);
+  });
+
+  it("treats only the five tab screens as tab roots", () => {
+    for (const item of navItems) expect(isTabRoot(item.href)).toBe(true);
+    for (const r of ["/budget/item/1", "/wealth/asset/1", "/sms", "/profile/edit"]) {
+      expect(isTabRoot(r)).toBe(false);
+    }
   });
 });

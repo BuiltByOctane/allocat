@@ -12,7 +12,7 @@ const access = { ok: true };
 const requireAi = vi.fn(async (...args: unknown[]) => {
   void args;
   return access.ok
-    ? { ok: true, premium: true, userId: "u1" }
+    ? { ok: true, premium: true, userId: "u1", refund: async () => {} }
     : { ok: false, response: Response.json({ error: "premium_required", feature: "chat" }, { status: 402 }) };
 });
 const recordAiCost = vi.fn(async () => {});
@@ -83,7 +83,7 @@ describe("POST /api/ai/plan/questions", () => {
     const res = await POST(req(body));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ token: "plan-1", questions: [{ id: "q1", kind: "choice" }, { id: "q2", kind: "amount" }] });
-    expect(requireAi).toHaveBeenCalledWith("chat", { ref: "plan-1" });
+    expect(requireAi).toHaveBeenCalledWith("chat", { ref: "plan-1", cost: 6 });
     expect(recordAiCost).toHaveBeenCalled();
   });
 

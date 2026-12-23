@@ -64,4 +64,18 @@ describe("toModelMessages", () => {
     ]);
     expect(out[0].text).toMatch(/^\[Card: Gym, applied, edited by the user/);
   });
+
+  it("sends a read upload as its note and leaves out one still reading or failed", () => {
+    const upload = (status: "reading" | "done" | "failed", note: string | null) => ({ name: "s.csv", kind: "csv" as const, size: 10, status, note });
+    const out = toModelMessages([
+      row(0, { text: "", upload: upload("done", "[I uploaded a bank statement.]") }),
+      row(2, { text: "", upload: upload("reading", null) }),
+      row(4, { text: "", upload: upload("failed", null) }),
+      row(6, { text: "which is biggest?" }),
+    ]);
+    expect(out).toEqual([
+      { role: "user", text: "[I uploaded a bank statement.]" },
+      { role: "user", text: "which is biggest?" },
+    ]);
+  });
 });

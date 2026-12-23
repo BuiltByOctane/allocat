@@ -782,6 +782,18 @@ export type Database = {
         }
         Relationships: []
       }
+      premium_subscriptions: {
+        Row: { user_id: string; plan: string; store: string; started_at: string; expires_at: string; will_renew: boolean; sandbox: boolean; updated_at: string }
+        Insert: { user_id: string; plan: string; store: string; started_at: string; expires_at: string; will_renew?: boolean; sandbox?: boolean; updated_at?: string }
+        Update: { will_renew?: boolean }
+        Relationships: []
+      }
+      credit_accounts: {
+        Row: { user_id: string; period_start: string | null; period_used: number; day: string | null; day_used: number; pack_balance: number; updated_at: string }
+        Insert: { user_id: string }
+        Update: { pack_balance?: number }
+        Relationships: []
+      }
       ai_trials: {
         Row: {
           user_id: string
@@ -1058,6 +1070,22 @@ export type Database = {
       increment_ai_usage: {
         Args: { p_user: string }
         Returns: number
+      }
+      take_ai_credits: {
+        Args: { p_user: string; p_feature: string; p_cost: number; p_monthly: number; p_daily: number; p_period_start: string; p_day: string }
+        Returns: Json
+      }
+      refund_ai_credits: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      grant_credit_pack: {
+        Args: { p_id: string; p_user: string; p_product: string; p_credits: number; p_store_tx: string | null; p_purchased_at: string; p_sandbox: boolean }
+        Returns: boolean
+      }
+      revoke_credit_pack: {
+        Args: { p_tx: string }
+        Returns: boolean
       }
       take_ai_trial: {
         Args: { p_user: string; p_feature: string; p_limit: number; p_ref: string | null }

@@ -8,7 +8,6 @@ import { SwitchRow } from "@/components/profile/SwitchRow";
 import { Icon } from "@/components/ui/Icon";
 import UserAvatar from "@/components/profile/UserAvatar";
 import AvatarPickerSheet from "@/components/profile/AvatarPickerSheet";
-import { FestiveToggle } from "@/components/festive/FestiveToggle";
 import CurrencyRow from "@/components/profile/CurrencySelector";
 import NotificationSoundRow from "@/components/profile/NotificationSoundSelector";
 import { BudgetCycleSheet } from "@/components/budget/BudgetCycleSheet";
@@ -152,7 +151,6 @@ export default function ProfilePage() {
           <AppearanceRow />
           <CurrencyRow />
           <BudgetCycleRow />
-          <FestiveToggle />
         </List>
       </Section>
 

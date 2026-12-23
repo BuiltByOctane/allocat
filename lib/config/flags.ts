@@ -16,8 +16,6 @@ export interface AppFlags {
   daily_ai_messages: number;
   /** PostHog product analytics + session replay (lib/analytics/client.ts). */
   analytics_enabled: boolean;
-  /** Festive decorations (no date window - switch off here after the season). Kill switch - defaults on. */
-  festive_enabled: boolean;
   /** Voice log in the AI tab (ElevenLabs speech to text + Claude). Kill switch - defaults on. */
   voice_enabled: boolean;
   /** Bill log in the AI tab (bill and statement upload read by Claude). Kill switch - defaults on. */
@@ -31,7 +29,6 @@ export const DEFAULT_FLAGS: AppFlags = {
   sms_enabled: true,
   daily_ai_messages: 30,
   analytics_enabled: true,
-  festive_enabled: true,
   voice_enabled: true,
   bill_enabled: true,
   planner_enabled: true,

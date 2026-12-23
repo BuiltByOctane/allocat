@@ -41,7 +41,6 @@ export type AnalyticsEvent =
   | "budget_cycle_changed"
   | "shortcut_setup_opened"
   | "shortcut_key_created"
-  | "festive_toggled"
   | "voice_session_started"
   | "bill_upload_started"
   | "ai_locked_tapped"

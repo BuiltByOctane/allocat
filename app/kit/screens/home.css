@@ -122,13 +122,6 @@
   margin-top: 6px;
 }
 
-/* Festive: the Santa hat perches on the card's top-left corner. */
-.home-hat {
-  top: -14px;
-  left: -8px;
-  transform: rotate(-18deg);
-}
-
 /* ---------- Pending pill ---------- */
 
 .home-pending {

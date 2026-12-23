@@ -1,7 +1,6 @@
 /* System surfaces with no design mockup, drawn in the v2 kit language:
    floating prompts (install, push), full-screen gates (force update, Android
-   web, native setup), and the
-   festive (Christmas) decorations. */
+   web, native setup). */
 @layer components {
   /* ---------- Floating prompt (InstallPrompt, PushPermissionPrompt) ---------- */
 
@@ -189,84 +188,6 @@
   .gate--steps .gate-inner > .btn-stack {
     margin-top: auto;
     padding-top: 24px;
-  }
-}
-
-@layer components {
-  /* ---------- Festive (Christmas) decorations, components/festive/* ---------- */
-
-  /* Whole-app backdrop: a faint tile of trees, stars and gifts in the text
-     colour (mask over var(--text)), so it reads on both the light and the black
-     background. Mask + opacity are inline in FestiveBackdrop. */
-  .festive-layer {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .festive-backdrop {
-    position: absolute;
-    inset: -160px 0 0;
-    background: var(--text);
-  }
-
-  .festive-hat {
-    position: absolute;
-    z-index: 10;
-    pointer-events: none;
-  }
-
-  .festive-hat svg {
-    display: block;
-    overflow: visible;
-  }
-}
-
-/* Transform/opacity only, so they stay on the compositor. Motion is opt-in via
-   prefers-reduced-motion. */
-@keyframes festive-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes festive-sway {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(4deg);
-  }
-}
-
-@keyframes festive-backdrop-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 160px, 0);
-  }
-}
-
-.festive-sway {
-  transform-origin: 30% 90%;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .festive-fade {
-    animation: festive-fade-in 0.6s ease-out both;
-  }
-
-  .festive-sway {
-    animation: festive-sway 3.2s ease-in-out infinite;
-  }
-
-  .festive-backdrop {
-    animation: festive-backdrop-drift 60s linear infinite;
-    will-change: transform;
   }
 }
 

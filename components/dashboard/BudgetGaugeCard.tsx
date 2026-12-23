@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SantaHat } from "@/components/festive/SantaHat";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import type { PaceTone } from "@/lib/budget/pace";
 import { fitFontSize } from "@/lib/utils/fitText";
@@ -58,7 +57,6 @@ export function BudgetGaugeCard({
       className={`card paw-watermark home-budget is-${tone}${className ? ` ${className}` : ""}`}
       aria-label={ariaLabel}
     >
-      <SantaHat className="home-hat" />
       <div className="home-budget-row">
         <div>
           <span className="home-budget-key">Monthly</span>

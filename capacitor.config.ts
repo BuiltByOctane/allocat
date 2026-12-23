@@ -13,8 +13,10 @@ import { KeyboardResize } from "@capacitor/keyboard";
 const config: CapacitorConfig = {
   appId: "com.octane.allocat",
   appName: "AlloCat",
-  // Required by the CLI even in remote mode (no assets are bundled).
-  webDir: "public",
+  // Required by the CLI even in remote mode. Not public/: the CLI copies the
+  // whole folder into the APK (about 7 MB of images and wasm the shell never
+  // reads), so it points at a one-file stub instead.
+  webDir: "native-shell",
   server: {
     // /dashboard is the offline-first landing:
     //   - online + authed  → app loads normally from this URL

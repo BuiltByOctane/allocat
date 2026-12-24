@@ -59,7 +59,7 @@ Category totals may add up to more than the budget. That is shown (red "Over bud
 
 ## New month
 
-- **Copied plan** (current automatic copy, banner and Undo unchanged): the hero adds "Copied from December". An item shows "Spent ₹4,650 in December" when last cycle's spending differed from its plan by at least 10% of that plan and at least 0.5% of last cycle's budget. This replaces the ₹500 rule mentioned earlier, so it works in every currency. Shown until the first Done for that budget on this device. Amounts are never changed automatically.
+- **Copied plan** (current automatic copy, banner and Undo unchanged): the hero adds "Copied from December". An item shows "Spent ₹4,650 in December" when last cycle's spending differed from its plan by at least 10% of that plan and at least 0.5% of last cycle's budget. This replaces the ₹500 rule mentioned earlier, so it works in every currency. Nothing is shown when nothing was logged. Shown until the first Done for that budget on this device. Amounts are never changed automatically.
 - **From scratch:** with a budget of 0 and no items, Edit first asks "Budget for January", with "December was ₹75,000" when there is an earlier plan, grey tiles, and "Set budget". Cancel leaves. Then the normal screen opens.
 - **Suggestions:** a fixed category with no items shows "Tap to add" chips from the existing starter lists. Tapping one adds a row with that name and focuses its amount. Used names disappear from the chips; the rest stay until Done.
 

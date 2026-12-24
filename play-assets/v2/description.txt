@@ -1,0 +1,32 @@
+AlloCat: budget and expense tracker, simplified
+
+Take control of your money with AlloCat, a calm, minimalist budget app and expense tracker built for everyday life. Track spending, plan budgets, clear debt and grow your net worth, all in one simple app.
+
+Tired of UPI spends vanishing without a trace? AlloCat quietly logs them for you.
+
+✨ Automatic expense tracking from SMS
+AlloCat picks up incoming bank and UPI transaction alerts and logs the spend for you. File a merchant once and AlloCat remembers where it belongs next time.
+
+🔒 Privacy first
+Transaction messages are read on your device. AlloCat only sees new incoming messages, never your existing inbox, and the message text never leaves your phone. Only the spend details, such as amount and merchant, sync to your account.
+
+📊 Everything you need to manage money
+- Budgets: plan Needs, Wants and Savings, and see what's left to spend
+- Payday cycles: start your budget month on the day you get paid
+- Expense tracker: every spend in one place, auto-captured or added by you
+- Savings goals: save toward what matters with clear progress
+- Debt tracker: follow your loans and EMIs as you pay them down
+- Net worth: watch your assets and wealth over time
+- Multi-currency: use the currency you live in
+
+🤖 AlloCat AI
+- Chat: ask about your spending, budgets and goals, and get answers from your real numbers
+- Voice log: say what you spent and review it before it's saved
+- Bill log: add a bill photo or bank statement and sort the spends into your budget
+- Budget planning: answer a few questions and get a plan you can edit
+AI features are part of AlloCat Premium, with a few free tries to start. Everything else is free.
+
+🎨 Calm by design
+A clean look in light and dark. AlloCat warns you before you overspend, and never guilts you after.
+
+Start managing your money with AlloCat, the personal finance app that helps you spend with confidence and save with purpose. 🐾

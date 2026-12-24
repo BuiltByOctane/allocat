@@ -1,0 +1,30 @@
+export const UID='11111111-1111-4111-8111-111111111111';
+let n=0; const id=()=>`22222222-2222-4222-8222-${String(++n).padStart(12,'0')}`;
+const ts='2027-01-08T03:00:00.000Z', base={user_id:UID,created_at:'2026-12-25T04:00:00.000Z',updated_at:ts};
+const T={profiles:[{id:UID,full_name:'Ananya',email:'demo@example.com',is_onboarded:true,currency:'INR',avatar:null,is_supporter:false,supporter_since:null,founding_member_since:null,last_app_mode:'android',last_seen_at:ts,budget_start_day:25,created_at:'2026-06-01T00:00:00Z',updated_at:ts}],
+budgets:[],categories:[],budget_items:[],assets:[],asset_categories:[],asset_value_history:[],debts:[],reports:[],net_worth_snapshots:[],activity_logs:[],merchant_rules:[],sms_transactions:[],sms_blocklist:[],feedback:[]};
+const bid=id();
+T.budgets.push({...base,id:bid,month:1,year:2027,total_budget:65000,is_locked:false,template_id:null,period_start:'2026-12-25',period_end:'2027-01-24'});
+export const item={};
+const cats=[['Needs','🏠','needs',32500,[['Rent',18000,18000,'🏠'],['Groceries',6500,2840,'🛒'],['Electricity',2200,0,'💡'],['Metro and auto',2400,960,'🚇'],['Phone and WiFi',1400,1180,'📶'],['Medicines',2000,0,'💊']]],
+['Wants','🛍️','wants',14500,[['Eating out',5000,2180,'🍜'],['Shopping',4500,1299,'🛍️'],['Movies and OTT',1500,649,'🎬'],['Weekend trips',3500,0,'🏖️']]],
+['Savings','💰','investments',15000,[['Emergency fund',6000,3000,'🛟'],['Index fund SIP',5000,0,'📈'],['Goa trip',4000,0,'✈️']]],
+['Other','📦','misc',3000,[['Gifts',2000,0,'🎁'],['Haircut',1000,350,'💈']]]];
+for(const [name,icon,type,alloc,items] of cats){const c=id();T.categories.push({...base,created_at:`2026-12-25T04:0${T.categories.length}:00Z`,id:c,budget_id:bid,name,icon,color:null,type,allocated_amount:alloc});
+ for(const [nm,p,a,e] of items){const i=id();item[nm]=i;T.budget_items.push({...base,created_at:`2026-12-25T04:10:${String(T.budget_items.length).padStart(2,'0')}Z`,id:i,category_id:c,name:nm,emoji:e,planned_amount:p,actual_amount:a,is_completed:false,notes:null,link_type:null,link_id:null,template_id:null,template_item_id:i,overspend_count:0});}}
+const ac={};for(const [nm,ic,col] of [['Bank','🏦','blue'],['Mutual funds','📈','green'],['Gold','🪙','yellow'],['Provident fund','🏛️','purple']]){ac[nm]=id();T.asset_categories.push({...base,id:ac[nm],name:nm,icon:ic,color:null});}
+const asset=(nm,cat,v,inv,goal)=>{const a=id();T.assets.push({...base,created_at:`2026-08-0${T.assets.length+1}T00:00:00Z`,id:a,name:nm,icon:null,color:null,category:cat,category_id:ac[cat],value:v,invested_amount:inv,is_goal:!!goal,target_amount:goal||null,achieved_at:null});
+ [.7,.78,.85,.93,1].forEach((k,i)=>T.asset_value_history.push({id:id(),asset_id:a,user_id:UID,entry_type:i?'add_funds':'initial',amount:Math.round(v*(i?.08:.7)),running_total:Math.round(v*k),note:null,entry_date:['2026-09-05','2026-10-05','2026-11-05','2026-12-05','2027-01-05'][i],created_at:ts,updated_at:ts}));};
+asset('HDFC savings','Bank',84500,84500);asset('Index fund','Mutual funds',212400,180000);asset('Gold','Gold',68000,54000);asset('EPF','Provident fund',146000,146000);
+asset('Emergency fund','Bank',93000,93000,150000);asset('Goa trip','Bank',22000,22000,40000);asset('New laptop','Bank',51000,51000,75000);
+const debt=(nm,type,p,paid,min,due)=>T.debts.push({...base,created_at:`2026-07-0${T.debts.length+1}T00:00:00Z`,id:id(),name:nm,icon:null,color:null,type,principal:p,interest_rate:0,monthly_minimum:min,total_paid:paid,is_closed:false,expected_payoff_date:due,interest_type:'flat',loan_tenure_months:null,total_repayable:p});
+debt('Bike loan','external',96000,62400,4800,'2027-08-05');debt('Education loan','external',180000,99000,6000,'2028-02-10');debt('Phone EMI','external',36000,27000,3000,'2027-04-05');debt('Rahul','lent',5000,2000,0,null);debt('Sneha','lent',3500,0,0,null);
+[['2026-08-31',452000,171600],['2026-09-30',491000,160800],['2026-10-31',538000,151200],['2026-11-30',589000,140400],['2026-12-31',641000,129600]].forEach(([d,a,l])=>T.net_worth_snapshots.push({id:id(),user_id:UID,total_assets:a,total_liabilities:l,net_worth:a-l,snapshot_date:d,created_at:ts,updated_at:ts}));
+const tx=(m,amt,at,it,st)=>T.sms_transactions.push({id:id(),user_id:UID,raw_text:null,sender:null,amount:amt,currency:'INR',merchant_raw:m,merchant_normalized:m.toLowerCase(),direction:'debit',occurred_at:at,dedupe_key:'d'+n,template_key:null,status:it&&st!=='pending'?'categorized':'pending',matched_rule_id:null,budget_item_id:it&&st!=='pending'?item[it]:null,label:null,source:'sms',original_amount:null,created_at:at,updated_at:ts});
+const rule=(m,it)=>T.merchant_rules.push({...base,id:id(),match_type:'exact',pattern:m.toLowerCase(),merchant_normalized:m.toLowerCase(),template_id:null,template_item_id:item[it],budget_item_id:item[it],category_id:null,auto_apply:false,times_applied:3});
+tx('Zepto',486,'2027-01-08T03:12:00Z',null);tx('Swiggy',320,'2027-01-07T15:10:00Z',null);tx('Namma Metro',90,'2027-01-07T04:02:00Z',null);tx('Myntra',1149,'2027-01-06T12:45:00Z',null);
+rule('Zepto','Groceries');rule('Swiggy','Eating out');rule('Namma Metro','Metro and auto');rule('Myntra','Shopping');
+tx('Blinkit',742,'2027-01-08T04:08:00Z','Groceries');tx('Zomato',415,'2027-01-05T15:20:00Z','Eating out');tx('Airtel',1180,'2027-01-04T06:00:00Z','Phone and WiFi');tx('Uber',214,'2027-01-03T05:00:00Z','Metro and auto');
+for(const [m,a,d,i] of [['Landlord',18000,'2026-12-25','Rent'],['BigBasket',1286,'2026-12-27','Groceries'],['Zepto',812,'2027-01-02','Groceries'],['Truffles',980,'2026-12-31','Eating out'],['Swiggy',785,'2026-12-28','Eating out'],['Decathlon',1299,'2027-01-02','Shopping'],['Netflix',649,'2026-12-29','Movies and OTT'],['Namma Metro',746,'2026-12-26','Metro and auto'],['Emergency fund',3000,'2027-01-01','Emergency fund'],['Salon',350,'2027-01-03','Haircut']])tx(m,a,d+'T09:00:00Z',i);
+const G=T.sms_transactions.filter(t=>t.budget_item_id);for(const b of T.budget_items){const s=G.filter(t=>t.budget_item_id===b.id).reduce((x,t)=>x+t.amount,0);if(s!==b.actual_amount)throw Error(b.name+' '+s+' vs '+b.actual_amount);}
+export default T;

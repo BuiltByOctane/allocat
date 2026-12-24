@@ -1,86 +1,25 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Drawer } from "vaul";
-import { useQuery } from "@tanstack/react-query";
-import { getDB } from "@/lib/db";
 import { Empty, NavBar, Page, PageHead, Section, Segmented } from "@/components/kit";
-import { Icon, type SolarIconName } from "@/components/ui/Icon";
-import { categoryPaint } from "@/components/budget/CategoryRing";
-import { categoryIcon } from "@/lib/icons/categoryIcon";
+import { Icon } from "@/components/ui/Icon";
 import { ItemTile } from "@/components/sms/AllocateSheet";
+import {
+  TransactionSheet,
+  fullDateLabel,
+  itemPaint,
+  timeLabel,
+  useItemLookup,
+  whenOf,
+} from "@/components/transactions/TransactionSheet";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
 import { useAllTransactions } from "@/lib/hooks/useSmsTransactions";
-import { fitFontSize } from "@/lib/utils/fitText";
 import { groupByLabel } from "@/lib/notify/inboxFormat";
 import type { SmsTransactionRow } from "@/lib/db";
 
-// ─── Item/category name lookup (read from IDB) ────────────────────────────────
-
-interface ItemMeta {
-  itemName: string;
-  categoryName: string;
-  /** Item's own emoji - preferred glyph. */
-  emoji: string | null;
-  /** Category icon - fallback glyph when the item has no emoji. */
-  icon: string | null;
-  /** Category colour and position in its budget, for the detail sheet's tint. */
-  color: string | null;
-  categoryIndex: number;
-}
-
-const LOOKUP_KEY = ["transactions", "lookup"] as const;
-
-/** Map budget_item_id → { item, category } for resolving txn labels. */
-async function loadItemLookup(): Promise<Record<string, ItemMeta>> {
-  const db = getDB();
-  const [items, categories] = await Promise.all([
-    db.budget_items.toArray(),
-    db.categories.toArray(),
-  ]);
-  const catById = new Map(categories.map((c) => [c.id, c]));
-  // Position within its own budget, oldest first (same order as Home and Budget).
-  const indexById = new Map<string, number>();
-  const seen = new Map<string, number>();
-  for (const c of [...categories].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
-    const n = seen.get(c.budget_id) ?? 0;
-    indexById.set(c.id, n);
-    seen.set(c.budget_id, n + 1);
-  }
-  const lookup: Record<string, ItemMeta> = {};
-  for (const it of items) {
-    const cat = catById.get(it.category_id);
-    lookup[it.id] = {
-      itemName: it.name,
-      categoryName: cat?.name ?? "",
-      emoji: it.emoji ?? null,
-      icon: cat?.icon ?? null,
-      color: cat?.color ?? null,
-      categoryIndex: indexById.get(it.category_id) ?? 0,
-    };
-  }
-  return lookup;
-}
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 // Grouping stays calendar-based on purpose (not budget cycles).
-
-function whenOf(txn: SmsTransactionRow): string {
-  return txn.occurred_at ?? txn.created_at;
-}
-
-function timeLabel(iso: string, locale?: string): string {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
-}
-
-function fullDateLabel(iso: string, locale?: string): string {
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
-}
 
 /** "Today" / "Yesterday" / "12 Jun 2026" for the day-group header. */
 function dayHeading(iso: string, locale?: string): string {
@@ -116,10 +55,7 @@ type SourceFilter = "all" | "sms" | "manual";
 
 export default function TransactionsPage() {
   const { data: txns, isLoading } = useAllTransactions();
-  const { data: lookup } = useQuery({
-    queryKey: LOOKUP_KEY,
-    queryFn: loadItemLookup,
-  });
+  const { data: lookup } = useItemLookup();
   const fmt = useFormatCurrency();
   const { def } = useCurrency();
   const locale = def.locale;
@@ -180,10 +116,6 @@ export default function TransactionsPage() {
     setSource("all");
     setSearch("");
   };
-
-  const selMeta = selected?.budget_item_id ? meta[selected.budget_item_id] : undefined;
-  const selPaint = selMeta ? categoryPaint(selMeta.categoryName, selMeta.color, selMeta.categoryIndex) : null;
-  const selAmount = selected && typeof selected.amount === "number" ? money(selected.amount) : "-";
 
   return (
     <Page className="history">
@@ -284,6 +216,7 @@ export default function TransactionsPage() {
                 <ul className="list">
                   {group.items.map((txn) => {
                     const m = txn.budget_item_id ? meta[txn.budget_item_id] : undefined;
+                    const paint = m ? itemPaint(m) : null;
                     const where = m ? [m.itemName, m.categoryName].filter(Boolean).join(" · ") : "Unallocated";
                     return (
                       <li key={txn.id}>
@@ -294,7 +227,7 @@ export default function TransactionsPage() {
                           onClick={() => setSelected(txn)}
                         >
                           {m ? (
-                            <ItemTile item={m} />
+                            <ItemTile item={m} className={paint?.className} style={paint?.style} />
                           ) : (
                             <span className="row-icon row-icon--tint" aria-hidden>
                               <Icon name="solar:inbox-in-bold" />
@@ -323,76 +256,7 @@ export default function TransactionsPage() {
         </div>
       )}
 
-      {/* Detail sheet */}
-      <Drawer.Root
-        repositionInputs={false}
-        open={!!selected}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-      >
-        <Drawer.Portal>
-          <Drawer.Overlay className="sheet-backdrop" />
-          <Drawer.Content
-            aria-describedby={undefined}
-            className={selPaint ? `sheet sheet--glow ${selPaint.className}` : "sheet"}
-            style={selPaint?.style}
-          >
-            <div className="sheet-handle" aria-hidden />
-            {selected && (
-              <>
-                <div className="sheet-header">
-                  <Drawer.Close className="icon-btn icon-btn--plain" aria-label="Close">
-                    <Icon name="solar:close-linear" />
-                  </Drawer.Close>
-                </div>
-                <div className="sheet-hero">
-                  <span className={selMeta?.emoji ? "sheet-hero-icon is-emoji" : "sheet-hero-icon"} aria-hidden>
-                    {selMeta?.emoji ? (
-                      selMeta.emoji
-                    ) : (
-                      <Icon name={selMeta ? categoryIcon(selMeta.icon, selMeta.categoryName) : "solar:inbox-in-bold"} />
-                    )}
-                  </span>
-                  <strong className="sheet-hero-amount" style={{ fontSize: fitFontSize(selAmount, 46, 24, 9) }}>
-                    {selAmount}
-                  </strong>
-                  <Drawer.Title className="sheet-hero-title">{labelOf(selected)}</Drawer.Title>
-                  <p className="sheet-hero-meta">
-                    {[selMeta?.categoryName, sourceLabel(selected) === "SMS" ? "From SMS" : "Added by you"]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-                <ul className="list list--flush detail-list">
-                  <DetailRow label="Item" value={selMeta?.itemName ?? "Unallocated"} />
-                </ul>
-                <ul className="list list--icons detail-list">
-                  <DetailRow icon="solar:calendar-linear" label="Date" value={fullDateLabel(whenOf(selected), locale)} />
-                  <DetailRow icon="solar:clock-circle-linear" label="Time" value={timeLabel(whenOf(selected), locale)} />
-                  {typeof selected.original_amount === "number" && (
-                    <DetailRow icon="solar:bill-list-linear" label="Originally" value={money(selected.original_amount)} />
-                  )}
-                </ul>
-              </>
-            )}
-          </Drawer.Content>
-        </Drawer.Portal>
-      </Drawer.Root>
+      <TransactionSheet txn={selected} onClose={() => setSelected(null)} />
     </Page>
-  );
-}
-
-function DetailRow({ icon, label, value }: { icon?: SolarIconName; label: string; value: string }) {
-  return (
-    <li>
-      <div className="row">
-        {icon ? <Icon name={icon} className="detail-icon" /> : null}
-        <span className="row-body">
-          <span className="row-title">{label}</span>
-        </span>
-        <span className="row-value">{value}</span>
-      </div>
-    </li>
   );
 }

@@ -25,6 +25,11 @@
   --bar-bg: rgba(255, 255, 255, 0.72);
   --sheet-bg: rgba(242, 242, 247, 0.96);
   --sheet-group-bg: #ffffff;
+  /* Bottom sheets: see-through enough for the blur to show. --sheet-bg stays
+     near solid for menus, full panels and the emoji picker. */
+  --sheet-glass: rgba(248, 248, 252, 0.8);
+  --sheet-glass-group: rgba(255, 255, 255, 0.62);
+  --sheet-glass-edge: rgba(255, 255, 255, 0.7);
   --backdrop: rgba(0, 0, 0, 0.28);
   --brand-tint: color-mix(in srgb, var(--brand) 14%, transparent);
   --positive: #34c759;
@@ -80,6 +85,9 @@
   --bar-bg: rgba(14, 18, 40, 0.55);
   --sheet-bg: rgba(28, 28, 30, 0.96);
   --sheet-group-bg: #2c2c2e;
+  --sheet-glass: rgba(30, 30, 34, 0.62);
+  --sheet-glass-group: rgba(255, 255, 255, 0.085);
+  --sheet-glass-edge: rgba(255, 255, 255, 0.18);
   --backdrop: rgba(0, 0, 0, 0.5);
   --brand-tint: color-mix(in srgb, var(--brand) 24%, transparent);
   --positive: #30d158;

@@ -517,6 +517,7 @@ export function ItemDetailSheet({
                 itemId={item.id}
                 itemEmoji={emoji ?? item.emoji ?? null}
                 categoryIcon={category.icon}
+                nested
               />
             ) : null}
           </div>

@@ -836,6 +836,40 @@ span.budget-month-button {
   width: 116px;
 }
 
+.edit-undo {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tab-bar-bottom) + var(--keyboard-inset, 0px));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(448px, calc(100% - var(--gutter) * 2));
+  min-height: 54px;
+  padding: 0 8px 0 20px;
+  border-radius: 100px;
+  font-size: 15px;
+  color: var(--phone-bg);
+  background: var(--text);
+  transform: translateX(-50%);
+}
+
+.edit-undo span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-undo button {
+  flex-shrink: 0;
+  min-width: 72px;
+  height: 44px;
+  font-weight: 700;
+  color: inherit;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .edit-raised {
     animation: none;

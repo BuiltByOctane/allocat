@@ -13,8 +13,11 @@ import {
   PinnedLine,
   TotalRow,
 } from "@/components/budget/edit/parts";
+import { UndoBar } from "@/components/budget/edit/UndoBar";
+import { ConfirmDrawer } from "@/components/ui/ConfirmDrawer";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
 import { resolveTotal, typedFromInput, type TypedTotal } from "@/lib/budget/editPlan";
+import { createPendingDelete } from "@/lib/budget/pendingDelete";
 import { nextEditView, type EditRow, type EditView } from "@/lib/budget/editRows";
 import {
   useAddBudgetItem,
@@ -57,6 +60,12 @@ interface Draft {
   /** Set once saved: the draft gives way when this item shows up in the list. */
   savedId?: string;
   saving?: boolean;
+}
+
+interface Deleted {
+  key: string;
+  rowKey: string;
+  name: string;
 }
 
 /**
@@ -116,6 +125,10 @@ export function BudgetEditor({
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [openRow, setOpenRow] = useState<string | null>(null);
+  const [undo, setUndo] = useState<Deleted | null>(null);
+  const [confirming, setConfirming] = useState<{ row: Row; key: string; item: EditorItem } | null>(null);
+  // Apart from `confirming`, so the text stays while the sheet slides away.
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [budgetText, setBudgetText] = useState(() => amountToInput(totalBudget, locale));
   const [editingBudget, setEditingBudget] = useState(false);
 
@@ -176,12 +189,66 @@ export function BudgetEditor({
     saveCategoryTotal(row, sumOf(row), own);
   }
 
-  function removeItem(row: Row, key: string, item: EditorItem) {
-    haptic.heavy();
-    setOpenRow(null);
-    setRemoved((prev) => new Set(prev).add(key));
+  // ─── Deleting: hidden at once, saved when Undo runs out ────────────────────
+
+  function commitDelete({ key, rowKey }: Deleted) {
+    setUndo((prev) => (prev?.key === key ? null : prev));
+    // Looked up now: the item may have got its real id since the tap.
+    const row = view.rows.find((r) => r.key === rowKey);
+    const item = row?.items.find((r) => r.key === key)?.item;
+    if (!row || !item) return;
     track(deleteItem.mutateAsync({ itemId: item.id, month, year }));
     saveCategoryTotal(row, sumOf(row, key));
+  }
+  const commitDeleteRef = useRef(commitDelete);
+  useEffect(() => {
+    commitDeleteRef.current = commitDelete;
+  });
+  const pendingDelete = useRef<ReturnType<typeof createPendingDelete<Deleted>> | null>(null);
+
+  // Leaving the screen (another tab, the app in the background) ends the wait.
+  useEffect(() => {
+    const deletes = (pendingDelete.current ??= createPendingDelete<Deleted>((d) => commitDeleteRef.current(d)));
+    const onHide = () => {
+      if (document.visibilityState === "hidden") deletes.flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      deletes.flush();
+    };
+  }, []);
+
+  function removeItem(row: Row, key: string, item: EditorItem) {
+    haptic.heavy();
+    const deleted = { key, rowKey: row.key, name: item.name };
+    setRemoved((prev) => new Set(prev).add(key));
+    pendingDelete.current?.start(deleted);
+    setUndo(deleted);
+  }
+
+  function askRemove(row: Row, key: string, item: EditorItem) {
+    setOpenRow(null);
+    if (item.actual > 0) {
+      setConfirming({ row, key, item });
+      setConfirmOpen(true);
+    } else removeItem(row, key, item);
+  }
+
+  function undoRemove() {
+    const back = pendingDelete.current?.undo();
+    setUndo(null);
+    if (!back) return;
+    haptic.light();
+    setRemoved((prev) => {
+      const next = new Set(prev);
+      next.delete(back.key);
+      return next;
+    });
+    // Another edit may have saved the total without this item meanwhile.
+    const row = view.rows.find((r) => r.key === back.rowKey);
+    const found = row?.items.find((r) => r.key === back.key);
+    if (row && found) saveCategoryTotal(row, sumOf(row) + plannedOf(found.key, found.item));
   }
 
   const draftSeq = useRef(0);
@@ -237,6 +304,8 @@ export function BudgetEditor({
   }
 
   async function done() {
+    // Before the blur, which may save a newer category total.
+    pendingDelete.current?.flush();
     // A focused field saves through its own onBlur.
     (document.activeElement as HTMLElement | null)?.blur?.();
     haptic.light();
@@ -336,7 +405,7 @@ export function BudgetEditor({
                   haptic.selection();
                   setOpenRow(openRow === key ? null : key);
                 }}
-                onDelete={() => removeItem(current, key, item)}
+                onDelete={() => askRemove(current, key, item)}
                 onAmount={(text) => setAmounts((prev) => ({ ...prev, [key]: formatAmountInput(text, locale) }))}
                 onAmountBlur={() => commitAmount(current, key, item)}
               />
@@ -374,6 +443,19 @@ export function BudgetEditor({
           )}
         </section>
       )}
+
+      {undo && <UndoBar name={undo.name} onUndo={undoRemove} />}
+      <ConfirmDrawer
+        isOpen={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          if (confirming) removeItem(confirming.row, confirming.key, confirming.item);
+          setConfirmOpen(false);
+        }}
+        title={`Delete ${confirming?.item.name ?? "item"}?`}
+        description={`${fmt(confirming?.item.actual ?? 0)} is already logged here. It stays in Transactions but stops counting in this budget.`}
+        confirmText="Delete"
+      />
     </div>
   );
 }

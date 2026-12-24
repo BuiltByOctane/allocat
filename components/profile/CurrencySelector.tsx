@@ -42,12 +42,12 @@ export default function CurrencyRow() {
                     setOpen(false);
                   }}
                 >
-                  <span className="me-option-code">{c.code}</span>
+                  <span className="me-option-symbol">{c.symbol}</span>
                   <span className="row-body">
                     <span className="row-title">{c.label}</span>
                   </span>
-                  <span className="row-value">{c.symbol}</span>
-                  {selected && <Icon name="solar:check-circle-bold" className="me-option-check" />}
+                  <span className="row-value">{c.code}</span>
+                  <span className="me-option-check">{selected && <Icon name="solar:check-linear" />}</span>
                 </button>
               </li>
             );

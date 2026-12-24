@@ -1,6 +1,6 @@
 /* Transaction history (/transactions) - ported from allocat-design/history.css:
    search, select chips, source segmented, day-grouped rows with a source tag.
-   The detail sheet (.sheet-kicker, .history-sheet-*, .detail-list) is in ui.css. */
+   The detail sheet (.sheet--glow, .sheet-hero, .detail-list) is in ui.css. */
 @layer components {
 .history-filters {
   margin-top: 16px;
@@ -116,10 +116,4 @@
   color: var(--gold);
 }
 
-.history-sheet-amount .figure {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 }

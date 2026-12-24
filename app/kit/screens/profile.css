@@ -98,18 +98,18 @@
   display: none;
 }
 
-.me-option[aria-pressed="true"] {
-  background: var(--brand-tint);
-}
-
 .me-option-check {
+  display: grid;
+  flex-shrink: 0;
+  width: 22px;
   font-size: 22px;
   color: var(--brand);
 }
 
-.me-option-code {
+.me-option-symbol {
   flex-shrink: 0;
-  width: 44px;
+  width: 34px;
+  color: var(--muted);
   font-weight: 600;
 }
 
@@ -141,10 +141,6 @@
 
 .identity-form .field {
   margin-top: 16px;
-}
-
-.identity-form .sheet-actions {
-  margin-top: 18px;
 }
 
 .avatar-option {

@@ -38,11 +38,10 @@ import { formatPeriodLabel, type ResolvedPeriod } from "@/lib/budget/period";
 import { useCurrentPeriod, usePeriodNavigator } from "@/lib/hooks/useCurrentPeriod";
 import { categoryTotals, notAssignedToCategories } from "@/lib/budget/assign";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
-import { FIXED_CATEGORIES, fixedCategory, fixedOrder } from "@/lib/budget/fixedCategories";
+import { FIXED_CATEGORIES, fixedOrder } from "@/lib/budget/fixedCategories";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
-import { catVar, type CatKey } from "@/lib/theme/dataViz";
 import { fitFontSize } from "@/lib/utils/fitText";
-import { CategoryRing, categoryTone } from "@/components/budget/CategoryRing";
+import { CategoryRing, categoryPaint } from "@/components/budget/CategoryRing";
 import { BudgetHero } from "@/components/budget/BudgetHero";
 import { BudgetMonthSheet } from "@/components/budget/BudgetMonthSheet";
 import { budgetCategoryHref, budgetCycleHref, showBudgetUrl } from "@/components/budget/budgetUrl";
@@ -176,16 +175,6 @@ interface BudgetPageProps {
   defaultYear: number;
   /** Asks a never-chosen account for its start day before the first row is created. */
   startDayGate: StartDayGate<BudgetCreateIntent>;
-}
-
-/** `--row-color` for a category: a fixed category's tone, else its chosen colour, else the kit tone by position. */
-function categoryPaint(
-  name: string,
-  color: string | null | undefined,
-  index: number,
-): { className: string; style?: CSSProperties } {
-  if (color && !fixedCategory(name)) return { className: "", style: { "--row-color": catVar(color as CatKey) } as CSSProperties };
-  return { className: `tone-${categoryTone(index, name)}` };
 }
 
 export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGate }: BudgetPageProps) {

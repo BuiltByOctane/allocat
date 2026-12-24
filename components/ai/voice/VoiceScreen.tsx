@@ -384,7 +384,7 @@ export default function VoiceScreen({
                     <span className="row-title">{l.name}</span>
                     {l.native && <span className="row-subtitle">{l.native}</span>}
                   </span>
-                  {selected && <Icon name="solar:check-circle-bold" className="voice-lang-check" />}
+                  {selected && <Icon name="solar:check-linear" className="voice-lang-check" />}
                 </button>
               </li>
             );

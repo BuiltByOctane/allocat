@@ -88,7 +88,7 @@ export function BottomSheetSelect<T extends string = string>({
                       <span className="row-title">{opt.label}</span>
                       {opt.description && <span className="row-subtitle">{opt.description}</span>}
                     </span>
-                    {isSelected && <Icon name="solar:check-read-linear" className="sheet-select-check" />}
+                    {isSelected && <Icon name="solar:check-linear" className="sheet-select-check" />}
                   </button>
                 </li>
               );

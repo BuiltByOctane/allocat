@@ -441,8 +441,51 @@ export function Callout({
 
 /* ---------- Sheet (vaul) ---------- */
 
+/** The tick in a sheet header. `form` is the id of the form it submits. */
+export interface SheetSave {
+  form: string;
+  /** Read out for the icon-only button, e.g. "Save goal". */
+  label?: string;
+  busy?: boolean;
+  disabled?: boolean;
+}
+
 /**
- * v2 floating glass sheet on vaul. Header shows the title and a close button;
+ * Sheet header: centred title with close on the right. When the sheet saves a
+ * form from the header (`save`), the tick takes the right and close moves left.
+ * Must sit inside a vaul Drawer.Content.
+ */
+export function SheetHead({ title, save }: { title: ReactNode; save?: SheetSave }) {
+  const close = (
+    <Drawer.Close className="icon-btn icon-btn--plain" aria-label="Close">
+      <Icon name="solar:close-linear" />
+    </Drawer.Close>
+  );
+  return (
+    <div className="sheet-header">
+      {save ? close : null}
+      <Drawer.Title className="sheet-title">{title}</Drawer.Title>
+      {save ? (
+        <button
+          type="submit"
+          form={save.form}
+          className="icon-btn sheet-ok"
+          aria-label={save.label ?? "Save"}
+          aria-busy={save.busy || undefined}
+          disabled={save.disabled || save.busy}
+        >
+          <Icon name="solar:check-linear" />
+        </button>
+      ) : (
+        close
+      )}
+    </div>
+  );
+}
+
+/**
+ * v2 floating glass sheet on vaul. Header: see SheetHead. With `save`, give the
+ * form the matching id and `className="sheet-fill"` so the header stays put.
  * `actions` render in `.sheet-actions` at the bottom. Keyboard: the sheet lifts
  * by --keyboard-inset (components/pwa/KeyboardInset.tsx), see app/kit/shell.css.
  */
@@ -456,6 +499,7 @@ export function Sheet({
   className,
   dismissible = true,
   nested,
+  save,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -466,6 +510,7 @@ export function Sheet({
   className?: string;
   dismissible?: boolean;
   nested?: boolean;
+  save?: SheetSave;
 }) {
   const Root = nested ? Drawer.NestedRoot : Drawer.Root;
   return (
@@ -475,12 +520,7 @@ export function Sheet({
         <Drawer.Content className={cx("sheet", className)} aria-describedby={undefined}>
           <div className="sheet-handle" aria-hidden />
           {title ? (
-            <div className="sheet-header">
-              <Drawer.Title className="sheet-title">{title}</Drawer.Title>
-              <Drawer.Close className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
-                <Icon name="solar:close-linear" />
-              </Drawer.Close>
-            </div>
+            <SheetHead title={title} save={save} />
           ) : (
             <Drawer.Title className="visually-hidden">Sheet</Drawer.Title>
           )}

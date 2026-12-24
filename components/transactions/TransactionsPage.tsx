@@ -5,7 +5,9 @@ import { Drawer } from "vaul";
 import { useQuery } from "@tanstack/react-query";
 import { getDB } from "@/lib/db";
 import { Empty, NavBar, Page, PageHead, Section, Segmented } from "@/components/kit";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type SolarIconName } from "@/components/ui/Icon";
+import { categoryPaint } from "@/components/budget/CategoryRing";
+import { categoryIcon } from "@/lib/icons/categoryIcon";
 import { ItemTile } from "@/components/sms/AllocateSheet";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
@@ -23,6 +25,9 @@ interface ItemMeta {
   emoji: string | null;
   /** Category icon - fallback glyph when the item has no emoji. */
   icon: string | null;
+  /** Category colour and position in its budget, for the detail sheet's tint. */
+  color: string | null;
+  categoryIndex: number;
 }
 
 const LOOKUP_KEY = ["transactions", "lookup"] as const;
@@ -35,6 +40,14 @@ async function loadItemLookup(): Promise<Record<string, ItemMeta>> {
     db.categories.toArray(),
   ]);
   const catById = new Map(categories.map((c) => [c.id, c]));
+  // Position within its own budget, oldest first (same order as Home and Budget).
+  const indexById = new Map<string, number>();
+  const seen = new Map<string, number>();
+  for (const c of [...categories].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
+    const n = seen.get(c.budget_id) ?? 0;
+    indexById.set(c.id, n);
+    seen.set(c.budget_id, n + 1);
+  }
   const lookup: Record<string, ItemMeta> = {};
   for (const it of items) {
     const cat = catById.get(it.category_id);
@@ -43,6 +56,8 @@ async function loadItemLookup(): Promise<Record<string, ItemMeta>> {
       categoryName: cat?.name ?? "",
       emoji: it.emoji ?? null,
       icon: cat?.icon ?? null,
+      color: cat?.color ?? null,
+      categoryIndex: indexById.get(it.category_id) ?? 0,
     };
   }
   return lookup;
@@ -167,6 +182,7 @@ export default function TransactionsPage() {
   };
 
   const selMeta = selected?.budget_item_id ? meta[selected.budget_item_id] : undefined;
+  const selPaint = selMeta ? categoryPaint(selMeta.categoryName, selMeta.color, selMeta.categoryIndex) : null;
   const selAmount = selected && typeof selected.amount === "number" ? money(selected.amount) : "-";
 
   return (
@@ -317,39 +333,45 @@ export default function TransactionsPage() {
       >
         <Drawer.Portal>
           <Drawer.Overlay className="sheet-backdrop" />
-          <Drawer.Content aria-describedby={undefined} className="sheet history-sheet">
+          <Drawer.Content
+            aria-describedby={undefined}
+            className={selPaint ? `sheet sheet--glow ${selPaint.className}` : "sheet"}
+            style={selPaint?.style}
+          >
             <div className="sheet-handle" aria-hidden />
             {selected && (
               <>
-                <header className="sheet-header">
-                  <span className="sheet-kicker">
-                    {selMeta ? (
-                      <ItemTile item={selMeta} />
-                    ) : (
-                      <span className="row-icon row-icon--tint" aria-hidden>
-                        <Icon name="solar:inbox-in-bold" />
-                      </span>
-                    )}
-                    {selMeta?.itemName ?? "Unallocated"}
-                  </span>
-                  <Drawer.Close className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
+                <div className="sheet-header">
+                  <Drawer.Close className="icon-btn icon-btn--plain" aria-label="Close">
                     <Icon name="solar:close-linear" />
                   </Drawer.Close>
-                </header>
-                <div className="history-sheet-amount">
-                  <strong className="figure" style={{ fontSize: fitFontSize(selAmount, 44, 24, 9) }}>
+                </div>
+                <div className="sheet-hero">
+                  <span className={selMeta?.emoji ? "sheet-hero-icon is-emoji" : "sheet-hero-icon"} aria-hidden>
+                    {selMeta?.emoji ? (
+                      selMeta.emoji
+                    ) : (
+                      <Icon name={selMeta ? categoryIcon(selMeta.icon, selMeta.categoryName) : "solar:inbox-in-bold"} />
+                    )}
+                  </span>
+                  <strong className="sheet-hero-amount" style={{ fontSize: fitFontSize(selAmount, 46, 24, 9) }}>
                     {selAmount}
                   </strong>
-                  <span className="tag">{sourceLabel(selected)}</span>
+                  <Drawer.Title className="sheet-hero-title">{labelOf(selected)}</Drawer.Title>
+                  <p className="sheet-hero-meta">
+                    {[selMeta?.categoryName, sourceLabel(selected) === "SMS" ? "From SMS" : "Added by you"]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
                 </div>
-                <Drawer.Title className="history-sheet-title">{labelOf(selected)}</Drawer.Title>
                 <ul className="list list--flush detail-list">
                   <DetailRow label="Item" value={selMeta?.itemName ?? "Unallocated"} />
-                  <DetailRow label="Category" value={selMeta?.categoryName || "-"} />
-                  <DetailRow label="Date" value={fullDateLabel(whenOf(selected), locale)} />
-                  <DetailRow label="Time" value={timeLabel(whenOf(selected), locale)} />
+                </ul>
+                <ul className="list list--icons detail-list">
+                  <DetailRow icon="solar:calendar-linear" label="Date" value={fullDateLabel(whenOf(selected), locale)} />
+                  <DetailRow icon="solar:clock-circle-linear" label="Time" value={timeLabel(whenOf(selected), locale)} />
                   {typeof selected.original_amount === "number" && (
-                    <DetailRow label="Originally" value={money(selected.original_amount)} />
+                    <DetailRow icon="solar:bill-list-linear" label="Originally" value={money(selected.original_amount)} />
                   )}
                 </ul>
               </>
@@ -361,10 +383,11 @@ export default function TransactionsPage() {
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({ icon, label, value }: { icon?: SolarIconName; label: string; value: string }) {
   return (
     <li>
       <div className="row">
+        {icon ? <Icon name={icon} className="detail-icon" /> : null}
         <span className="row-body">
           <span className="row-title">{label}</span>
         </span>

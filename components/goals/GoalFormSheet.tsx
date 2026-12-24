@@ -88,8 +88,15 @@ export function GoalFormSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={isEdit ? "Edit goal" : "New goal"}>
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={isEdit ? "Edit goal" : "New goal"}
+      save={{ form: "goal-form", label: isEdit ? "Save goal" : "Add goal" }}
+    >
       <form
+        id="goal-form"
+        className="sheet-fill"
         ref={formRef}
         noValidate
         onSubmit={(e) => {
@@ -137,11 +144,6 @@ export function GoalFormSheet({
         <p className="sheet-error" role="alert">
           {error}
         </p>
-        <div className="sheet-actions">
-          <button type="submit" className="btn btn--primary">
-            {isEdit ? "Save changes" : "Add goal"}
-          </button>
-        </div>
       </form>
       <EmojiPickerModal
         isOpen={emojiOpen}

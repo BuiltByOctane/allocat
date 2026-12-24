@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Drawer } from "vaul";
-import { Empty, Meter, NavBar, Page, Segmented } from "@/components/kit";
+import { Empty, Meter, NavBar, Page, Segmented, SheetHead } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { CurrencySymbol } from "@/components/ui/CurrencySymbol";
 import EmojiPickerModal from "@/components/ui/EmojiPickerModal";
@@ -19,6 +19,7 @@ import { getDB } from "@/lib/db";
 import { suggestLink } from "@/lib/utils/link-suggest";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
+import { categoryPaint } from "@/components/budget/CategoryRing";
 import { catVar, type CatKey } from "@/lib/theme/dataViz";
 import { fitFontSize } from "@/lib/utils/fitText";
 import { useItemHome, useSyncCategoryAllocation } from "@/components/budget/useBudgetEdits";
@@ -124,6 +125,7 @@ export default function BudgetItemPage({ itemId }: { itemId: string }) {
         icon: category.data.icon ?? null,
         color: (category.data.color as CatKey | null) ?? null,
         type: category.data.type ?? null,
+        index: home.data.categoryIndex,
       }}
       month={home.data.month}
       year={home.data.year}
@@ -138,7 +140,7 @@ function ItemContent({
   year,
 }: {
   item: Item;
-  category: { id: string; name: string; icon: string | null; color: CatKey | null; type: string | null };
+  category: { id: string; name: string; icon: string | null; color: CatKey | null; type: string | null; index: number };
   month: number;
   year: number;
 }) {
@@ -315,6 +317,7 @@ function ItemContent({
         categoryId={category.id}
         categoryType={category.type}
         categoryGlyph={categoryIcon(category.icon, category.name)}
+        paint={categoryPaint(category.name, category.color, category.index)}
         targets={targets}
         month={month}
         year={year}
@@ -334,6 +337,7 @@ function ItemEditSheet({
   categoryId,
   categoryType,
   categoryGlyph,
+  paint,
   targets,
   month,
   year,
@@ -344,6 +348,7 @@ function ItemEditSheet({
   categoryId: string;
   categoryType: string | null;
   categoryGlyph: ReturnType<typeof categoryIcon>;
+  paint: ReturnType<typeof categoryPaint>;
   targets: { assets: LinkTarget[]; debts: LinkTarget[] };
   month: number;
   year: number;
@@ -428,46 +433,54 @@ function ItemEditSheet({
     }
   }
 
-  const amountField = (label: string, value: string, set: (v: string) => void) => (
-    <label className="field">
-      <span className="field-label">{label}</span>
-      <span className="field-amount">
-        <CurrencySymbol className="field-amount-symbol" />
-        <input
-          className="field-input"
-          inputMode="decimal"
-          placeholder="0"
-          autoComplete="off"
-          value={value}
-          onChange={(e) => set(formatAmountInput(e.target.value, locale))}
-        />
-      </span>
-    </label>
+  const amountRow = (label: string, value: string, set: (v: string) => void) => (
+    <li>
+      <label className="row ios-edit-row">
+        <span className="row-body">
+          <span className="row-title">{label}</span>
+        </span>
+        <span className="sheet-amount">
+          <CurrencySymbol />
+          <input
+            className="ios-amount"
+            inputMode="decimal"
+            size={Math.max(1, value.length)}
+            placeholder="0"
+            autoComplete="off"
+            value={value}
+            onChange={(e) => set(formatAmountInput(e.target.value, locale))}
+          />
+        </span>
+        <Icon name="solar:pen-2-linear" className="ios-amount-edit" />
+      </label>
+    </li>
   );
 
   return (
     <Drawer.Root open={open} onOpenChange={(next) => !next && onClose()} repositionInputs={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="sheet-backdrop" />
-        <Drawer.Content ref={setContentNode} className="sheet" aria-describedby={undefined}>
+        <Drawer.Content
+          ref={setContentNode}
+          className={`sheet sheet--glow ${paint.className}`}
+          style={paint.style}
+          aria-describedby={undefined}
+        >
           <div className="sheet-handle" aria-hidden />
-          <div className="sheet-header">
-            <Drawer.Title className="sheet-title">Edit item</Drawer.Title>
-            <Drawer.Close className="icon-btn icon-btn--sm icon-btn--plain" aria-label="Close">
-              <Icon name="solar:close-linear" />
-            </Drawer.Close>
-          </div>
+          <SheetHead title="Edit item" save={{ form: "edit-item-form", label: "Save item", busy: saving }} />
           <form
+            id="edit-item-form"
+            className="sheet-fill"
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
               void save();
             }}
           >
-            <div className="budget-cat-sheet-name">
+            <div className="sheet-hero sheet-hero--edit">
               <button
                 type="button"
-                className="budget-cat-icon-btn pressable"
+                className="sheet-hero-icon is-emoji pressable"
                 aria-label="Choose emoji"
                 onClick={() => {
                   haptic.light();
@@ -476,12 +489,12 @@ function ItemEditSheet({
               >
                 {emoji ? <span>{emoji}</span> : <Icon name={categoryGlyph} />}
               </button>
-              <label className="field">
-                <span className="field-label">Item name</span>
+              <label className="sheet-hero-name">
+                <span className="visually-hidden">Item name</span>
                 <input
-                  className="field-input"
                   maxLength={40}
-                  placeholder="e.g. Electricity bill"
+                  size={Math.max(8, name.length)}
+                  placeholder="Item name"
                   autoComplete="off"
                   value={name}
                   onChange={(e) => {
@@ -489,15 +502,18 @@ function ItemEditSheet({
                     setError("");
                   }}
                 />
+                <Icon name="solar:pen-2-linear" className="ios-amount-edit" />
               </label>
+              {emoji && (
+                <button type="button" className="btn btn--plain btn--sm" onClick={() => setEmoji(null)}>
+                  Remove emoji
+                </button>
+              )}
             </div>
-            {emoji && (
-              <button type="button" className="btn btn--plain btn--sm" onClick={() => setEmoji(null)}>
-                Remove emoji
-              </button>
-            )}
-            {amountField("Planned", planned, setPlanned)}
-            {amountField("Spent", actual, setActual)}
+            <ul className="list list--flush">
+              {amountRow("Planned", planned, setPlanned)}
+              {amountRow("Spent", actual, setActual)}
+            </ul>
 
             <ul className="list item-link-list">
               <li>
@@ -549,11 +565,6 @@ function ItemEditSheet({
             <p className="sheet-error" role="alert">
               {error}
             </p>
-            <div className="sheet-actions">
-              <button type="submit" className="btn btn--primary" aria-busy={saving} disabled={saving}>
-                Save
-              </button>
-            </div>
           </form>
 
           <LinkSheet
@@ -633,7 +644,7 @@ function LinkSheet({
                 <span className="row-body">
                   <span className="row-title">Don&apos;t link</span>
                 </span>
-                {!linkType && <Icon name="solar:check-read-linear" className="link-check" />}
+                {!linkType && <Icon name="solar:check-linear" className="link-check" />}
               </button>
             </li>
           </ul>
@@ -675,7 +686,7 @@ function LinkSheet({
                         <span className="row-title">{option.name}</span>
                         {option.isGoal && <span className="row-subtitle">Goal</span>}
                       </span>
-                      {checked && <Icon name="solar:check-read-linear" className="link-check" />}
+                      {checked && <Icon name="solar:check-linear" className="link-check" />}
                     </button>
                   </li>
                 );

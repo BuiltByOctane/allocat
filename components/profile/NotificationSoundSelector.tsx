@@ -80,7 +80,7 @@ export default function NotificationSoundRow() {
                   <span className="row-body">
                     <span className="row-title">{s.label}</span>
                   </span>
-                  {selected && <Icon name="solar:check-circle-bold" className="me-option-check" />}
+                  <span className="me-option-check">{selected && <Icon name="solar:check-linear" />}</span>
                 </button>
               </li>
             );

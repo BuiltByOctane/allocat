@@ -601,6 +601,24 @@ button.budget-big {
   color: var(--text);
 }
 
+/* Edit item sheet: symbol and amount side by side, sized to the digits. */
+.sheet-amount {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  min-width: 0;
+  color: var(--link);
+}
+
+.sheet-amount .ios-amount {
+  field-sizing: content;
+  flex: 0 1 auto;
+  min-width: 1ch;
+  max-width: 100%;
+  margin: 0;
+}
+
 /* Pencil after each amount: says "tap to change". Hidden while typing. */
 .ios-amount-edit {
   flex-shrink: 0;

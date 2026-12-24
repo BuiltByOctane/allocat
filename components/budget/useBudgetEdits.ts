@@ -51,6 +51,8 @@ export function useSyncCategoryAllocation() {
 export interface ItemHome {
   itemId: string;
   categoryId: string;
+  /** Position of the category in its budget: picks a legacy category's colour. */
+  categoryIndex: number;
   month: number;
   year: number;
 }
@@ -69,7 +71,9 @@ export function useItemHome(itemId: string) {
       if (!category) return null;
       const budget = await db.budgets.get(category.budget_id);
       if (!budget) return null;
-      return { itemId: id, categoryId: category.id, month: budget.month, year: budget.year };
+      const siblings = await db.categories.where("budget_id").equals(budget.id).sortBy("created_at");
+      const categoryIndex = Math.max(0, siblings.findIndex((c) => c.id === category.id));
+      return { itemId: id, categoryId: category.id, categoryIndex, month: budget.month, year: budget.year };
     },
     enabled: !!itemId,
   });

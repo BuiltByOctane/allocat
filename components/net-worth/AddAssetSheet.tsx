@@ -156,8 +156,10 @@ export function AddAssetSheet({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Add asset">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Add asset" save={{ form: "add-asset-form", label: "Save asset", busy: saving }}>
       <form
+        id="add-asset-form"
+        className="sheet-fill"
         ref={formRef}
         noValidate
         onSubmit={(e) => {
@@ -193,11 +195,6 @@ export function AddAssetSheet({ open, onClose }: { open: boolean; onClose: () =>
         <p className="sheet-error" role="alert">
           {error}
         </p>
-        <div className="sheet-actions">
-          <button type="submit" className="btn btn--primary" aria-busy={saving} disabled={saving}>
-            Save asset
-          </button>
-        </div>
       </form>
       <EmojiPickerModal
         isOpen={emojiOpen}

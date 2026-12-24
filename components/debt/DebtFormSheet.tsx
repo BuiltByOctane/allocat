@@ -86,8 +86,15 @@ export function DebtFormSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={isEdit ? "Edit debt" : "New debt"}>
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={isEdit ? "Edit debt" : "New debt"}
+      save={{ form: "debt-form", label: isEdit ? "Save debt" : "Add debt" }}
+    >
       <form
+        id="debt-form"
+        className="sheet-fill"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -124,11 +131,6 @@ export function DebtFormSheet({
         <p className="sheet-error" role="alert">
           {error}
         </p>
-        <div className="sheet-actions">
-          <button type="submit" className="btn btn--primary">
-            {isEdit ? "Save changes" : "Add debt"}
-          </button>
-        </div>
       </form>
     </Sheet>
   );

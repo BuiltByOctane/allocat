@@ -9,8 +9,8 @@ import {
   Drawer,
   DrawerContent,
   DrawerDescription,
-  DrawerTitle,
 } from "@/components/ui/drawer";
+import { SheetHead } from "@/components/kit";
 import { Button } from "@/components/ui/Button";
 import { getDB } from "@/lib/db";
 import { forceRefreshTable } from "@/lib/db/hydrate";
@@ -278,7 +278,7 @@ function CycleSheetBody({
   return (
     <div className="cycle-sheet">
       <div className="cycle-head">
-        <DrawerTitle>{firstTime ? "When does your salary arrive?" : "Budget cycle"}</DrawerTitle>
+        <SheetHead title={firstTime ? "When does your salary arrive?" : "Budget cycle"} />
         <DrawerDescription>
           {firstTime
             ? "Your budget will start on this day. You can change it later in Profile."

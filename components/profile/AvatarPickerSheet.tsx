@@ -20,10 +20,17 @@ interface AvatarPickerSheetProps {
  * sheet never scrolls on a phone) and edit the display name. One Save writes both.
  */
 export default function AvatarPickerSheet({ open, onClose, current, currentName }: AvatarPickerSheetProps) {
+  const update = useUpdateIdentity();
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Edit profile" className="identity-sheet">
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="Edit profile"
+      className="identity-sheet"
+      save={{ form: "identity-form", label: "Save profile", busy: update.isPending }}
+    >
       {/* The sheet content unmounts when closed, so the draft restarts from the saved values each time. */}
-      <IdentityForm current={current} currentName={currentName} onDone={onClose} />
+      <IdentityForm current={current} currentName={currentName} onDone={onClose} update={update} />
     </Sheet>
   );
 }
@@ -32,12 +39,13 @@ function IdentityForm({
   current,
   currentName,
   onDone,
+  update,
 }: {
   current: string | null | undefined;
   currentName: string | null | undefined;
   onDone: () => void;
+  update: ReturnType<typeof useUpdateIdentity>;
 }) {
-  const update = useUpdateIdentity();
   const savedAvatar = current ?? DEFAULT_AVATAR;
   const savedName = currentName?.trim() ?? "";
   const [avatar, setAvatar] = useState(savedAvatar);
@@ -69,7 +77,7 @@ function IdentityForm({
   }
 
   return (
-    <form className="identity-form" onSubmit={save} noValidate>
+    <form id="identity-form" className="identity-form sheet-fill" onSubmit={save} noValidate>
       <div className="identity-preview" aria-hidden>
         <UserAvatar id={avatar} size={88} />
       </div>
@@ -117,16 +125,6 @@ function IdentityForm({
         </p>
       ) : null}
 
-      <div className="sheet-actions">
-        <button
-          type="submit"
-          className="btn btn--primary"
-          disabled={update.isPending}
-          aria-busy={update.isPending || undefined}
-        >
-          {update.isPending ? "Saving…" : "Save"}
-        </button>
-      </div>
     </form>
   );
 }

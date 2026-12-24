@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { RowTone } from "@/components/kit";
 import { fixedCategory } from "@/lib/budget/fixedCategories";
+import { catVar, type CatKey } from "@/lib/theme/dataViz";
 
 /** Tile colours by category position (kit tone palette) - Home and Budget agree. */
 export const CATEGORY_TONES: RowTone[] = ["blue", "pink", "green", "orange", "purple", "teal", "indigo", "mint", "yellow", "red"];
@@ -8,6 +9,16 @@ export const CATEGORY_TONES: RowTone[] = ["blue", "pink", "green", "orange", "pu
 /** A fixed category's own tone; other (legacy) categories by position. */
 export function categoryTone(index: number, name?: string | null): RowTone {
   return fixedCategory(name)?.tone ?? CATEGORY_TONES[index % CATEGORY_TONES.length];
+}
+
+/** `--row-color` for a category: a fixed category's tone, else its chosen colour, else the kit tone by position. */
+export function categoryPaint(
+  name: string,
+  color: string | null | undefined,
+  index: number,
+): { className: string; style?: CSSProperties } {
+  if (color && !fixedCategory(name)) return { className: "", style: { "--row-color": catVar(color as CatKey) } as CSSProperties };
+  return { className: `tone-${categoryTone(index, name)}` };
 }
 
 /**

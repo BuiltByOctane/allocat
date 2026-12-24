@@ -306,6 +306,13 @@ html.is-budget-editing .tab-bar {
   scrollbar-width: none;
 }
 
+/* A form under a header tick scrolls edge to edge, so focus rings and glows
+   are not cut off at the sides. */
+.sheet > form.sheet-fill {
+  margin: 0 -18px;
+  padding: 0 18px 4px;
+}
+
 .sheet > .sheet-fill::-webkit-scrollbar {
   display: none;
 }

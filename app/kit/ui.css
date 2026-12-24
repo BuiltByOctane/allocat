@@ -1039,6 +1039,178 @@ textarea.field-input {
   letter-spacing: -0.02em;
 }
 
+/* Three slots: [back or close] [centred title] [close or tick]. A lone close
+   button always sits on the right; close moves left only beside a tick. */
+.sheet-header {
+  display: grid;
+  grid-template-columns: minmax(40px, 1fr) minmax(0, auto) minmax(40px, 1fr);
+  min-height: 44px;
+}
+
+.sheet-header > * {
+  grid-row: 1;
+}
+
+.sheet-header > :not(.sheet-title) {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.sheet-header > .sheet-title {
+  grid-column: 2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sheet-header > :last-child:not(.sheet-title) {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.sheet-header .icon-btn {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}
+
+.sheet-header .chip {
+  max-width: 100%;
+}
+
+.icon-btn.sheet-ok {
+  color: var(--brand-contrast);
+  background: var(--brand);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.sheet-ok:disabled {
+  opacity: 0.45;
+}
+
+.sheet-header + .sheet-text {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Rounder, flat groups inside sheets. */
+.sheet {
+  --r-list: 26px;
+  --r-control: 18px;
+}
+
+.sheet .list {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* Category glow: put the category's tone (or --row-color) on the sheet. Only
+   for sheets about one category's money; pickers and settings stay plain. */
+.sheet--glow {
+  --glow-strength: 20%;
+  background:
+    radial-gradient(130% 330px at 50% 0, color-mix(in srgb, var(--row-color) var(--glow-strength), transparent), transparent 100%),
+    var(--sheet-bg);
+}
+
+[data-theme="dark"] .sheet--glow {
+  --glow-strength: 34%;
+}
+
+/* Centred icon, amount and name at the top of a detail sheet. */
+.sheet-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -12px;
+  padding-bottom: 24px;
+  text-align: center;
+}
+
+.sheet-hero--edit {
+  margin-top: 0;
+  padding: 8px 0 20px;
+}
+
+.sheet-hero-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  font-size: 34px;
+  line-height: 1;
+  color: #fff;
+  background: var(--row-color, var(--gold));
+}
+
+.sheet-hero-icon.is-emoji {
+  color: var(--row-color);
+  background: color-mix(in srgb, var(--row-color) 24%, var(--sheet-group-bg));
+}
+
+.sheet-hero-amount {
+  max-width: 100%;
+  margin-top: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 46px;
+  line-height: 54px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.sheet-hero-title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.sheet-hero-meta {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.sheet-hero-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 12px;
+}
+
+.sheet-hero-name input {
+  field-sizing: content;
+  min-width: 2ch;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  caret-color: var(--brand);
+}
+
+.sheet-hero-name input::placeholder {
+  color: var(--placeholder);
+}
+
+.sheet-hero-name:focus-within .ios-amount-edit {
+  opacity: 0;
+}
+
 .sheet-text {
   margin-top: 6px;
   font-size: 15px;
@@ -1529,47 +1701,22 @@ details[open] > summary .row-chevron {
   outline: none;
 }
 
-.sheet-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
+.detail-list + .detail-list {
+  margin-top: 12px;
+}
+
+.detail-list .row-title {
   color: var(--muted);
 }
 
-.sheet-kicker .row-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  font-size: 16px;
+.detail-list.list--icons {
+  --sep-inset: 50px;
 }
 
-.history-sheet-amount {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.history-sheet-amount .tag {
-  height: 22px;
-  padding: 0 8px;
-  font-size: 12px;
-}
-
-.history-sheet-title {
-  margin-top: 2px;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 400;
+.detail-icon {
+  flex-shrink: 0;
+  font-size: 22px;
   color: var(--muted);
-}
-
-.detail-list {
-  margin-top: 20px;
 }
 
 .detail-list .row-value {

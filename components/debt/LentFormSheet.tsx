@@ -62,8 +62,15 @@ export function LentFormSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={isEdit ? "Edit" : "Money lent"}>
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={isEdit ? "Edit" : "Money lent"}
+      save={{ form: "lent-form" }}
+    >
       <form
+        id="lent-form"
+        className="sheet-fill"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -92,11 +99,6 @@ export function LentFormSheet({
         <p className="sheet-error" role="alert">
           {error}
         </p>
-        <div className="sheet-actions">
-          <button type="submit" className="btn btn--primary">
-            Save
-          </button>
-        </div>
       </form>
     </Sheet>
   );

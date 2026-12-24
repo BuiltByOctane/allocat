@@ -115,7 +115,7 @@ export function BudgetMonthSheet({
                 <span className="row-title">{option.label}</span>
               </span>
               <span className="row-value">{status || option.value === currentValue ? statusOf(option.value) : ""}</span>
-              {option.value === viewedValue && <Icon name="solar:check-read-linear" className="month-check" />}
+              {option.value === viewedValue && <Icon name="solar:check-linear" className="month-check" />}
             </button>
           </li>
         ))}

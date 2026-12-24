@@ -22,6 +22,7 @@ import {
   useEnsureBudgetRow,
   useSetupBudget,
   budgetKey,
+  LOCAL_FIRST,
 } from "@/lib/hooks/useBudget";
 import { categoryDataKey, getCategoryFromIDB } from "@/lib/hooks/useCategoryData";
 import { getCategoryData } from "@/lib/actions/budget";
@@ -403,6 +404,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
   const categoryQueries = useQueries({
     queries: data.categories.map((cat) => ({
       queryKey: categoryDataKey(cat.id),
+      networkMode: LOCAL_FIRST,
       queryFn: async () => (await getCategoryFromIDB(cat.id)) ?? getCategoryData(cat.id),
     })),
   });
@@ -537,6 +539,9 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
           month={defaultMonth}
           year={defaultYear}
           monthLabel={periodLabel}
+          monthName={cycleMonth}
+          budgetId={effectiveBudgetId}
+          previous={carrySource.data ?? null}
           totalBudget={data.totalBudget}
           categories={categories}
           initialCategoryId={selected?.id ?? null}

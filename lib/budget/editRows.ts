@@ -22,6 +22,8 @@ export interface EditRow<C, I> {
   ready: boolean;
   /** The total this category had as typed when it first loaded. */
   initial: TypedTotal;
+  /** It had no items when it first loaded (it gets suggestions). */
+  startedEmpty: boolean;
 }
 
 export interface EditView<C, I> {
@@ -65,6 +67,7 @@ export function nextEditView<I extends { id: string; name: string; planned: numb
         : category.loaded
           ? initialTyped(category.allocated, items.reduce((sum, item) => sum + item.planned, 0))
           : null,
+      startedEmpty: old?.ready ? old.startedEmpty : category.loaded && items.length === 0,
     };
   });
   return { rows, categoryKeys, itemKeys };

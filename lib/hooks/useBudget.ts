@@ -17,6 +17,13 @@ import { findOverlappingBudget } from "@/lib/budget/period";
 
 type LinkType = "asset" | "debt";
 
+/**
+ * These hooks read and write IndexedDB and leave the server to the sync queue.
+ * React Query's default pauses them while offline, which would hold an edit in
+ * memory only (lost if the app closes) and leave the screen stale.
+ */
+export const LOCAL_FIRST = "always" as const;
+
 export function budgetKey(month: number, year: number) {
   return ["budget", month, year] as const;
 }
@@ -79,6 +86,7 @@ export async function getBudgetFromIDB(month: number, year: number) {
 
 export function useBudgetData(month: number, year: number, opts?: { enabled?: boolean }) {
   return useQuery({
+    networkMode: LOCAL_FIRST,
     queryKey: budgetKey(month, year),
     enabled: opts?.enabled ?? true,
     queryFn: async () => {
@@ -190,6 +198,7 @@ export function useSetupBudget() {
   const enqueue = useEnqueue();
 
   return useMutation({
+    networkMode: LOCAL_FIRST,
     mutationFn: async (input: SetupBudgetInput) => {
       const db = getDB();
       const now = new Date().toISOString();
@@ -335,6 +344,7 @@ export function useUpdateBudgetTotal() {
   const enqueue = useEnqueue();
 
   return useMutation({
+    networkMode: LOCAL_FIRST,
     mutationFn: async ({
       budgetId,
       totalAmount,
@@ -430,6 +440,7 @@ export function useUpdateCategoryAllocation() {
   const enqueue = useEnqueue();
 
   return useMutation({
+    networkMode: LOCAL_FIRST,
     mutationFn: async ({
       categoryId,
       allocatedAmount,
@@ -532,6 +543,7 @@ export function useAddBudgetItem() {
   const enqueue = useEnqueue();
 
   return useMutation({
+    networkMode: LOCAL_FIRST,
     mutationFn: async ({
       categoryId,
       name,
@@ -595,6 +607,7 @@ export function useUpdateBudgetItem() {
   const enqueue = useEnqueue();
 
   return useMutation({
+    networkMode: LOCAL_FIRST,
     mutationFn: async ({
       itemId,
       updates,
@@ -676,6 +689,7 @@ export function useDeleteBudgetItem() {
   const enqueue = useEnqueue();
 
   return useMutation({
+    networkMode: LOCAL_FIRST,
     mutationFn: async ({
       itemId,
     }: {

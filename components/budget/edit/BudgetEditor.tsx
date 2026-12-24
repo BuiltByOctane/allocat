@@ -13,10 +13,11 @@ import {
   PinnedLine,
   TotalRow,
 } from "@/components/budget/edit/parts";
+import { SuggestionChips, TotalStep } from "@/components/budget/edit/NewMonth";
 import { UndoBar } from "@/components/budget/edit/UndoBar";
 import { ConfirmDrawer } from "@/components/ui/ConfirmDrawer";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
-import { resolveTotal, typedFromInput, type TypedTotal } from "@/lib/budget/editPlan";
+import { resolveTotal, suggestionsFor, typedFromInput, type TypedTotal } from "@/lib/budget/editPlan";
 import { createPendingDelete } from "@/lib/budget/pendingDelete";
 import { nextEditView, type EditRow, type EditView } from "@/lib/budget/editRows";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/lib/hooks/useBudget";
 import { categoryDataKey } from "@/lib/hooks/useCategoryData";
 import { useFormatCurrency } from "@/lib/hooks/useFormatCurrency";
+import { markPlanReviewed, useLastCycleHints } from "@/lib/hooks/useLastCycleHints";
 import { useHaptic } from "@/lib/hooks/useHaptic";
 import { categoryIcon } from "@/lib/icons/categoryIcon";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
@@ -57,6 +59,7 @@ interface Draft {
   category: string;
   name: string;
   amount: string;
+  suggested: boolean;
   /** Set once saved: the draft gives way when this item shows up in the list. */
   savedId?: string;
   saving?: boolean;
@@ -77,6 +80,9 @@ export function BudgetEditor({
   month,
   year,
   monthLabel,
+  monthName,
+  budgetId,
+  previous,
   totalBudget,
   categories,
   initialCategoryId,
@@ -87,6 +93,11 @@ export function BudgetEditor({
   month: number;
   year: number;
   monthLabel: string;
+  /** "January": what the first step calls this cycle. */
+  monthName: string;
+  budgetId: string;
+  /** The nearest earlier plan, if there is one. */
+  previous: { id: string; label: string; totalBudget: number } | null;
   totalBudget: number;
   categories: EditorCategory[];
   initialCategoryId: string | null;
@@ -102,6 +113,8 @@ export function BudgetEditor({
   const updateItem = useUpdateBudgetItem();
   const deleteItem = useDeleteBudgetItem();
   const updateAllocation = useUpdateCategoryAllocation();
+
+  const copied = useLastCycleHints(budgetId, month, year, previous);
 
   // ─── What is on screen ─────────────────────────────────────────────────────
 
@@ -131,6 +144,11 @@ export function BudgetEditor({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [budgetText, setBudgetText] = useState(() => amountToInput(totalBudget, locale));
   const [editingBudget, setEditingBudget] = useState(false);
+
+  // A budget with nothing in it yet starts with its total.
+  const [firstStep, setFirstStep] = useState(
+    () => totalBudget === 0 && categories.every((c) => c.items.length === 0 && c.allocated === 0),
+  );
 
   const itemsOf = (row: Row) => row.items.filter(({ key }) => !removed.has(key));
   const draftsOf = (row: Row) =>
@@ -256,12 +274,12 @@ export function BudgetEditor({
   const patchDraft = (key: string, patch: Partial<Draft>) =>
     setDrafts((prev) => prev.map((d) => (d.key === key ? { ...d, ...patch } : d)));
 
-  function addDraft(row: Row) {
+  function addDraft(row: Row, name = "") {
     haptic.light();
     setOpenRow(null);
     draftSeq.current += 1;
     const key = `draft-${draftSeq.current}`;
-    setDrafts((prev) => [...prev, { key, category: row.key, name: "", amount: "" }]);
+    setDrafts((prev) => [...prev, { key, category: row.key, name, amount: "", suggested: name !== "" }]);
   }
 
   function commitDraft(row: Row, draft: Draft) {
@@ -310,6 +328,7 @@ export function BudgetEditor({
     (document.activeElement as HTMLElement | null)?.blur?.();
     haptic.light();
     await Promise.allSettled(pending.current);
+    markPlanReviewed(year, month);
     onDone();
   }
 
@@ -330,10 +349,41 @@ export function BudgetEditor({
     );
     observer.observe(figure);
     return () => observer.disconnect();
-  }, []);
+  }, [firstStep]);
 
   const total = current ? totalOf(current) : null;
   const focusedTotal = current && totalEdit?.key === current.key ? totalEdit : null;
+
+  const tiles = view.rows.map((row) => ({
+    key: row.key,
+    name: row.category.name,
+    glyph: categoryIcon(row.category.icon, row.category.name),
+    paint: row.category.paint,
+    total: totalOf(row).total,
+  }));
+  const suggestions = current?.startedEmpty
+    ? suggestionsFor(current.category.name, [
+        ...itemsOf(current).map(({ item }) => item.name),
+        ...draftsOf(current).map((d) => d.name),
+      ])
+    : [];
+
+  if (firstStep) {
+    return (
+      <TotalStep
+        monthName={monthName}
+        previous={previous}
+        tiles={tiles}
+        onCancel={onDone}
+        onSet={(value) => {
+          haptic.success();
+          setBudgetText(amountToInput(value, locale));
+          setFirstStep(false);
+          onSaveTotal(value);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="budget-editor">
@@ -357,16 +407,12 @@ export function BudgetEditor({
         onEditTotal={() => setEditingBudget(true)}
         onTotalText={(text) => setBudgetText(formatAmountInput(text, locale))}
         onTotalBlur={commitBudget}
-      />
+      >
+        {copied && <p className="edit-hero-label">Copied from {copied.label}</p>}
+      </EditHero>
 
       <CategoryTiles
-        tiles={view.rows.map((row) => ({
-          key: row.key,
-          name: row.category.name,
-          glyph: categoryIcon(row.category.icon, row.category.name),
-          paint: row.category.paint,
-          total: totalOf(row).total,
-        }))}
+        tiles={tiles}
         selected={current?.key ?? null}
         onSelect={(key) => {
           haptic.selection();
@@ -398,6 +444,11 @@ export function BudgetEditor({
                 key={key}
                 id={key}
                 name={item.name}
+                hint={
+                  copied && copied.hints[item.id] !== undefined
+                    ? `Spent ${fmt(copied.hints[item.id])} in ${copied.label}`
+                    : undefined
+                }
                 amount={amounts[key] ?? amountToInput(item.planned, locale)}
                 open={openRow === key}
                 onOpenChange={(open) => setOpenRow(open ? key : null)}
@@ -417,6 +468,7 @@ export function BudgetEditor({
                 name={draft.name}
                 amount={draft.amount}
                 saving={!!draft.saving}
+                suggested={draft.suggested}
                 open={openRow === draft.key}
                 onOpenChange={(open) => setOpenRow(open ? draft.key : null)}
                 onDelete={() => {
@@ -429,11 +481,22 @@ export function BudgetEditor({
                 onLeave={() => commitDraft(current, draft)}
               />
             ))}
+            {suggestions.length > 0 && (
+              <li>
+                <SuggestionChips names={suggestions} onPick={(name) => addDraft(current, name)} />
+              </li>
+            )}
             {current.ready && (
               <li>
-                <button type="button" className="edit-row edit-add" onClick={() => addDraft(current)}>
+                <button
+                  type="button"
+                  className="edit-row edit-add"
+                  // Keeps focus until the new row takes it, so the list does not shift under the tap.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => addDraft(current)}
+                >
                   <Icon name="solar:add-circle-bold" />
-                  Add item
+                  {suggestions.length > 0 ? "Add your own" : "Add item"}
                 </button>
               </li>
             )}

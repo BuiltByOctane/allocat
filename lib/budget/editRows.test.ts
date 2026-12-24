@@ -54,4 +54,13 @@ describe("nextEditView", () => {
     ]);
     expect(synced.rows[1].items[0].key).toBe("temp_2");
   });
+
+  it("remembers which categories had no items when they first loaded", () => {
+    const loading = nextEditView(null, [cat({ loaded: false, items: [] })]);
+    expect(loading.rows[0].startedEmpty).toBe(false);
+    const empty = nextEditView(loading, [cat({ items: [] })]);
+    expect(empty.rows[0].startedEmpty).toBe(true);
+    expect(nextEditView(empty, [cat()]).rows[0].startedEmpty).toBe(true);
+    expect(nextEditView(null, [cat()]).rows[0].startedEmpty).toBe(false);
+  });
 });

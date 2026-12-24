@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignKeys, initialTyped, resolveTotal, typedFromInput } from "@/lib/budget/editPlan";
+import { assignKeys, initialTyped, resolveTotal, suggestionsFor, typedFromInput } from "@/lib/budget/editPlan";
 
 describe("resolveTotal", () => {
   it("follows the items when nothing was typed", () => {
@@ -65,5 +65,16 @@ describe("assignKeys", () => {
     const first = assignKeys(new Map(), [{ id: "a", name: "Rent" }]);
     const after = assignKeys(first, [{ id: "temp_9", name: "Rent" }]);
     expect(after.get("temp_9")!.key).not.toBe(first.get("a")!.key);
+  });
+});
+
+describe("suggestionsFor", () => {
+  it("offers the starter items not used yet", () => {
+    expect(suggestionsFor("Needs", ["groceries "])).toEqual(["Rent / EMI", "Utilities", "Transport", "Insurance"]);
+  });
+
+  it("has ideas for Other and none for a category it does not know", () => {
+    expect(suggestionsFor("Other", [])).toContain("Gifts");
+    expect(suggestionsFor("Food", [])).toEqual([]);
   });
 });

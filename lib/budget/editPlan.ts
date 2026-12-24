@@ -1,3 +1,7 @@
+import { fixedCategory } from "@/lib/budget/fixedCategories";
+import { OTHER_SUGGESTIONS } from "@/lib/budget/planDraft";
+import { STARTER_ITEMS } from "@/lib/budget/starterPlan";
+
 /**
  * Category total rules for Budget Edit mode - the single source of them.
  *
@@ -67,4 +71,13 @@ export function assignKeys(
     next.set(id, { key: from >= 0 ? gone.splice(from, 1)[0].key : id, name });
   }
   return next;
+}
+
+/** Item names to offer in an empty category, without the ones already used. */
+export function suggestionsFor(category: string, usedNames: readonly string[]): string[] {
+  const fixed = fixedCategory(category);
+  if (!fixed) return [];
+  const used = new Set(usedNames.map((name) => name.trim().toLowerCase()));
+  const names = fixed.name === "Other" ? OTHER_SUGGESTIONS : STARTER_ITEMS[fixed.name];
+  return names.filter((name) => !used.has(name.toLowerCase()));
 }

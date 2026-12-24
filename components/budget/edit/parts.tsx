@@ -248,6 +248,7 @@ export function DraftEditRow({
   name,
   amount,
   saving,
+  suggested,
   open,
   onOpenChange,
   onDelete,
@@ -258,6 +259,8 @@ export function DraftEditRow({
   name: string;
   amount: string;
   saving: boolean;
+  /** The name came from a suggestion: start at the amount. */
+  suggested: boolean;
   onName: (name: string) => void;
   onAmount: (text: string) => void;
   onLeave: () => void;
@@ -286,7 +289,7 @@ export function DraftEditRow({
         <input
           className="budget-name-input"
           // Focused in the same tap, or iOS does not open the keyboard.
-          autoFocus
+          autoFocus={!suggested}
           placeholder="Item name"
           maxLength={40}
           aria-label="New item name"
@@ -307,6 +310,7 @@ export function DraftEditRow({
           autoComplete="off"
           placeholder="0"
           aria-label="New item planned amount"
+          autoFocus={suggested}
           readOnly={saving}
           value={amount}
           onChange={(e) => onAmount(e.target.value)}

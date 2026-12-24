@@ -116,7 +116,15 @@ async function sendOne(
         // Read by the tap handler in components/pwa/PushRegistration.tsx.
         // Lets the native shell put this remote notification into the app's
         // device-local notification inbox. FCM data values must be strings.
-        data: { ...(payload.url ? { url: payload.url } : {}), inbox: "broadcast" },
+        // Title and body are repeated here because a tap on a notification
+        // Android displayed itself (app in the background) hands the app only
+        // the data fields, not the notification's own title and body.
+        data: {
+          ...(payload.url ? { url: payload.url } : {}),
+          inbox: "broadcast",
+          title: payload.title,
+          body: payload.body,
+        },
         android: {
           priority: "HIGH",
           collapse_key: payload.tag,

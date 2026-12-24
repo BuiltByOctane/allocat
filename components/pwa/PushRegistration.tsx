@@ -57,16 +57,12 @@ async function recordBroadcast(notification: RemoteNotification): Promise<void> 
   const data = notification.data ?? {};
   if (data.inbox !== "broadcast") return;
 
-  const title = typeof notification.title === "string"
-    ? notification.title
-    : typeof data["gcm.n.title"] === "string"
-      ? data["gcm.n.title"]
-      : "AlloCat update";
-  const body = typeof notification.body === "string"
-    ? notification.body
-    : typeof data["gcm.n.body"] === "string"
-      ? data["gcm.n.body"]
-      : "";
+  // A tap on a notification Android displayed itself carries only the data
+  // fields, so the server repeats the title and body there (lib/server/fcm.ts).
+  const text = (...values: unknown[]) =>
+    values.find((v): v is string => typeof v === "string" && v.trim() !== "");
+  const title = text(notification.title, data.title, data["gcm.n.title"]) ?? "AlloCat update";
+  const body = text(notification.body, data.body, data["gcm.n.body"]) ?? "";
   const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : undefined;
   const messageId = typeof data["google.message_id"] === "string"
     ? data["google.message_id"]

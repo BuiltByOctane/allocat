@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Callout, Empty, IconBtn, NavBar, Page, PageHead, Section, Segmented, Sheet } from "@/components/kit";
+import { Callout, Empty, IconBtn, NavBar, Page, PageHead, Section, Segmented } from "@/components/kit";
 import { Icon } from "@/components/ui/Icon";
 import { ConfirmDrawer } from "@/components/ui/ConfirmDrawer";
 import { useCurrency } from "@/lib/providers/CurrencyProvider";
@@ -30,6 +30,7 @@ import {
   NEW_ITEM_ID,
 } from "@/components/budget/ItemDetailSheet";
 import { AllocateSheet, ItemTile } from "@/components/sms/AllocateSheet";
+import { TransactionSheet, itemPaint, useItemLookup } from "@/components/transactions/TransactionSheet";
 import {
   ALLOCATE_PICKER_KEY,
   useAllocatePicker,
@@ -75,6 +76,7 @@ type PendingConfirm = { kind: "delete" | "report"; txn: SmsTransactionRow } | nu
 export default function SmsPage() {
   const qc = useQueryClient();
   const { data: pending, isLoading } = usePendingSms();
+  const { data: itemLookup } = useItemLookup();
   const categorize = useCategorizeSms();
   const split = useSplitTransaction();
   const splittingRef = useRef(false);
@@ -609,11 +611,17 @@ export default function SmsPage() {
                   <ul className="list">
                     {group.txns.map((txn) => {
                       const title = txn.label || describeMerchant(txn.merchant_raw).name;
+                      const rowMeta = txn.budget_item_id ? itemLookup?.[txn.budget_item_id] : undefined;
+                      const paint = rowMeta ? itemPaint(rowMeta) : null;
                       const sub = [txnDate(txn, locale), sourceLabel(txn)].filter(Boolean).join(" · ");
                       return (
                         <li key={txn.id}>
                           <div className="row">
-                            <ItemTile item={pickerById.get(txn.budget_item_id ?? "") ?? tileItem} />
+                            <ItemTile
+                              item={rowMeta ?? pickerById.get(txn.budget_item_id ?? "") ?? tileItem}
+                              className={paint?.className}
+                              style={paint?.style}
+                            />
                             <button
                               type="button"
                               className="row-body sms-row-open"
@@ -694,99 +702,95 @@ export default function SmsPage() {
       )}
 
       {/* Allocated row actions */}
-      <Sheet
-        open={!!actionTxn}
-        onOpenChange={(o) => !o && setActionTxn(null)}
-        title={actionTxn ? actionTxn.label || describeMerchant(actionTxn.merchant_raw).name : "Transaction"}
+      <TransactionSheet
+        txn={actionTxn}
+        onClose={() => setActionTxn(null)}
+        title={actionTxn ? actionTxn.label || describeMerchant(actionTxn.merchant_raw).name : undefined}
+        amountLabel={actionTxn ? money(actionTxn) : undefined}
       >
         {actionTxn && (
-          <>
-            <p className="sheet-text sms-actions-summary">
-              {[money(actionTxn), txnDate(actionTxn, locale)].filter(Boolean).join(" · ")}
-            </p>
-            <ul className="list sms-actions-list">
-              {/* Edit/Move only for the current cycle - its picker offers
-                  current-cycle targets, so it can't move a past txn correctly. */}
-              {isCurrentAllocPeriod && (
-                <li>
-                  <button
-                    type="button"
-                    className="row"
-                    onClick={() => {
-                      const t = actionTxn;
-                      setActionTxn(null);
-                      setReallocTxn(t);
-                    }}
-                  >
-                    <span className="row-icon tone-blue">
-                      <Icon name="solar:pen-2-bold" />
-                    </span>
-                    <span className="row-body">
-                      <span className="row-title">Edit or move</span>
-                      <span className="row-subtitle">Rename it or pick another item</span>
-                    </span>
-                    <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
-                  </button>
-                </li>
-              )}
+          <ul className="list">
+            {/* Edit/Move only for the current cycle - its picker offers
+                current-cycle targets, so it can't move a past txn correctly. */}
+            {isCurrentAllocPeriod && (
               <li>
                 <button
                   type="button"
                   className="row"
                   onClick={() => {
-                    unallocate.mutate(actionTxn.id);
-                    setActionTxn(null);
-                  }}
-                >
-                  <span className="row-icon tone-gray">
-                    <Icon name="solar:inbox-in-bold" />
-                  </span>
-                  <span className="row-body">
-                    <span className="row-title">Unallocate</span>
-                    <span className="row-subtitle">Send it back to Pending</span>
-                  </span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="row row--danger"
-                  onClick={() => {
                     const t = actionTxn;
                     setActionTxn(null);
-                    setPendingConfirm({ kind: "report", txn: t });
+                    setReallocTxn(t);
                   }}
                 >
-                  <span className="row-icon tone-orange">
-                    <Icon name="solar:forbidden-circle-bold" />
+                  <span className="row-icon tone-blue">
+                    <Icon name="solar:pen-2-bold" />
                   </span>
                   <span className="row-body">
-                    <span className="row-title">Not a transaction</span>
+                    <span className="row-title">Edit or move</span>
+                    <span className="row-subtitle">Rename it or pick another item</span>
                   </span>
+                  <Icon name="solar:alt-arrow-right-linear" className="row-chevron" />
                 </button>
               </li>
-              <li>
-                <button
-                  type="button"
-                  className="row row--danger"
-                  onClick={() => {
-                    const t = actionTxn;
-                    setActionTxn(null);
-                    setPendingConfirm({ kind: "delete", txn: t });
-                  }}
-                >
-                  <span className="row-icon tone-red">
-                    <Icon name="solar:trash-bin-trash-bold" />
-                  </span>
-                  <span className="row-body">
-                    <span className="row-title">Delete</span>
-                  </span>
-                </button>
-              </li>
-            </ul>
-          </>
+            )}
+            <li>
+              <button
+                type="button"
+                className="row"
+                onClick={() => {
+                  unallocate.mutate(actionTxn.id);
+                  setActionTxn(null);
+                }}
+              >
+                <span className="row-icon tone-gray">
+                  <Icon name="solar:inbox-in-bold" />
+                </span>
+                <span className="row-body">
+                  <span className="row-title">Unallocate</span>
+                  <span className="row-subtitle">Send it back to Pending</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="row row--danger"
+                onClick={() => {
+                  const t = actionTxn;
+                  setActionTxn(null);
+                  setPendingConfirm({ kind: "report", txn: t });
+                }}
+              >
+                <span className="row-icon tone-orange">
+                  <Icon name="solar:forbidden-circle-bold" />
+                </span>
+                <span className="row-body">
+                  <span className="row-title">Not a transaction</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="row row--danger"
+                onClick={() => {
+                  const t = actionTxn;
+                  setActionTxn(null);
+                  setPendingConfirm({ kind: "delete", txn: t });
+                }}
+              >
+                <span className="row-icon tone-red">
+                  <Icon name="solar:trash-bin-trash-bold" />
+                </span>
+                <span className="row-body">
+                  <span className="row-title">Delete</span>
+                </span>
+              </button>
+            </li>
+          </ul>
         )}
-      </Sheet>
+      </TransactionSheet>
 
       <ConfirmDrawer
         isOpen={!!pendingConfirm}

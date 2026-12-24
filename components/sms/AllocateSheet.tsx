@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Drawer } from "vaul";
 import { hasNumericText, formatCurrency, formatCurrencyParts } from "@/lib/number-format";
 import { sanitizeAmountInput } from "@/lib/utils/amountInput";
@@ -318,19 +318,21 @@ interface AllocateItemListProps {
 export function ItemTile({
   item,
   className = "",
+  style,
 }: {
   item: Pick<AllocatePickerItem, "emoji" | "icon" | "categoryName">;
   className?: string;
+  style?: CSSProperties;
 }) {
   if (item.emoji) {
     return (
-      <span className={`row-icon row-icon--tint item-emoji ${className}`.trim()} aria-hidden>
+      <span className={`row-icon row-icon--tint item-emoji ${className}`.trim()} style={style} aria-hidden>
         {item.emoji}
       </span>
     );
   }
   return (
-    <span className={`row-icon row-icon--tint ${className}`.trim()} aria-hidden>
+    <span className={`row-icon row-icon--tint ${className}`.trim()} style={style} aria-hidden>
       <Icon name={categoryIcon(item.icon, item.categoryName)} />
     </span>
   );

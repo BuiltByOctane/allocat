@@ -76,7 +76,16 @@ export function PlanPanel({
                   onChange={() => setPlan(o.plan)}
                 />
                 <span className="premium-plan-name">{PLAN_NAME[o.plan]}</span>
-                <span className="premium-plan-price">{o.price}</span>
+                <span className="premium-plan-price">
+                  {o.was ? (
+                    <>
+                      <span className="visually-hidden">Regular price </span>
+                      <s className="premium-plan-was">{o.was}</s>
+                      <span className="visually-hidden">, your price </span>
+                    </>
+                  ) : null}
+                  {o.price}
+                </span>
                 <span className="premium-plan-terms">{o.intro ? `${o.intro}, then ${o.regular}` : o.plan === "yearly" ? "a year" : "a month"}</span>
               </label>
             ))

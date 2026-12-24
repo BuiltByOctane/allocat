@@ -15,6 +15,8 @@ export interface PlanOffer {
   product: AdaptyPaywallProduct;
   /** What is charged today. */
   price: string;
+  /** The normal price, shown crossed out; null when today's price is not lower. */
+  was: string | null;
   /** "for the first month"; null when there is no starting offer. */
   intro: string | null;
   /** The normal price it renews at, e.g. "₹199 a month". */
@@ -49,6 +51,7 @@ export function planOffers(products: AdaptyPaywallProduct[]): PlanOffer[] {
         plan,
         product,
         price: phase?.price.localizedString ?? full,
+        was: phase && phase.price.amount < product.price!.amount ? full : null,
         intro: phase ? introText(plan, phase.numberOfPeriods || 1) : null,
         regular: `${full} ${PER[plan]}`,
       },

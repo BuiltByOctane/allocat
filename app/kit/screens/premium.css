@@ -33,6 +33,14 @@
   line-height: 32px;
   font-weight: 700;
 }
+/* Its own line: Play's long prices ("₹1,799.00 ₹1,499.00") don't fit side by side. */
+.premium-plan-was {
+  display: block;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--muted);
+}
 .premium-plan-terms {
   font-size: 13px;
   line-height: 18px;

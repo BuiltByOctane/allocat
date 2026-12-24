@@ -80,3 +80,6 @@ brag-final-videos/
 
 # Private business planning docs (founder pack). Never commit: the repo is public.
 /founder/
+
+# Video projects and renders: too large for git, kept outside it
+/play-assets/reels/

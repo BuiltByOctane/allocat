@@ -14,6 +14,8 @@ interface AdaptySubscription {
   store: string;
   store_product_id: string;
   store_base_plan_id?: string | null;
+  /** The same for every renewal, and on every account Adapty shares it with. */
+  store_original_transaction_id: string;
   environment?: string;
   originally_purchased_at: string;
   expires_at: string | null;
@@ -91,19 +93,42 @@ async function fetchProfile(userId: string): Promise<AdaptyProfile | null> {
 /** Postgres foreign-key error: the AlloCat account was deleted. */
 const GONE = "23503";
 
-/** Throws when anything could not be read or saved, so the webhook is sent again. */
-export async function syncPremium(userId: string): Promise<void> {
+export interface SyncResult {
+  /** This Google account has a running subscription, but another AlloCat account bought it. */
+  otherAccount: boolean;
+}
+
+/**
+ * Throws when anything could not be read or saved, so the webhook is sent again.
+ * Adapty shares a subscription with every login used with the same Google
+ * account, so only the account that claimed it first (the buyer) gets it.
+ */
+export async function syncPremium(userId: string): Promise<SyncResult> {
   const profile = (await fetchProfile(userId)) ?? {};
   const db = createServiceClient();
 
-  const sub = pickSubscription(profile);
+  const own: AdaptySubscription[] = [];
+  const others: AdaptySubscription[] = [];
+  for (const s of profile.subscriptions ?? []) {
+    const { data, error } = await db.rpc("claim_subscription", {
+      p_tx: s.store_original_transaction_id,
+      p_user: userId,
+    });
+    if (error?.code === GONE) return { otherAccount: false };
+    if (error) throw new Error(error.message);
+    (data ? own : others).push(s);
+  }
+
+  const sub = pickSubscription({ subscriptions: own });
+  const shared = pickSubscription({ subscriptions: others });
+  const result = { otherAccount: !sub && !!shared && Date.parse(shared.expires_at) > Date.now() };
   const saved = sub
     ? await db
         .from("premium_subscriptions")
         .upsert({ user_id: userId, ...sub, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
-    : // Nothing here any more, e.g. the subscription moved to another AlloCat account.
+    : // Nothing of its own (any more).
       await db.from("premium_subscriptions").delete().eq("user_id", userId);
-  if (saved.error?.code === GONE) return;
+  if (saved.error?.code === GONE) return result;
   if (saved.error) throw new Error(saved.error.message);
 
   for (const p of packPurchases(profile)) {
@@ -116,7 +141,7 @@ export async function syncPremium(userId: string): Promise<void> {
       p_purchased_at: p.purchased_at,
       p_sandbox: p.environment === "Sandbox",
     });
-    if (error?.code === GONE) return;
+    if (error?.code === GONE) return result;
     if (error) throw new Error(error.message);
     // A refunded pack: what is left of it is taken back (once).
     if (p.is_refund) {
@@ -124,4 +149,5 @@ export async function syncPremium(userId: string): Promise<void> {
       if (revokeError) throw new Error(revokeError.message);
     }
   }
+  return result;
 }

@@ -1079,6 +1079,10 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      claim_subscription: {
+        Args: { p_tx: string; p_user: string }
+        Returns: boolean
+      }
       grant_credit_pack: {
         Args: { p_id: string; p_user: string; p_product: string; p_credits: number; p_store_tx: string | null; p_purchased_at: string; p_sandbox: boolean }
         Returns: boolean

@@ -54,6 +54,13 @@ limit. A failed AI request gives its credits back (`refund_ai_credits`).
    `premium_subscriptions` and `credit_packs` / `credit_accounts`.
 3. Adapty webhook `POST /api/adapty/webhook` (renewals, cancellations, refunds,
    purchases made while the app was closed) does the same re-read.
+   A subscription belongs to the first AlloCat account it is read for
+   (`claim_subscription`, table `subscription_owners`): Adapty shares a purchase
+   with every login used with the same Google account, and those logins must not
+   become Premium. To move one to another account, change `user_id` in
+   `subscription_owners`, then have both accounts sync. Keep Adapty's "Sharing
+   paid access between user accounts" off "Transfer access to new user", which
+   would take the purchase away from the buyer.
 4. `requireAi()` (`lib/server/aiAccess.ts`) treats an unexpired subscription or
    an admin grant as Premium and spends credits through `take_ai_credits`.
 
@@ -61,6 +68,8 @@ limit. A failed AI request gives its credits back (`refund_ai_credits`).
 
 - [ ] Run migration `supabase/migrations/20261222000000_premium_billing.sql`
       BEFORE deploying the web build (Premium AI requests fail with 503 without it).
+- [ ] Run migration `supabase/migrations/20261224000000_subscription_owners.sql`
+      BEFORE its web build (purchases are not saved without it).
 - [ ] Env (Vercel and `.env.local`): `ADAPTY_SECRET_KEY` (Adapty > App
       settings > General > API keys, secret key). `NEXT_PUBLIC_ADAPTY_PUBLIC_KEY`
       and `ADAPTY_WEBHOOK_SECRET` are already set locally; check Vercel has them.

@@ -62,7 +62,7 @@ async function buy(userId: string, product: PlanOffer["product"]): Promise<Purch
 export const buyPlan = (userId: string, offer: PlanOffer) => buy(userId, offer.product);
 export const buyPack = (userId: string, pack: PackOffer) => buy(userId, pack.product);
 
-/** Brings back a subscription bought with this Google account (new phone, or bought under another login). */
+/** Brings back a subscription bought with this Google account (new phone, reinstall). Our server gives it only to the AlloCat account that bought it. */
 export async function restorePurchases(userId: string): Promise<void> {
   const adapty = await ready(userId);
   await adapty.restorePurchases();

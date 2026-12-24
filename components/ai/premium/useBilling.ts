@@ -43,6 +43,11 @@ export interface PurchaseMessage {
 const PENDING = "Your payment is still going through. This updates by itself once Google confirms it.";
 const PAID_NOT_SYNCED = "Payment received. It can take a few minutes to show up here.";
 
+const OTHER_ACCOUNT =
+  "The subscription on this Google account belongs to another AlloCat account. Sign in with that account to use Premium.";
+
+type SyncedState = PremiumState & { otherAccount: boolean };
+
 /** Runs one purchase at a time, then reads the new state from our server. */
 export function usePurchase(userId: string) {
   const qc = useQueryClient();
@@ -51,10 +56,10 @@ export function usePurchase(userId: string) {
   const [message, setMessage] = useState<PurchaseMessage | null>(null);
 
   /** The state after reading the purchase back, or null when that failed. */
-  const sync = async (): Promise<PremiumState | null> => {
+  const sync = async (): Promise<SyncedState | null> => {
     const res = await fetch("/api/premium/sync", { method: "POST" }).catch(() => null);
     if (!res?.ok) return null;
-    const state = (await res.json()) as PremiumState;
+    const state = (await res.json()) as SyncedState;
     qc.setQueryData(AI_ACCESS_KEY, state);
     return state;
   };
@@ -66,7 +71,11 @@ export function usePurchase(userId: string) {
     try {
       const result = await buy();
       if (result === "pending") setMessage({ tone: "ok", text: PENDING });
-      if (result === "done") setMessage({ tone: "ok", text: (await sync()) ? done : PAID_NOT_SYNCED });
+      if (result === "done") {
+        const state = await sync();
+        if (state?.otherAccount) setMessage({ tone: "error", text: OTHER_ACCOUNT });
+        else setMessage({ tone: "ok", text: state ? done : PAID_NOT_SYNCED });
+      }
       track("premium_purchase", { item: id, result });
     } catch {
       setMessage({ tone: "error", text: "Google Play couldn't finish that. You can try again." });
@@ -89,6 +98,7 @@ export function usePurchase(userId: string) {
         await restorePurchases(userId);
         const state = await sync();
         if (!state) setMessage({ tone: "error", text: "Couldn't check your purchases. Try again." });
+        else if (state.otherAccount) setMessage({ tone: "error", text: OTHER_ACCOUNT });
         else if (!state.premium) setMessage({ tone: "ok", text: "No active subscription on this Google account." });
       } catch {
         setMessage({ tone: "error", text: "Couldn't check your purchases. Try again." });

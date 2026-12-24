@@ -13,11 +13,12 @@ export async function POST() {
   if (!limited.ok) {
     return Response.json({ error: "busy" }, { status: 429, headers: { "Retry-After": String(limited.retryAfter) } });
   }
+  let otherAccount: boolean;
   try {
-    await syncPremium(user.id);
+    ({ otherAccount } = await syncPremium(user.id));
   } catch (error) {
     console.error("[premium/sync] failed", error instanceof Error ? error.message : error);
     return Response.json({ error: "failed" }, { status: 502 });
   }
-  return Response.json(await getPremiumState(user.id), { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ...(await getPremiumState(user.id)), otherAccount }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const syncPremium = vi.fn(async (id: string) => void id);
+const syncPremium = vi.fn(async (id: string) => ({ otherAccount: !id }));
 vi.mock("@/lib/server/premiumSync", () => ({ syncPremium: (id: string) => syncPremium(id) }));
 
 import { POST } from "./route";
@@ -12,7 +12,7 @@ const post = (body: unknown, auth = "Bearer s3cret") =>
 beforeEach(() => {
   process.env.ADAPTY_WEBHOOK_SECRET = "s3cret";
   syncPremium.mockReset();
-  syncPremium.mockResolvedValue(undefined);
+  syncPremium.mockResolvedValue({ otherAccount: false });
 });
 
 describe("POST /api/adapty/webhook", () => {

@@ -549,35 +549,303 @@ button.budget-big {
 
 /* ---------- Edit mode ---------- */
 
+/* One path down the screen: what is left, the categories, one category's items. */
 .budget-editor {
-  padding-bottom: 96px;
+  padding-bottom: 40px;
 }
 
-.budget-editor .section-footer.is-error {
+span.budget-month-button {
+  cursor: default;
+}
+
+.edit-pin-slot {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  height: 0;
+}
+
+.edit-pin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
+  font-size: 15px;
+  color: var(--muted);
+  background: var(--tab-bar-solid);
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.edit-pin > span {
+  flex-shrink: 0;
+}
+
+.edit-pin b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.edit-pin.is-over b,
+.edit-hero.is-over .edit-hero-figure {
+  color: var(--danger);
+}
+
+.edit-hero {
+  padding: 16px 0 24px;
+  text-align: center;
+}
+
+.edit-hero-label {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.edit-hero-figure {
+  height: 56px;
+  overflow: hidden;
+  font-family: var(--font-display);
+  line-height: 56px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.edit-hero-budget {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.edit-hero-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: var(--muted);
+}
+
+.edit-hero-total b {
+  font-weight: 600;
+  color: var(--link);
+}
+
+.edit-hero-total .ic {
+  font-size: 15px;
+  color: var(--link);
+}
+
+.edit-hero-input {
+  field-sizing: content;
+  max-width: 220px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  outline: 0;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  background: var(--fill-subtle);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.edit-hero-error {
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
   color: var(--danger);
 }
 
-.budget-edit-tabs .segmented {
+.edit-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.edit-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 4px 10px;
+  border-radius: var(--r-list);
+  color: var(--text);
+  background: var(--glass-bg);
+  box-shadow: inset 0 0 0 0.5px var(--glass-border);
+  transition: box-shadow 0.2s ease;
+}
+
+.edit-tile[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--row-color);
+}
+
+/* .row-icon resets --row-color to the brand blue; take the tile's tone instead. */
+.edit-tile .row-icon {
+  --row-color: inherit;
+}
+
+.edit-tile:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.edit-tile-name,
+.edit-tile-total {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-tile-name {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.edit-tile-total {
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.edit-tile-total.is-zero {
+  color: var(--muted);
+}
+
+.edit-card {
+  margin-top: 12px;
+}
+
+.edit-list {
+  --sep-inset: 50px;
+}
+
+.edit-list > li:nth-child(2)::before {
+  left: 0;
+}
+
+.edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
+  min-height: 54px;
+  padding: 0 12px 0 6px;
+  font-size: 17px;
+  text-align: left;
+  color: var(--text);
+}
+
+.edit-row--total {
+  min-height: 62px;
+  padding-left: 16px;
+  font-weight: 600;
+}
+
+.edit-row-label {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+}
+
+.edit-row-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-row--total .edit-row-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-row-hint {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* "+₹2,500": how much a typed total grew to fit its items. */
+.edit-raised-slot {
+  flex-shrink: 0;
+}
+
+.edit-raised {
+  display: block;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  line-height: 26px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--brand-contrast);
+  background: var(--brand);
+  animation: edit-raised-in 0.3s var(--ease-spring);
+}
+
+@keyframes edit-raised-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+.edit-minus {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  font-size: 22px;
+  color: var(--muted);
+}
+
+.edit-add {
+  gap: 0;
+  color: var(--link);
+}
+
+.edit-add .ic {
+  width: 44px;
+  font-size: 22px;
+  color: var(--positive);
+}
+
+.edit-row .budget-amount-input {
+  width: 116px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-raised {
+    animation: none;
+  }
 }
 
 /* iOS Settings-style rows: label on the left, a plain amount on the right
    that turns editable on tap. No boxes. */
 .ios-edit-row {
   cursor: text;
-}
-
-.budget-editor > .budget-edit-total {
-  margin-top: 20px;
-}
-
-/* Smaller tiles in Edit mode: the minus already takes room, names need it. */
-.budget-edit-section .row-icon--tint {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  font-size: 18px;
 }
 
 .ios-amount {
@@ -674,10 +942,6 @@ button.budget-big {
 
 .budget-add .row-title {
   color: var(--link);
-}
-
-.budget-edit-section .list:has(.row-icon--tint) {
-  --sep-inset: 98px;
 }
 
 /* Green plus in the minus column, iOS style; the label lines up with the
@@ -788,57 +1052,6 @@ button.budget-big {
 .swipe-row-action:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: -4px;
-}
-
-.budget-edit-bar {
-  position: fixed;
-  left: 50%;
-  bottom: var(--tab-bar-bottom);
-  z-index: 12;
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: min(448px, calc(100% - var(--gutter) * 2));
-  min-height: 56px;
-  padding: 0 20px;
-  border-radius: 100px;
-  font-size: 15px;
-  color: var(--text-soft);
-  background: var(--bar-bg);
-  -webkit-backdrop-filter: var(--glass-thick-blur);
-  backdrop-filter: var(--glass-thick-blur);
-  box-shadow:
-    inset 0 0 0 0.5px var(--glass-border),
-    0 18px 40px -16px rgba(0, 0, 0, 0.35);
-  transform: translateX(-50%);
-}
-
-.is-budget-editing .budget-edit-bar {
-  display: flex;
-}
-
-.budget-edit-bar span {
-  flex-shrink: 0;
-}
-
-.budget-edit-bar b {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--warning);
-}
-
-.budget-edit-bar.is-over b {
-  color: var(--danger);
-}
-
-.budget-edit-bar.is-zero b {
-  color: var(--positive-text);
 }
 
 /* Name + icon picker row (item, goal and asset sheets). */

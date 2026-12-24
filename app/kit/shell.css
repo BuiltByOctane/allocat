@@ -253,7 +253,7 @@ a {
   position: relative;
 }
 
-/* Budget Edit mode hides the bar (its own bottom pill takes the spot). Kept
+/* Budget Edit mode hides the bar (the screen is a form, Done leaves it). Kept
    unlayered next to .tab-bar: a layered rule would lose to it. */
 html.is-budget-editing .tab-bar {
   display: none;

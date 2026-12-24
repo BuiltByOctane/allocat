@@ -129,7 +129,8 @@ export function useCarryBudget() {
 
         const outcome = await db.transaction(
           "rw",
-          [db.budgets, db.categories, db.budget_items, db.sync_meta],
+          // profiles: rangeForLabelIDB reads the start day for a month without a row.
+          [db.budgets, db.categories, db.budget_items, db.sync_meta, db.profiles],
           async (): Promise<{ payload: CarryPayload; label: string } | null> => {
             // Re-check inside the transaction - another tab may have carried,
             // set up, or dismissed while we were queued behind its lock.

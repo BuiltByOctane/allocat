@@ -98,76 +98,6 @@ async function getBudgetAllocationContext(
   };
 }
 
-function validateBudgetAllocationChange(
-  context: Awaited<ReturnType<typeof getBudgetAllocationContext>>,
-  nextCategoryAllocated: number
-) {
-  const nextTotalAllocated = context.otherAllocated + nextCategoryAllocated;
-  const isIncreasingPastBudget =
-    nextTotalAllocated > context.totalBudget &&
-    nextTotalAllocated > context.totalAllocated;
-
-  if (!isIncreasingPastBudget) return;
-
-  if (context.totalBudget <= 0) {
-    throw new Error("Set the Total Budget before allocating more to categories.");
-  }
-
-  const overBy = nextTotalAllocated - context.totalBudget;
-  throw new Error(
-    `This exceeds the total budget by ${formatCurrency(overBy)}. Reduce another category or increase the total budget first.`
-  );
-}
-
-// ─── Item-level allocation context (for setting item.planned_amount) ────────────
-
-async function getItemAllocationContext(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  categoryId: string,
-  excludeItemId: string | null = null
-) {
-  const { data: category, error: catError } = await supabase
-    .from("categories")
-    .select("allocated_amount")
-    .eq("id", categoryId)
-    .eq("user_id", userId)
-    .single();
-
-  if (catError) throw new Error(catError.message);
-
-  const { data: items, error: itemsError } = await supabase
-    .from("budget_items")
-    .select("id, planned_amount")
-    .eq("category_id", categoryId)
-    .eq("user_id", userId);
-
-  if (itemsError) throw new Error(itemsError.message);
-
-  const otherItemsPlanned = (items || [])
-    .filter((i) => i.id !== excludeItemId)
-    .reduce((s, i) => s + Number(i.planned_amount || 0), 0);
-
-  return {
-    categoryAllocation: Number(category?.allocated_amount || 0),
-    otherItemsPlanned,
-  };
-}
-
-function validateItemAllocationChange(
-  categoryAllocation: number,
-  otherItemsPlanned: number,
-  newPlanned: number
-) {
-  if (categoryAllocation <= 0) return; // No cap set - allow any amount
-  const nextTotal = otherItemsPlanned + newPlanned;
-  if (nextTotal > categoryAllocation) {
-    throw new Error(
-      `Items exceed the category budget of ${formatCurrency(categoryAllocation)} by ${formatCurrency(nextTotal - categoryAllocation)}. Increase the category budget first.`
-    );
-  }
-}
-
 // ─── Public actions ──────────────────────────────────────────────────────────
 
 export async function getBudgetForPeriod(month: number, year: number) {
@@ -341,25 +271,6 @@ export async function updateBudgetTotal(budgetId: string, totalAmount: number) {
     throw new Error("Total budget must be 0 or more.");
   }
 
-  const { data: categories, error: categoriesError } = await supabase
-    .from("categories")
-    .select("allocated_amount")
-    .eq("budget_id", budgetId)
-    .eq("user_id", user.id);
-
-  if (categoriesError) throw new Error(categoriesError.message);
-
-  const totalAllocated = (categories || []).reduce(
-    (sum, cat) => sum + Number(cat.allocated_amount || 0),
-    0
-  );
-
-  if (totalAmount < totalAllocated) {
-    throw new Error(
-      `Total budget can't be lower than the allocated amount of ${formatCurrency(totalAllocated)}. Reduce category allocations first.`
-    );
-  }
-
   const { data, error } = await supabase
     .from("budgets")
     .update({ total_budget: totalAmount })
@@ -388,9 +299,6 @@ export async function updateCategoryAllocation(categoryId: string, allocatedAmou
   if (!user) throw new Error("Unauthorized");
 
   if (allocatedAmount < 0) throw new Error("Allocation must be 0 or more.");
-
-  const allocationContext = await getBudgetAllocationContext(supabase, user.id, categoryId);
-  validateBudgetAllocationChange(allocationContext, allocatedAmount);
 
   const { data, error } = await supabase
     .from("categories")
@@ -520,9 +428,6 @@ export async function addBudgetItem(
   if (!trimmedName) throw new Error("Item name is required");
   if (planned < 0) throw new Error("Allocation must be 0 or more.");
 
-  const itemContext = await getItemAllocationContext(supabase, user.id, categoryId, null);
-  validateItemAllocationChange(itemContext.categoryAllocation, itemContext.otherItemsPlanned, Number(planned || 0));
-
   if (link) {
     await validateBudgetItemLink(supabase, user.id, link.link_type, link.link_id);
   }
@@ -605,17 +510,6 @@ export async function updateBudgetItem(
     if (updates.planned_amount < 0) {
       throw new Error("Allocation must be 0 or more.");
     }
-    const itemContext = await getItemAllocationContext(
-      supabase,
-      user.id,
-      existingItem.category_id,
-      itemId
-    );
-    validateItemAllocationChange(
-      itemContext.categoryAllocation,
-      itemContext.otherItemsPlanned,
-      Number(updates.planned_amount)
-    );
   }
 
   if (updates.link_type !== undefined && updates.link_type !== null) {

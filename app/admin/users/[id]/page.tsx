@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/guard";
-import { getUserAi, getUserDetail } from "@/lib/admin/queries";
+import { getUserAi, getUserDetail, getUserSubscription } from "@/lib/admin/queries";
+import { SubscriptionControls } from "@/components/admin/SubscriptionControls";
+import { SubscriptionStatusChip } from "@/components/admin/SubscriptionStatusChip";
 import { AiPremiumControls } from "@/components/admin/AiPremiumControls";
 import { estimateCostUsd } from "@/lib/admin/aiPrices";
 import { AI_FEATURES, AI_TRIAL_LIMITS } from "@/lib/ai/access";
@@ -28,7 +30,12 @@ export default async function AdminUserDetailPage({
 }) {
   await requireAdmin();
   const { id } = await params;
-  const [detail, ai] = await Promise.all([getUserDetail(id), getUserAi(id)]);
+  const [detail, ai, billing] = await Promise.all([
+    getUserDetail(id),
+    getUserAi(id),
+    // Null when the billing tables are not deployed yet.
+    getUserSubscription(id).catch(() => null),
+  ]);
   const profile = detail.profile as unknown as ProfileShape | null;
   if (!profile) notFound();
 
@@ -133,6 +140,37 @@ export default async function AdminUserDetailPage({
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-2.5">Subscription</h3>
+        <div className="card p-5 flex flex-col gap-4">
+          {billing?.subscription ? (
+            <div className="flex flex-wrap items-center gap-2 text-[13px] leading-[18px]">
+              <SubscriptionStatusChip status={billing.subscription.status} sandbox={billing.subscription.sandbox} />
+              <span className="text-muted-foreground">
+                {billing.subscription.plan} on {billing.subscription.store} · started {date(billing.subscription.started_at)} ·{" "}
+                {billing.subscription.will_renew ? "renews" : "ends"} {date(billing.subscription.expires_at)} · synced{" "}
+                {ago(billing.subscription.updated_at)}
+              </span>
+            </div>
+          ) : (
+            <p className="text-[13px] leading-[18px] text-muted-foreground">
+              {billing ? "No Play subscription." : "Subscription could not be read."}
+            </p>
+          )}
+          {billing ? (
+            <div className="grid grid-cols-3 gap-2.5">
+              <Tile label="Pack credits left" value={num(billing.packBalance)} />
+              <Tile label="Used this month" value={num(billing.periodUsed)} sub="last stored credit month" />
+              <Tile label="Used today" value={num(billing.dayUsed)} sub="last stored credit day" />
+            </div>
+          ) : null}
+          <SubscriptionControls userId={profile.id} />
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
+            Cancel or refund in Play Console, then sync. Added credits never expire and are used after the included ones.
+          </p>
         </div>
       </section>
 

@@ -9,6 +9,7 @@ const LINKS: { href: string; icon: SolarIconName; label: string }[] = [
   { href: "/admin", icon: "solar:chart-2-linear", label: "Overview" },
   { href: "/admin/growth", icon: "solar:graph-up-linear", label: "Growth" },
   { href: "/admin/users", icon: "solar:users-group-rounded-linear", label: "Users" },
+  { href: "/admin/subscriptions", icon: "solar:crown-linear", label: "Subscriptions" },
   { href: "/admin/support", icon: "solar:inbox-linear", label: "Support" },
   { href: "/admin/waitlist", icon: "solar:smartphone-2-linear", label: "iOS waitlist" },
   { href: "/admin/broadcast", icon: "solar:megaphone-linear", label: "Broadcast" },

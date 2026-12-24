@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { requireAdmin } from "@/lib/admin/guard";
+import { subscriptionActive } from "@/lib/server/aiAccess";
 
 /**
  * Read side of the admin portal.
@@ -436,7 +437,7 @@ export async function listFoundingMembers(): Promise<FoundingMembersSummary> {
       .select("user_id, email, source, platform, claimed_at")
       .order("claimed_at", { ascending: false }),
     client.from("premium_subscriptions").select("user_id, plan, started_at, expires_at, will_renew, sandbox"),
-    (client as any).from("credit_packs").select("user_id").is("refunded_at", null),
+    (client as any).from("credit_packs").select("user_id").is("refunded_at", null).neq("product_id", "admin_grant"),
   ]);
   const error = members.error ?? subs.error ?? packs.error;
   if (error) throw new Error(`listFoundingMembers: ${error.message}`);
@@ -472,5 +473,166 @@ export async function listFoundingMembers(): Promise<FoundingMembersSummary> {
     bought: rows.filter((r) => r.subscription && !r.subscription.sandbox).length,
     active: rows.filter((r) => r.subscription?.active && !r.subscription.sandbox).length,
     rows,
+  };
+}
+
+/* ── Subscriptions ───────────────────────────────────────────────────────── */
+
+/** Product id of credits an admin added by hand (never a Play purchase). */
+export const ADMIN_CREDIT_PRODUCT = "admin_grant";
+
+export type SubscriptionStatus = "active" | "cancelling" | "ended";
+
+export interface SubscriptionRow {
+  user_id: string;
+  email: string | null;
+  plan: string;
+  store: string;
+  started_at: string;
+  expires_at: string;
+  will_renew: boolean;
+  /** A Play license-tester purchase: free, and never counted as paid. */
+  sandbox: boolean;
+  updated_at: string;
+  status: SubscriptionStatus;
+  /** Credit packs bought on Play (refunded ones and admin credits left out). */
+  packs: number;
+  /** Pack credits left (bought or added by an admin). */
+  pack_balance: number;
+}
+
+export interface PremiumGrantRow {
+  user_id: string;
+  email: string | null;
+  granted_at: string | null;
+  granted_by: string | null;
+  note: string | null;
+}
+
+export interface SubscriptionsSummary {
+  /** Real (not test) subscriptions that are on now. */
+  paid: number;
+  monthly: number;
+  yearly: number;
+  /** On now, but will not renew. */
+  cancelling: number;
+  /** Real subscriptions that have ended. */
+  ended: number;
+  /** Test purchases, on or not. */
+  test: number;
+  /** Accounts an admin made Premium by hand. */
+  granted: number;
+  /** Credit packs bought on Play, test ones left out. */
+  packsSold: number;
+  rows: SubscriptionRow[];
+  grants: PremiumGrantRow[];
+}
+
+function statusOf(s: { expires_at: string; will_renew: boolean; sandbox: boolean }, now: number): SubscriptionStatus {
+  if (!subscriptionActive({ plan: "", started_at: "", ...s }, now)) return "ended";
+  return s.will_renew ? "active" : "cancelling";
+}
+
+async function emailsFor(ids: string[]): Promise<Map<string, string>> {
+  const client = createServiceClient();
+  const out = new Map<string, string>();
+  // Chunked so a long list never becomes an oversized `in (...)` URL.
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await client.from("profiles").select("id, email").in("id", ids.slice(i, i + 100));
+    if (error) throw new Error(`emailsFor: ${error.message}`);
+    for (const p of data ?? []) if (p.email) out.set(p.id, p.email);
+  }
+  return out;
+}
+
+/**
+ * Every Play subscription and every admin grant, with the counts the overview
+ * shows. The billing tables only hold paying accounts, so they are read whole.
+ */
+export async function listSubscriptions(): Promise<SubscriptionsSummary> {
+  await requireAdmin();
+  const client = createServiceClient();
+  const [subs, packs, accounts, grants] = await Promise.all([
+    client
+      .from("premium_subscriptions")
+      .select("user_id, plan, store, started_at, expires_at, will_renew, sandbox, updated_at")
+      .order("started_at", { ascending: false }),
+    (client as any)
+      .from("credit_packs")
+      .select("user_id, sandbox")
+      .is("refunded_at", null)
+      .neq("product_id", ADMIN_CREDIT_PRODUCT),
+    client.from("credit_accounts").select("user_id, pack_balance").gt("pack_balance", 0),
+    client
+      .from("ai_entitlements")
+      .select("user_id, granted_at, granted_by, note")
+      .eq("premium", true)
+      .order("granted_at", { ascending: false }),
+  ]);
+  const error = subs.error ?? packs.error ?? accounts.error ?? grants.error;
+  if (error) throw new Error(`listSubscriptions: ${error.message}`);
+
+  const packRows = (packs.data ?? []) as { user_id: string; sandbox: boolean }[];
+  const packsBy = new Map<string, number>();
+  for (const p of packRows) packsBy.set(p.user_id, (packsBy.get(p.user_id) ?? 0) + 1);
+  const balanceBy = new Map((accounts.data ?? []).map((a) => [a.user_id, a.pack_balance]));
+
+  const emails = await emailsFor([
+    ...new Set([...(subs.data ?? []).map((s) => s.user_id), ...(grants.data ?? []).map((g) => g.user_id)]),
+  ]);
+
+  const now = Date.now();
+  const rows: SubscriptionRow[] = (subs.data ?? []).map((s) => ({
+    ...s,
+    email: emails.get(s.user_id) ?? null,
+    status: statusOf(s, now),
+    packs: packsBy.get(s.user_id) ?? 0,
+    pack_balance: balanceBy.get(s.user_id) ?? 0,
+  }));
+
+  const real = rows.filter((r) => !r.sandbox);
+  const on = real.filter((r) => r.status !== "ended");
+  return {
+    paid: on.length,
+    monthly: on.filter((r) => r.plan === "monthly").length,
+    yearly: on.filter((r) => r.plan === "yearly").length,
+    cancelling: on.filter((r) => r.status === "cancelling").length,
+    ended: real.length - on.length,
+    test: rows.length - real.length,
+    granted: (grants.data ?? []).length,
+    packsSold: packRows.filter((p) => !p.sandbox).length,
+    rows,
+    grants: (grants.data ?? []).map((g) => ({ ...g, email: emails.get(g.user_id) ?? null })),
+  };
+}
+
+export interface UserSubscription {
+  subscription: (Omit<SubscriptionRow, "email" | "packs" | "pack_balance" | "user_id">) | null;
+  /** Pack credits left. */
+  packBalance: number;
+  /** Included credits used in the stored credit month and day. */
+  periodUsed: number;
+  dayUsed: number;
+}
+
+/** One account's Play subscription and credit counters. */
+export async function getUserSubscription(userId: string): Promise<UserSubscription> {
+  await requireAdmin();
+  const client = createServiceClient();
+  const [sub, account] = await Promise.all([
+    client
+      .from("premium_subscriptions")
+      .select("plan, store, started_at, expires_at, will_renew, sandbox, updated_at")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    client.from("credit_accounts").select("pack_balance, period_used, day_used").eq("user_id", userId).maybeSingle(),
+  ]);
+  const error = sub.error ?? account.error;
+  if (error) throw new Error(`getUserSubscription: ${error.message}`);
+  return {
+    subscription: sub.data ? { ...sub.data, status: statusOf(sub.data, Date.now()) } : null,
+    packBalance: account.data?.pack_balance ?? 0,
+    periodUsed: account.data?.period_used ?? 0,
+    dayUsed: account.data?.day_used ?? 0,
   };
 }

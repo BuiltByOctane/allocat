@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
-import { getAiSummary, getOverview, getDailySeries, getPushReach } from "@/lib/admin/queries";
+import { getAiSummary, getOverview, getDailySeries, getPushReach, listSubscriptions } from "@/lib/admin/queries";
 import { estimateCostUsd } from "@/lib/admin/aiPrices";
 import { Tile } from "@/components/admin/Tile";
 import { Sparkline } from "@/components/admin/charts/Sparkline";
@@ -9,11 +9,13 @@ import { num, pct, ago } from "@/lib/admin/format";
 export default async function AdminOverviewPage() {
   await requireAdmin();
 
-  const [o, series, reach, aiSummary] = await Promise.all([
+  const [o, series, reach, aiSummary, subs] = await Promise.all([
     getOverview(),
     getDailySeries(30),
     getPushReach().catch(() => null),
     getAiSummary().catch(() => ({ premiumAccounts: 0, cost30d: [] })),
+    // Null when the billing tables are not deployed yet: the section says so.
+    listSubscriptions().catch(() => null),
   ]);
 
   const signups = series.map((d) => d.signups);
@@ -82,6 +84,35 @@ export default async function AdminOverviewPage() {
             </p>
           )}
         </div>
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between gap-3 mb-2.5">
+          <h2 className="text-[12px] leading-[16px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">Subscriptions</h2>
+          <Link href="/admin/subscriptions" className="btn btn--glass btn--sm">
+            Manage subscriptions
+          </Link>
+        </div>
+        {subs ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <Tile
+              label="Paid subscriptions"
+              value={num(subs.paid)}
+              tone="accent"
+              sub={`${num(subs.monthly)} monthly · ${num(subs.yearly)} yearly`}
+            />
+            <Tile
+              label="Cancelling"
+              value={num(subs.cancelling)}
+              tone={subs.cancelling > 0 ? "warn" : "default"}
+              sub={`${num(subs.ended)} ended`}
+            />
+            <Tile label="Credit packs sold" value={num(subs.packsSold)} />
+            <Tile label="Granted by admin" value={num(subs.granted)} sub="Premium without a purchase" />
+          </div>
+        ) : (
+          <p className="text-[13px] leading-[18px] text-muted-foreground">Subscription numbers could not be read.</p>
+        )}
       </section>
 
       <section>

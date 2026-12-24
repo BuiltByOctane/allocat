@@ -27,12 +27,21 @@ let written: { table: string; payload: Row }[] = [];
 
 class Builder {
   private payload: Row | null = null;
+  private filters: Row = {};
   constructor(private table: string) {}
   select() {
     return this;
   }
-  eq() {
+  eq(column: string, value: unknown) {
+    this.filters[column] = value;
     return this;
+  }
+  /** Reads honour their filters, like the database would. */
+  private get found() {
+    return Object.entries(this.filters).every(([column, value]) => TABLES[this.table][column] === value);
+  }
+  async maybeSingle() {
+    return { data: this.found ? TABLES[this.table] : null, error: null };
   }
   update(payload: Row) {
     return this.write(payload);
@@ -109,5 +118,21 @@ describe("negative amounts are refused", () => {
   ])("%s", async (_name, run, message) => {
     await expect(run()).rejects.toThrow(message);
     expect(written).toEqual([]);
+  });
+});
+
+describe("a new item's category", () => {
+  it.each([
+    ["does not exist", { id: "other" }],
+    ["belongs to someone else", { user_id: "u2" }],
+  ])("is refused when it %s", async (_name, change) => {
+    const mine = TABLES.categories;
+    TABLES.categories = { ...mine, ...change };
+    try {
+      await expect(addBudgetItem("c1", "Extra", 10)).rejects.toThrow("Category not found");
+      expect(written).toEqual([]);
+    } finally {
+      TABLES.categories = mine;
+    }
   });
 });

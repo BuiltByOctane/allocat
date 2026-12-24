@@ -500,11 +500,16 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
 
   // ─── Edit mode ─────────────────────────────────────────────────────────────
 
-  const [editing, setEditing] = useState(false);
+  // Held per cycle: going back to another month must close Edit mode, which
+  // also saves a delete still waiting for its Undo.
+  const cycle = `${defaultYear}-${defaultMonth}`;
+  const [editingCycle, setEditingCycle] = useState<string | null>(null);
+  if (editingCycle !== null && editingCycle !== cycle) setEditingCycle(null);
+  const editing = editingCycle === cycle;
   function startEditing() {
     haptic.light();
     markPlanEdited(defaultYear, defaultMonth);
-    setEditing(true);
+    setEditingCycle(cycle);
   }
 
   // After "Start from scratch", open Edit mode once the new categories arrive.
@@ -547,7 +552,7 @@ export default function BudgetPage({ data, defaultMonth, defaultYear, startDayGa
           initialCategoryId={selected?.id ?? null}
           onSaveTotal={handleUpdateBudget}
           totalError={totalError}
-          onDone={() => setEditing(false)}
+          onDone={() => setEditingCycle(null)}
         />
       </Page>
     );

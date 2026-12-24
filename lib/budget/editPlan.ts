@@ -33,6 +33,12 @@ export function resolveTotal(
   };
 }
 
+/** Budget minus the category totals; below 0 the plan is over budget. */
+export function leftToAssign(budget: number, totals: readonly number[]): number {
+  // `+ 0` turns -0 into 0, which would print as "-0".
+  return money(budget - totals.reduce((sum, total) => sum + total, 0)) + 0;
+}
+
 /** What leaving the total box with this value means: 0 or cleared follows the items. */
 export function typedFromInput(value: number): TypedTotal {
   return value > 0 ? value : null;

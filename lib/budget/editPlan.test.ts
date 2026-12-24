@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignKeys, initialTyped, resolveTotal, suggestionsFor, typedFromInput } from "@/lib/budget/editPlan";
+import { assignKeys, initialTyped, leftToAssign, resolveTotal, suggestionsFor, typedFromInput } from "@/lib/budget/editPlan";
 
 describe("resolveTotal", () => {
   it("follows the items when nothing was typed", () => {
@@ -76,5 +76,16 @@ describe("suggestionsFor", () => {
   it("has ideas for Other and none for a category it does not know", () => {
     expect(suggestionsFor("Other", [])).toContain("Gifts");
     expect(suggestionsFor("Food", [])).toEqual([]);
+  });
+});
+
+describe("leftToAssign", () => {
+  it("is exactly 0 when decimal totals use up the budget", () => {
+    expect(leftToAssign(100.3, [50.1, 50.2])).toBe(0);
+    expect(leftToAssign(1000.3, [400.1, 600.2])).toBe(0);
+  });
+
+  it("goes negative when the totals are over the budget", () => {
+    expect(leftToAssign(100, [60, 50.5])).toBe(-10.5);
   });
 });

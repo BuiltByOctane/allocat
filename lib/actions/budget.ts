@@ -432,6 +432,15 @@ export async function addBudgetItem(
     await validateBudgetItemLink(supabase, user.id, link.link_type, link.link_id);
   }
 
+  const { data: category, error: categoryError } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("id", categoryId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (categoryError) throw new Error(categoryError.message);
+  if (!category) throw new Error("Category not found");
+
   const { data, error } = await supabase
     .from("budget_items")
     .insert({

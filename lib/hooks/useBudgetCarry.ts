@@ -276,6 +276,7 @@ export function useCarryBudget() {
               carry: {
                 state: auto ? "carried" : "dismissed",
                 sourceLabel: label,
+                sourceId: source.id,
                 budgetId,
               },
             });

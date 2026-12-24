@@ -17,7 +17,7 @@ import { SuggestionChips, TotalStep } from "@/components/budget/edit/NewMonth";
 import { UndoBar } from "@/components/budget/edit/UndoBar";
 import { ConfirmDrawer } from "@/components/ui/ConfirmDrawer";
 import { amountToInput, formatAmountInput, parseAmountInput } from "@/lib/budget/amountInput";
-import { resolveTotal, suggestionsFor, typedFromInput, type TypedTotal } from "@/lib/budget/editPlan";
+import { leftToAssign, resolveTotal, suggestionsFor, typedFromInput, type TypedTotal } from "@/lib/budget/editPlan";
 import { createPendingDelete } from "@/lib/budget/pendingDelete";
 import { nextEditView, type EditRow, type EditView } from "@/lib/budget/editRows";
 import {
@@ -169,7 +169,10 @@ export function BudgetEditor({
       : { total: row.category.allocated, raisedBy: 0, unplanned: 0 };
 
   const budget = parseAmountInput(budgetText, locale);
-  const left = budget - view.rows.reduce((sum, row) => sum + totalOf(row).total, 0);
+  const left = leftToAssign(
+    budget,
+    view.rows.map((row) => totalOf(row).total),
+  );
 
   // ─── Saving ────────────────────────────────────────────────────────────────
 
@@ -475,6 +478,8 @@ export function BudgetEditor({
                   if (draft.saving) return;
                   setOpenRow(null);
                   setDrafts((prev) => prev.filter((d) => d.key !== draft.key));
+                  // Another edit may have saved the total with this row in it.
+                  saveCategoryTotal(current, sumOf(current, draft.key));
                 }}
                 onName={(name) => patchDraft(draft.key, { name })}
                 onAmount={(text) => patchDraft(draft.key, { amount: formatAmountInput(text, locale) })}

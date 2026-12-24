@@ -137,6 +137,8 @@ export interface SyncMetaEntry {
   carry?: {
     state: "carried" | "undone" | "dismissed";
     sourceLabel: string;
+    /** The budget it was copied from. Missing on copies made before this existed. */
+    sourceId?: string;
     budgetId: string;
   };
 }
